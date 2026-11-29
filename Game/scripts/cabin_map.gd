@@ -1,3 +1,4 @@
+@tool
 extends Control
 ## Line geometry follows the central area of the Shentong Metro D202501 diagram.
 
@@ -33,6 +34,15 @@ var font: Font
 var planned: Array = []
 var captions: Dictionary = {}
 var map_textures: Dictionary = {}
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		reload_network()
+		var preview_font := SystemFont.new()
+		preview_font.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
+		font = preview_font
+		layout_captions()
+		queue_redraw()
 
 func setup(ui_font: Font, location: String, destination: String, on_select: Callable) -> void:
 	reload_network()

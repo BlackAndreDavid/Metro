@@ -65,7 +65,7 @@ func begin_page(kind: String) -> void:
 		remove_child(view)
 		view.queue_free()
 	screen = kind
-	view = Control.new()
+	view = preload("res://scenes/map/network_page.tscn").instantiate()
 	view.mouse_filter = MOUSE_FILTER_IGNORE
 	view.name = "MapContent"
 	add_child(view)
@@ -97,17 +97,12 @@ func show_news() -> void:
 func show_map() -> void:
 	Rail.reload_network()
 	begin_page("map")
-	overlay(view, Color("1a1728"))
-	label(view, "上海地铁线路图", Rect2(40, 25, 420, 46), 34)
 	label(view, "中心城区", Rect2(321, 30, 200, 45), 18, MUTED)
 	action(view, "当日新闻", Rect2(1014, 28, 102, 38), show_news)
 	action(view, "返回", Rect2(1132, 28, 108, 38), exit)
-	var paper := plate(view, Rect2(40, 89, 865, 585), Rail.PAPER)
-	paper.name = "NetworkMapPanel"
-	var map := Rail.new()
-	map.name = "RailMap"
+	var paper := view.get_node("NetworkMapPanel") as ColorRect
+	var map = paper.get_node("RailMap")
 	map.setup(font, state.station, selected_station, select_station)
-	put(paper, map, Rect2(8, 50, 849, 505))
 	var legend_x := 19.0
 	for line in Rail.LINES:
 		var color := Color(line[1])

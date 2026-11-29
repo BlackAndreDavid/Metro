@@ -142,7 +142,7 @@ $('customerTab').onclick=run(()=>view('customerView'));$('levelTab').onclick=run
 $('networkTab').onclick=run(()=>EditSession.navigate('networkView',async()=>{sessionViewBase('networkView');if(!N.data)await loadNetwork();else renderNetwork()}));
 $('settingsTab').onclick=run(()=>EditSession.navigate('settingsView',async()=>{sessionViewBase('settingsView');godotPathEdited=false;await syncIntegrationPaths()}));
 $('networkReload').onclick=run(()=>EditSession.navigate('networkView',loadNetwork,true));
-$('cloneLevel').onclick=run(async()=>{let applied=false;await EditSession.navigate('level/'+S.station,async()=>{const result=await api('/api/level?station='+encodeURIComponent('邮电新村'));showLevel(cloneTemplate(result.template));applied=true},true);if(applied){EditSession.metadata.fresh=true;EditSession.refresh()}});
+$('cloneLevel').onclick=run(async()=>{await EditSession.navigate('level/'+S.station,async()=>{const result=await api('/api/level');showLevel(result.definition)},true)});
 for(const id of ['saveAll','saveCatalog','saveCustomer','saveLevel','saveSettings','networkSave'])$(id).onclick=run(()=>EditSession.save());
 $('returnToLevel').onclick=run(()=>view('levelView'));
 // Sub-inspectors belong to the map, so their edits are applied as one map draft.

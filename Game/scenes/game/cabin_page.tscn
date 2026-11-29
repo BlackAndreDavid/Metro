@@ -1,0 +1,31 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/game/home_backdrop.tscn" id="1"]
+
+[node name="CabinPage" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HomeBackdrop" parent="." instance=ExtResource("1")]
+
+[node name="BaseTitle" type="Label" parent="."]
+offset_left = 32.0
+offset_top = 6.0
+offset_right = 592.0
+offset_bottom = 45.0
+theme_override_font_sizes/font_size = 30
+text = "终末地铁 · 车厢基地"
+mouse_filter = 2
+
+[node name="StationStatus" type="Label" parent="."]
+offset_left = 34.0
+offset_top = 46.0
+offset_right = 594.0
+offset_bottom = 72.0
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.65, 0.86, 0.8, 1)
+text = "当前站点 / 日期 / 天气"
+mouse_filter = 2

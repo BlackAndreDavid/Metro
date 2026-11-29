@@ -33,6 +33,7 @@ const SPEED := 188.0
 const Motion = preload("res://scripts/exploration/player_motion.gd")
 const Enemy = preload("res://scripts/exploration/enemy.gd")
 const REACH := 43.0
+const PORTAL_REACH := 16.0
 ## Each alley joins its row to the next row at the same horizontal position.
 const DEFAULT_JUNCTIONS := [
 	{"row": NORTH, "x": 478.0}, {"row": NORTH, "x": 1364.0},
@@ -122,17 +123,31 @@ var interaction_visuals: Dictionary = {}
 var building_textures: Dictionary = {}
 
 static func supports(station: String) -> bool:
-	return not Content.entry(station).is_empty()
+	return SharedMap.Rail.STATIONS.has(station)
+
+const SharedMap = preload("res://scripts/exploration/shared_map.gd")
+var station_nodes: Dictionary = {}
 
 func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	state = owner_state
-	apply_level(Content.level(state.station,state.world_seed,state.day))
+	var data := SharedMap.level(state.world_seed, state.day)
+	apply_level(data)
+	STATIONS.clear()
+	var portals := SharedMap.stations(data)
+	var station_parent := Node2D.new()
+	station_parent.name = "Stations"
+	add_child(station_parent)
+	for station_name in portals:
+		var station := SharedMap.station_node(station_name, portals[station_name], data)
+		station_parent.add_child(station)
+		station_nodes[station_name] = station
+		STATIONS.append(station.portal())
 	font = ui_font
 	var loader = preload("res://scripts/commerce/customer_catalog.gd")
 	for direction in ["left","right"]:
 		hero_textures[direction] = loader.load_texture("res://assets/textures/temp/characters/suit_walk_"+direction+".png")
 	var specs: Array = Content.read_json("res://content/enemies.json").get("enemies",[])
-	for placement in Content.level(state.station,state.world_seed,state.day).get("monsters",[]):
+	for placement in data.get("monsters",[]):
 		for definition in specs:
 			if definition.id == placement.enemy and definition.get("enabled",true):
 				enemies.append(Enemy.new(definition,placement))
@@ -149,9 +164,10 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for station in STATIONS:
 		fares[station.name] = state.extraction_cost(station.name)
-		if station.name == state.station:
-			row = station.row
-			player_x = station.x
+	var entrance = station_nodes.get(state.station)
+	if entrance != null:
+		row = int(entrance.position.y)
+		player_x = entrance.position.x
 	visited[cell()] = true
 	shade = ColorRect.new()
 	shade.name = "InteriorLight"
@@ -345,13 +361,19 @@ func interaction() -> Dictionary:
 		if floor_index == 0 and absf(player_x - door_x(location)) <= REACH:
 			return {"kind": "leave", "id":building,"caption": "回到街道"}
 		return {}
+	var nearest := {}
+	var distance := PORTAL_REACH + 0.001
 	for station in STATIONS:
-		if row == station.row and absf(player_x - station.x) <= REACH:
-			var cost: int = fares[station.name]
-			var caption: String = "从%s站撤离" % station.name
-			if cost > 0:
-				caption += " · 耗 %d 度车电" % cost
-			return {"kind": "extract", "station": station.name, "caption": caption}
+		var separation := absf(player_x - float(station.x))
+		if row == station.row and separation < distance:
+			nearest = station
+			distance = separation
+	if not nearest.is_empty() and distance <= PORTAL_REACH:
+		var cost: int = fares[nearest.name]
+		var caption: String = "从%s站撤离" % nearest.name
+		if cost > 0:
+			caption += " · 耗 %d 度车电" % cost
+		return {"kind": "extract", "station": nearest.name, "caption": caption}
 	for junction in JUNCTIONS:
 		var destination := junction_destination(junction)
 		if destination >= 0 and absf(player_x - junction.x) <= REACH:
@@ -531,12 +553,13 @@ func draw_facade(entry: Dictionary, distant: bool) -> void:
 func draw_station(entry: Dictionary, distant: bool) -> void:
 	var x: float = entry.x
 	var color := Color("65576e") if distant else Color("544460")
-	draw_rect(Rect2(x - 46, GROUND - 79, 92, 79), color)
-	draw_rect(Rect2(x - 51, GROUND - 84, 102, 9), color.lightened(0.32))
-	draw_rect(Rect2(x - 30, GROUND - 46, 60, 46), color.darkened(0.56))
+	draw_rect(Rect2(x - 18, GROUND - 56, 36, 56), color)
+	draw_rect(Rect2(x - 22, GROUND - 60, 44, 6), color.lightened(0.32))
+	draw_rect(Rect2(x - 12, GROUND - 40, 24, 40), color.darkened(0.56))
 	for i in range(4):
-		draw_rect(Rect2(x - 29, GROUND - 6 - i * 9, 58, 2), color.lightened(0.13))
-	sign_at(entry.name + "站", x, GROUND - 53, 90, color.darkened(0.24))
+		draw_rect(Rect2(x - 11, GROUND - 6 - i * 9, 22, 2), color.lightened(0.13))
+	if not distant and absf(player_x - x) <= PORTAL_REACH:
+		sign_at(entry.name + "站", x, GROUND - 68, 112, color.darkened(0.24))
 
 func draw_door(x: float, y: float, wall: Color) -> void:
 	draw_rect(Rect2(x - 15, y - 57, 30, 57), wall.darkened(0.48))
@@ -631,9 +654,12 @@ func setup_interaction_visuals() -> void:
 				if Vector2(center).distance_to(Vector2(x,y)) <= 10:mask.set_pixel(x,y,Color.WHITE)
 	for vehicle in VEHICLES:
 		add_interaction_visual({"kind":"vehicle","id":vehicle.id,"caption":"检查废弃汽车"},{"x":vehicle.x,"row":vehicle.row,"building":"","floor":0},ImageTexture.create_from_image(mask),Vector2(128,64),true)
-	var station_mask := Image.create(64,76,false,Image.FORMAT_RGBA8);station_mask.fill(Color.TRANSPARENT);station_mask.fill_rect(Rect2i(4,3,56,73),Color.WHITE)
+	var station_mask := Image.create(44,60,false,Image.FORMAT_RGBA8)
+	station_mask.fill_rect(Rect2i(4,6,36,54),Color.WHITE)
+	station_mask.fill_rect(Rect2i(0,0,44,6),Color.WHITE)
+	var station_texture := ImageTexture.create_from_image(station_mask)
 	for station in STATIONS:
-		add_interaction_visual({"kind":"extract","station":station.name,"caption":"从"+station.name+"站撤离"},{"x":station.x,"row":station.row,"building":"","floor":0},ImageTexture.create_from_image(station_mask),Vector2(64,76),true)
+		add_interaction_visual({"kind":"extract","station":station.name,"caption":"从"+station.name+"站撤离"},{"x":station.x,"row":station.row,"building":"","floor":0},station_texture,Vector2(44,60),true)
 	update_interaction_visuals()
 
 func update_interaction_visuals() -> void:
@@ -647,6 +673,8 @@ func update_interaction_visuals() -> void:
 		if not control.visible: continue
 		control.position = Vector2(float(point.x)-camera_offset()-entry.size.x/2,GROUND-floor_elevation()-float(point.get("drop_height",0))-entry.size.y+render_offset_y())
 		var nearby:bool=absf(player_x-float(point.x))<=REACH
+		if entry.target.kind == "extract":
+			nearby = key == active_key
 		control.set_highlighted(nearby)
 	update_enemy_visuals()
 	update_hero_visual()

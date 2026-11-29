@@ -3,12 +3,12 @@ extends "res://scripts/ui/ui_builder.gd"
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const CargoGrid = preload("res://scripts/cargo_grid.gd")
-const Content = preload("res://scripts/content/content_registry.gd")
 const SurfaceBlock = preload("res://scripts/surface_block.gd")
 const SurfaceMinimap = preload("res://scripts/surface_minimap.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
 const EXPLORATION = preload("res://scenes/game/exploration.tscn")
+const SharedMap = preload("res://scripts/exploration/shared_map.gd")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
 
 const LOOT_SPOTS := [Vector2(114, 348), Vector2(266, 380), Vector2(400, 335), Vector2(563, 397), Vector2(681, 335), Vector2(710, 455)]
@@ -138,10 +138,12 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func cabin_art() -> void:
-	home_backdrop = BACKDROP.instantiate()
+	home_backdrop = view.get_node_or_null("HomeBackdrop")
+	if home_backdrop == null:
+		home_backdrop = BACKDROP.instantiate()
+		view.add_child(home_backdrop)
 	# Modal pages keep the whole cabin, including raised rails/furniture, below UI.
 	home_backdrop.z_index=0 if screen=="cabin" else -10
-	view.add_child(home_backdrop)
 	home_backdrop.interaction_enabled = screen == "cabin"
 	home_backdrop.configure_world(self)
 
@@ -193,10 +195,10 @@ func show_cabin(message: String = "") -> void:
 	if is_instance_valid(map_scene) and map_scene.active:
 		map_scene.exit(message)
 		return
-	begin_page("cabin")
+	begin_page("cabin", preload("res://scenes/game/cabin_page.tscn"))
 	cabin_art()
-	label(view, "终末地铁 · %s" % state.base_name, Rect2(32, 6, 560, 39), 30)
-	label(view, "%s / %s / %s" % [state.station, state.date_text(), state.weather()], Rect2(34, 46, 560, 26), 17, MINT)
+	view.get_node("BaseTitle").text = "终末地铁 · %s" % state.base_name
+	view.get_node("StationStatus").text = "%s / %s / %s" % [state.station, state.date_text(), state.weather()]
 	power(view, Vector2(641, 8), "车内电源", car_power_text(), MINT)
 	power(view, Vector2(889, 8), "账户余额", "%s 度" % energy_text(state.account), AMBER)
 	var water := action(view, "已喝水" if state.drank_today else "喝水 · %d" % state.supply_count("water"),
@@ -658,14 +660,20 @@ func choose_gear(key: String, enabled: bool) -> void:
 
 func confirm_departure() -> void:
 	var previous_debt := state.debt
-	var level := Content.level(state.station,state.world_seed,state.day)
-	var loot_station: String = level.get("loot_station",state.station) if SurfaceBlock.supports(state.station) else ""
-	var problem := state.depart(loadout, Rail.station_info(state.station).radiation, loot_station)
+	var level := SharedMap.level(state.world_seed, state.day)
+	var portals := SharedMap.stations(level)
+	if not portals.has(state.station):
+		report("本站未配置探索出入口。")
+		return
+	var station := SharedMap.station_node(state.station, portals[state.station], level)
+	var loot_station: String = level.get("loot_station", state.station)
+	var problem := state.depart(loadout, station.radiation, loot_station)
+	station.free()
 	if problem.is_empty():
 		if not level.is_empty():
 			var points: Array = level.get("loot",[])
 			while state.trip_loot.size() < points.size():
-				state.trip_loot.append(["copper","book","tools","aaa"][state.station_roll(state.station,"editor-loot/%d" % state.trip_loot.size(),3)])
+				state.trip_loot.append(["copper","book","tools","aaa"][state.station_roll(loot_station,"editor-loot/%d" % state.trip_loot.size(),3)])
 			for i in range(points.size()):
 				if points[i].has("choices"):
 					state.trip_loot[i] = preload("res://scripts/exploration/loot_table.gd").roll(state,points[i],loot_station,i)
@@ -683,8 +691,7 @@ func show_surface(message: String = "") -> void:
 
 func show_exploration_block(message: String) -> void:
 	if not is_instance_valid(surface_block):
-		var scene_path := Content.scene(state.station)
-		begin_page("surface",load(scene_path) if ResourceLoader.exists(scene_path) else EXPLORATION)
+		begin_page("surface", EXPLORATION)
 		view.configure(self)
 	selection = {}
 	update_trip_clock()
@@ -768,6 +775,10 @@ func update_surface_position() -> void:
 func extract_from_block(destination: String) -> void:
 	if check_trip_timeout():
 		return
+	if not is_instance_valid(surface_block) or not surface_block.station_nodes.has(destination):
+		return
+	var station = surface_block.station_nodes[destination]
+	destination = station.station_name
 	var cost := state.extraction_cost(destination)
 	var problem := state.extract_at(destination)
 	if not problem.is_empty():

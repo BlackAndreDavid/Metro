@@ -68,7 +68,9 @@ sequenceDiagram
 
 新整备字典为 `heavy/inventory_tools`，`carried_tools()` 从背包与主动位实体工具推导 `wide/light/crowbar/wrench`。8×6 `preparation` 是基地储物容器，不计入携带能力，探索中禁止访问；旧版直接调用的配置接口仍供兼容使用。State 校验高辐射时使用加强防护服、背包边界合法，以及没有正在进行的探索。v17存档保存仓库，旧版本迁移补齐四件初始工具。普通防护服租金30度、加强50度，走账户/欠费规则；与车厢电源余额分开。成功后设置装备、物资槽、出发站、真实时间截止点。
 
-可行走街区由 `content/registry.json` 登记，Home 根据站点加载指定场景和地图 JSON。邮电新村、四平路、同济大学默认共用 `content/levels/postal.json`，从对应站口进入，并使用共同的 loot_station。五角场已有独立登记，后续可由编辑器继续扩展；未登记站点走 `Home.show_legacy_surface()` 简化搜刮。
+所有线路站点通过 `content/registry.json` 的 `shared_map` 进入同一张地表地图。整备确认后，Home 读取站点节点的辐射信息并加载 `scenes/game/exploration.tscn`；地表使用对应 `Station` 节点的街道和横坐标出生。撤离使用当前选择的站口节点结算，成功后车厢停靠该站。站点节点还携带线路图图标坐标及顾客引用。地图、日期和种子相同的探索共享物资位置与来源站标识。
+
+在 Godot 中可直接打开 `scenes/ui/main_menu.tscn`、`scenes/ui/settings_panel.tscn`、`scenes/game/cabin_page.tscn`、`scenes/map/network_page.tscn` 和 `scenes/game/exploration.tscn` 查看页面。车厢按钮和站点详情等依赖存档的控件在运行时填充；地表几何可用独立内容编辑器或其 Godot 预览入口查看。
 
 ## 4. 世界数据与位置
 
@@ -149,7 +151,7 @@ Home 把 E 键转给 `SurfaceBlock.interact()`，B 切换背包，空格使用�
 | 车辆职业技能及零件 | `auto_repair.gd`、`cabin_state.gd` |
 | 未来独立角色贴图或建筑美术 | `surface_block.gd` 的 `draw_player/draw_facade/draw_interior` |
 
-使用编辑器保存关卡时，工具会验证边界、对象引用并生成站点场景与登记。NPC 对话内容在客户/NPC 编辑器维护，地图仅引用角色 ID 和位置；游戏重新进入探索后读取新定义。手改 JSON 时也应保持建筑、物资、巷口与 NPC 引用一致。
+内容编辑器保存的是共享地图定义，校验每个线路站点都有唯一的出入口。选站用于挑选 Godot 预览入口。NPC 对话在客户/NPC 编辑器维护，地图可用 NPC 的 `station` 字段或站点入口的 `customers` 引用角色 ID。历史站点 JSON 和场景保留作素材迁移参考。
 
 ## 体力、敌人与高亮
 

@@ -102,8 +102,8 @@ func run() -> void:
 	home.state.installed_charge = 100
 	home.confirm_departure()
 	await process_frame
-	check(home.screen == "surface" and home.view.scene_file_path == Content.scene("南京东路"), "editor-generated tscn selected for station")
-	check(home.surface_block.BUILDINGS[0].name == "编辑建筑" and home.surface_block.STATIONS.size() == 1 and home.surface_block.STATIONS[0].name == "南京东路", "authored buildings and station entry loaded")
+	check(home.screen == "surface" and home.view.scene_file_path == Content.registry().shared_map.scene, "shared exploration scene selected")
+	check(home.surface_block.BUILDINGS[0].name == "编辑建筑" and home.surface_block.station_nodes.size() == Rail.STATIONS.size() and home.surface_block.player_x == 88, "shared buildings and station entry loaded")
 	check(home.state.trip_loot[0] == "book" and home.surface_block.LOOT[0].kind == "book", "authored loot kind connects to inventory rules")
 	check(home.surface_block.BUILDINGS[0].floor_positions.size()==3 and home.surface_block.floor_elevation(1,home.surface_block.BUILDINGS[0])==115 and home.surface_block.floor_elevation(2,home.surface_block.BUILDINGS[0])==235,"editor-authored floor positions reach exploration")
 	check(home.surface_block.BUILDINGS[0].texture_binding.rotation==15,"building art binding reaches the rendered scene")

@@ -7,7 +7,10 @@ static func read_json(path: String) -> Dictionary:
 static func registry() -> Dictionary: return read_json("res://content/registry.json")
 static func entry(station: String) -> Dictionary: return registry().get("stations",{}).get(station,{})
 static func level(station: String, world_seed: int=0, day: int=1) -> Dictionary:
-	var data := read_json(entry(station).get("level",""))
+	return load_level(entry(station).get("level",""), station, world_seed, day)
+
+static func load_level(path: String, station: String, world_seed: int=0, day: int=1) -> Dictionary:
+	var data := read_json(path)
 	if data.is_empty(): return data
 	var points: Array = data.get("loot",[]).duplicate(true)
 	var pending: Array = []
