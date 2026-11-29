@@ -333,7 +333,7 @@ def validate_customer(data):
             parent=known.get(event.get('npc',data['id']),{})
             require(any(s['id']==event['story'] for s in parent.get('stories',[])),'前置 NPC 或剧情不存在，请先保存前置角色与事件')
 
-def validate_level(station,data):
+def validate_level(station,data,shared=False):
     require(station in read(GAME/'content/stations.json'),'请选择已有地铁站')
     require(isinstance(data,dict) and ID.fullmatch(data.get('id','')),'关卡ID无效')
     require(number(data.get('segment'),256,1600) and number(data.get('ground'),200,480) and number(data.get('floor_height'),50,130),'地图尺寸无效')
@@ -360,7 +360,7 @@ def validate_level(station,data):
         require(number(point.get('x'),row_start(point['row'])+24,row_width(point['row'])-24),'物资点超出街道')
         require(point.get('id') not in ids,'物资点ID重复');ids.add(point.get('id'))
         validate_points({'width':row_width(point['row']),'floors':1,'loot_points':[dict(point,floor=0)]})
-    require(any(s.get('name')==station for s in data['stations']),'关卡必须有本站入口/撤离口')
+    require(shared or any(s.get('name')==station for s in data['stations']),'关卡必须有本站入口/撤离口')
     require(all(s.get('name') in read(GAME/'content/stations.json') for s in data['stations']),'撤离站点名称无效')
     require(number(data.get('grid_size',20),5,200),'栅格大小须在5～200')
     npcs=data.get('npcs',[])
@@ -413,18 +413,16 @@ def save_customer(data):
     atomic(GAME/'content/customers.json',document)
 
 def save_level(station,data):
-    validate_level(station,data)
+    validate_level(station,data,shared=True)
     data=migrate_level(data)
-    validate_level(station,data)
-    slug='station_'+hashlib.sha256(station.encode()).hexdigest()[:12]
-    scene=f'res://scenes/exploration/stations/{slug}.tscn'
-    level=f'res://content/levels/{slug}.json'
-    data=copy.deepcopy(data); data['id']=slug
-    atomic(resource(level),data)
-    atomic(resource(scene),'[gd_scene load_steps=2 format=3]\n[ext_resource type="PackedScene" path="res://scenes/game/exploration.tscn" id="1"]\n[node name="Exploration" instance=ExtResource("1")]\n')
-    registry=read(GAME/'content/registry.json'); registry['stations'][station]={'level':level,'scene':scene}
-    atomic(GAME/'content/registry.json',registry)
-    return registry['stations'][station]
+    validate_level(station,data,shared=True)
+    entry=read(GAME/'content/registry.json')['shared_map']
+    names=[portal['name'] for portal in data['stations']]
+    require(len(names)==len(set(names)), '共享地图的站点出入口名称不能重复')
+    require(len({(portal['row'],portal['x']) for portal in data['stations']})==len(names), '共享地图的站点出入口不能重叠')
+    require(set(station_map()['stations'])<=set(names), '请为线路图中的每个站点配置出入口')
+    atomic(resource(entry['level']),data)
+    return entry
 
 NETWORK_LOCK = threading.Lock()
 def network_document():
@@ -542,7 +540,7 @@ def godot_action(data):
     args=[resolved,'--path',str(GAME)]
     if action=='editor': args+=['--editor']
     if action=='preview':
-        station=data.get('station',''); require(station in read(GAME/'content/registry.json')['stations'],'请先保存关卡')
+        station=data.get('station',''); require(station in station_map()['stations'],'请选择有效站点')
         args+=['--script','res://scripts/content/preview_level.gd','--','--preview-station='+station]
     log=ROOT/'test/results/logs/content-editor-godot.log'; log.parent.mkdir(parents=True,exist_ok=True)
     with log.open('ab') as output: subprocess.Popen(args,stdout=output,stderr=output,start_new_session=True)
@@ -561,8 +559,9 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/api/settings':return self.respond({'settings':editor_settings(),'service':dict(SERVICE)})
             if route.path=='/api/project': return self.respond({'furniture':catalog('furniture','furniture'),'enemies':catalog('enemies','enemies'),'items':catalog('items','items'),'art':art_sprites(),'station_map':station_map(),'building_templates':read(GAME/'content/building_templates.json' if (GAME/'content/building_templates.json').exists() else ROOT/'Game/content/building_templates.json')['templates'],'settings':editor_settings(),'token':self.token,'stations':read(GAME/'content/stations.json'),'customers':read(GAME/'content/customers.json')['customers'],'registry':read(GAME/'content/registry.json'),'categories':{'supplies':'生活补给','power':'电力用品','materials':'工业材料','documents':'文书旧物'}})
             if route.path=='/api/level':
-                station=parse_qs(route.query).get('station',['邮电新村'])[0]; entry=read(GAME/'content/registry.json')['stations'].get(station)
-                return self.respond({'definition':migrate_level(read(resource(entry['level']))) if entry else None,'template':migrate_level(read(GAME/'content/levels/postal.json'))})
+                entry=read(GAME/'content/registry.json')['shared_map']
+                definition=migrate_level(read(resource(entry['level'])))
+                return self.respond({'definition':definition,'template':definition})
             if route.path=='/asset':
                 path=resource(parse_qs(route.query).get('path',[''])[0]); require(path.suffix.lower()=='.png','只能预览PNG'); data=path.read_bytes(); mime='image/png'
             else:

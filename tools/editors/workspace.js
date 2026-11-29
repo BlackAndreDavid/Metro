@@ -77,7 +77,7 @@ function entityRect(type,e){const scale=960/worldWidth(),x=20+e.x*scale,base=20+
 drawMap=function(){
   const c=$('map').getContext('2d');c.clearRect(0,0,1000,510);if(!S.level)return;const d=S.level,scale=960/worldWidth(),height=band(),grid=Math.max(3,(+$('gridSize').value||20)*scale);c.font='12px sans-serif';
   for(let row=0;row<d.cell_names.length;row++){const y=20+row*height,width=rowWidth(row)*scale;c.fillStyle='#342f45';c.fillRect(20+rowStart(row)*scale,y,width,height-6);c.strokeStyle='#494355';c.lineWidth=.5;for(let x=20+rowStart(row)*scale;x<20+rowEnd(row)*scale;x+=grid){c.beginPath();c.moveTo(x,y);c.lineTo(x,y+height-6);c.stroke()}for(let gy=y;gy<y+height-6;gy+=grid){c.beginPath();c.moveTo(20+rowStart(row)*scale,gy);c.lineTo(20+rowEnd(row)*scale,gy);c.stroke()}c.lineWidth=1;for(let col=0;col<d.cell_names[row].length;col++){const x=20+(rowStart(row)+col*d.segment)*scale;c.strokeStyle=row===W.row&&col===W.col?'#efc488':'#81758e';c.lineWidth=row===W.row&&col===W.col?2:1;c.strokeRect(x,y,d.segment*scale,height-6);c.fillStyle='#d1bdad';c.fillText(`${col===0?'↔ ':''}${row+1}.${col+1} ${d.cell_names[row][col]}`,x+7,y+17)}}
-  for(const type of entityTypes)(d[type]||[]).forEach((e,i)=>{const rect=entityRect(type,e);c.fillStyle=type==='buildings'?e.wall:{stations:'#a6dccc',junctions:'#a4b8e8',loot:'#f0cc91',vehicles:'#a98eac',npcs:'#ef9eae',monsters:'#ed8075',spawn_points:'#f0cc91'}[type];c.fillRect(...rect);if(type==='buildings'){c.fillStyle='#d5c8ab';for(let x=rect[0]+10;x<rect[0]+rect[2]-6;x+=20)c.fillRect(x,rect[1]+9,8,9)}if(type===S.type&&i===S.entity){c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(...rect)}c.fillStyle='#f2eadd';const npc=S.project.customers.find(n=>n.id===e.npc),enemy=S.project.enemies.find(n=>n.id===e.enemy);c.fillText((enemy?.name||npc?.name||e.name||e.id||names[type]).slice(0,16),rect[0],rect[1]-5)});
+  for(const type of entityTypes)(d[type]||[]).forEach((e,i)=>{const rect=entityRect(type,e);c.fillStyle=type==='buildings'?e.wall:{stations:'#a6dccc',junctions:'#a4b8e8',loot:'#f0cc91',vehicles:'#a98eac',npcs:'#ef9eae',monsters:'#ed8075',spawn_points:'#f0cc91'}[type];c.fillRect(...rect);if(type==='buildings'){c.fillStyle='#d5c8ab';for(let x=rect[0]+10;x<rect[0]+rect[2]-6;x+=20)c.fillRect(x,rect[1]+9,8,9)}if(type===S.type&&i===S.entity){c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect(...rect)}c.fillStyle='#f2eadd';const npc=S.project.customers.find(n=>n.id===e.npc),enemy=S.project.enemies.find(n=>n.id===e.enemy);if(type!=='stations'||e.name===S.station||(type===S.type&&i===S.entity))c.fillText((enemy?.name||npc?.name||e.name||e.id||names[type]).slice(0,16),rect[0],rect[1]-5)});
   if(W.ghost&&validLocation(W.ghost)){c.fillStyle='#a6dccc66';const x=20+W.ghost.x*scale,base=20+(W.ghost.row+1)*height-14;c.fillRect(x,base-45,Math.min(130,((W.tool?.template?.width)||160)*scale),45)}
   $('levelJson').value=JSON.stringify(d,null,2);
 };
@@ -109,7 +109,7 @@ function applyDiagramView(){diagram?.setAttribute('viewBox',`${diagramView.x} ${
 function updateStationBanner(){if(!S.project)return;const lines=S.project.station_map.lines.filter(l=>l[2].includes(S.station)).map(l=>`${l[0]}号线`).join(' / ');$('editingStation').textContent=S.station;$('stationBadge').textContent=`${S.station} · ${lines}`}
 async function selectStation(name){
   const sequence=++stationLoad,result=await api('/api/level?station='+encodeURIComponent(name));if(sequence!==stationLoad)return;
-  S.station=name;$('stations').value=name;showLevel(result.definition||cloneTemplate(result.template));$('levelPaths').textContent=JSON.stringify(S.project.registry.stations[name]||{},null,2);$('stationDialog').close();updateStationBanner();status(`正在编辑：${name}；按当前站点关卡统一保存。`);
+  S.station=name;$('stations').value=name;showLevel(result.definition);$('levelPaths').textContent=JSON.stringify(S.project.registry.shared_map,null,2);$('stationDialog').close();updateStationBanner();status(`共享探索地图 · 预览入口：${name}`);
 }
 function renderStationMap(){
   if(!S.project)return;diagram=svgElement('svg',{'aria-label':'地铁站点选择地图'});const geometry=S.project.station_map;
@@ -117,7 +117,7 @@ function renderStationMap(){
   for(const[name,data]of Object.entries(geometry.stations)){
     const[x,y]=data.position,group=svgElement('g',{'data-station':name,class:'station-hit',role:'button',tabindex:0,'aria-label':`编辑${name}站`,transform:`translate(${x},${y})`});
     group.append(svgElement('circle',{r:21,fill:'transparent'}));
-    if(S.project.registry.stations[name])group.append(svgElement('circle',{r:12,fill:'none',stroke:'#a6dccc','stroke-width':3}));
+    if(S.level?.stations.some(portal=>portal.name===name))group.append(svgElement('circle',{r:12,fill:'none',stroke:'#a6dccc','stroke-width':3}));
     group.append(svgElement('circle',{r:name===S.station?10:6,class:'station-dot',style:name===S.station?'fill:#efc488;stroke:#efc488':''}));
     const text=svgElement('text',{x:data.label[0],y:data.label[1],class:'station-label'});text.textContent=name;group.append(text);
     group.onclick=run(()=>selectStation(name));group.onkeydown=e=>{if(e.key==='Enter')selectStation(name).catch(error=>status(error.message,true))};diagram.append(group);

@@ -81,11 +81,21 @@ func run() -> void:
 	check(street.footstep_mode=="walk" and street.footstep_audio.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD,"walking selects seamless rustle loop")
 	street.move_horizontal(1,.1,true);check(street.footstep_mode=="run","running selects separate impact loop")
 	street.move_horizontal(0,.1,false);check(street.footstep_mode.is_empty() and not street.footstep_audio.playing,"footsteps stop immediately while idle")
-	# Unregistered stations still use the shared fullscreen backpack/active HUD.
-	home.state.end_trip();home.state.station="南京东路";home.state.inventory.clear();home.confirm_departure();await process_frame
-	check(not is_instance_valid(home.surface_block) and home.view.has_method("toggle_pack") and not home.view.pack_open,"legacy exploration shares collapsed backpack and active HUD")
+	home.state.end_trip();home.show_cabin();home.state.station="南京东路";home.state.inventory.clear()
+	home.confirm_departure();await process_frame
+	var second_street = home.surface_block
+	second_street.set_process(false)
+	var entry = second_street.station_nodes["南京东路"]
+	check(second_street != street and second_street.player_x == entry.position.x and second_street.row == int(entry.position.y) and not home.view.pack_open,"another station enters the same map through its own portal")
 	key(KEY_B);await process_frame
-	check(home.view.pack_open and home.view.get_node("StreetFrame").size==Vector2(1280,720),"legacy B overlay also leaves scenery fullscreen")
+	check(home.view.pack_open and home.view.get_node("StreetFrame").size==Vector2(1280,720),"B overlay leaves shared scenery fullscreen")
+	home.view.set_pack_open(false)
+	var exit_station = second_street.station_nodes["邮电新村"]
+	second_street.row = int(exit_station.position.y)
+	second_street.player_x = exit_station.position.x
+	home.state.car_power = home.state.CAR_CAPACITY
+	second_street.interact()
+	check(home.screen == "cabin" and home.state.station == "邮电新村" and not home.state.trip_active,"using another portal returns to the cabin at that station")
 	home.queue_free();await process_frame
 	print("EXPLORATION_HUD: %d checks, %d failures"%[checks,failures]);if failures==0:print("EXPLORATION_HUD_OK")
 	quit(1 if failures else 0)

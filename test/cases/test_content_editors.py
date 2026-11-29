@@ -55,6 +55,14 @@ class ContentEditors(unittest.TestCase):
         level['junctions']=[j for j in level['junctions'] if j['x']<=min(level['segment']*len(level['cell_names'][j['row']]),level['segment']*len(level['cell_names'][j['row']+1]))-24]
         level['junctions'].append(dict(row=2,x=330))
         return level
+    def shared_level(self):
+        level=self.level()
+        names=sorted(set(editor.station_map()['stations'])-{'南京东路'})
+        slots=[(row,x) for row,cells in enumerate(level['cell_names'])
+               for x in range(30,int(level['segment'])*len(cells)-24,70) if row!=2 or abs(x-88)>=35]
+        level['stations'].extend(dict(name=name,row=row,x=x) for name,(row,x) in zip(names,slots))
+        level['id']='station_fixture'
+        return level
     def test_customer_fields_branch_validation_and_stable_order(self):
         original=editor.read(self.game/'content/customers.json')['customers']
         c=self.customer();editor.save_customer(c)
@@ -68,11 +76,12 @@ class ContentEditors(unittest.TestCase):
         with self.assertRaises(ValueError):editor.save_customer(bad)
         bad=copy.deepcopy(c);bad['texture']='res://../outside.png'
         with self.assertRaises(ValueError):editor.save_customer(bad)
-    def test_station_scene_export_and_reference_validation(self):
+    def test_shared_map_save_and_reference_validation(self):
         editor.save_customer(self.customer())
-        result=editor.save_level('南京东路',self.level())
-        self.assertIn('exploration.tscn',editor.resource(result['scene']).read_text())
-        self.assertEqual(editor.read(self.game/'content/registry.json')['stations']['南京东路'],result)
+        result=editor.save_level('南京东路',self.shared_level())
+        self.assertEqual(result['scene'],'res://scenes/game/exploration.tscn')
+        self.assertEqual(editor.read(self.game/'content/registry.json')['shared_map'],result)
+        self.assertEqual(editor.save_level('邮电新村',self.shared_level()),result)
         self.assertEqual(editor.read(editor.resource(result['level']))['buildings'][0]['name'],'编辑建筑')
         bad=self.level();bad['buildings'][0]['loot_points'][0]['choices'][0]['kind']='missing'
         with self.assertRaises(ValueError):editor.save_level('南京东路',bad)
@@ -368,7 +377,7 @@ console.log('EDITOR_MODELS_OK');
         editor.save_item(storage)
         water=next(i for i in editor.catalog('items','items') if i['id']=='water')
         editor.save_item({**water,'id':'drinking_water','_original_id':'water'})
-        editor.save_customer(self.customer());editor.save_level('南京东路',self.level())
+        editor.save_customer(self.customer());editor.save_level('南京东路',self.shared_level())
         output=Path(os.environ['METRO_TEST_RESULTS'])
         env=os.environ.copy()
         for name,folder in [('XDG_CONFIG_HOME','config'),('XDG_DATA_HOME','data'),('XDG_CACHE_HOME','cache')]:

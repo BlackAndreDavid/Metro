@@ -24,7 +24,7 @@ func update_location() -> void:
 	var point := street.cell()
 	if point != current:
 		current = point
-		queue_redraw()
+	queue_redraw()
 
 func columns() -> int:
 	return maxi(1,ceili(street.WIDTH/street.SEGMENT))
@@ -55,9 +55,10 @@ func _draw() -> void:
 			var bounds := Rect2(center(point) - cell_size * 0.5, cell_size)
 			draw_rect(bounds, fill)
 			draw_rect(bounds, fill.lightened(0.28), false)
-	for station in street.STATIONS:
-		var point := Vector2i(street.street_column(station.x,station.row), station.row)
+	var portal = street.station_nodes.get(street.state.station)
+	if portal != null:
+		var point := Vector2i(street.street_column(portal.position.x, int(portal.position.y)), int(portal.position.y))
 		var at := center(point)
 		var label_y := at.y + 28.0 if point.y == Block.SOUTH else at.y - 18.0
 		var ink := Color("f2eadd") if point == current else VISITED_COLOR
-		draw_string(font, Vector2(at.x - 38, label_y), station.name, HORIZONTAL_ALIGNMENT_CENTER, 76, 13, ink)
+		draw_string(font, Vector2(at.x - 38, label_y), portal.station_name, HORIZONTAL_ALIGNMENT_CENTER, 76, 13, ink)
