@@ -2,6 +2,10 @@
 
 以末日上海地铁为背景的 Godot 游戏原型。玩家以车厢为据点，在各站之间交易、探索、收集物资并装修车厢。
 
+## 接手与本地开发
+
+首次迁移或每次继续工作前，先阅读 **[项目交接与持续工作记录](HANDOFF.md)**；目标、当前进度、本地环境、分支约定及开工/收工维护流程都在其中。后续AI工作约定见 [AGENTS.md](AGENTS.md)。当前默认开发分支为 `Metro-function`。
+
 ## 启动游戏
 
 使用 **Godot 4.7.2** 打开 [Game/project.godot](Game/project.godot)，按 **F5** 运行：主菜单 → 开始 → 三个存档栏位 → 命名基地或读取存档 → Home 车厢。
@@ -17,7 +21,7 @@ python -m pip install -r tools/editors/requirements-desktop.txt
 python tools/editors/server.py
 ```
 
-默认打开独立程序窗口，不启动浏览器。Godot 插件会自动登记双方路径；在“总设置 / Godot”可查看和测试连接。编辑客户、NPC 剧情和站点地图后，点击顶部“保存当前编辑”写入工程。
+默认打开独立程序窗口，不启动浏览器。Godot 插件会自动登记双方路径；在“总设置 / Godot”可查看和测试连接。编辑客户、NPC 剧情和站点地图后，点击右下角“保存草稿”或按 Ctrl+S 写入当前编辑项。
 
 完整操作、跨日事件示例、地图预览和常见问题统一见 **[编辑器操作 README](tools/editors/README.md)**。
 
