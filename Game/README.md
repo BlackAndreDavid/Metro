@@ -78,6 +78,27 @@ Windows 启动入口：
 
 详细事件流与调整入口见 [探索架构](EXPLORATION_ARCHITECTURE.md)。
 
+### 在 Godot 搭建街道
+
+读取单节车厢存档会直接显示分层车厢，可拖动或用方向键移动镜头。在邮电新村、四平路、同济大学、五角场或四川北路点击车门，再点「确认出发」，即可加载该站在 Godot 中可直接编辑的街道。其余站点通过共享地图出发。靠近切换点、站口或建筑入口按 E 交互。
+
+| 出发站 | 编辑场景 |
+| --- | --- |
+| 邮电新村 | `street_1.tscn` |
+| 四平路 | `street_siping_road.tscn` |
+| 同济大学 | `street_tongji_university.tscn` |
+| 五角场 | `street_wujiaochang.tscn` |
+| 四川北路 | `street_sichuan_north_road.tscn` |
+
+四份独立场景以街道 1 为模板，放在 `res://scenes/exploration/authored/`。每份的东口留作日后配对。邮电新村通过原东口可前往 `street_2.tscn` 和 `street_3.tscn`。
+
+1. 打开 `res://scenes/exploration/authored/street_1.tscn`，在 2D 视图中改贴图、前中后景、灯光、碰撞或交互范围。创建新街道可将一条现有街道另存为新场景，再加入 `street_district.tres` 的 `Streets` 数组。根节点的 `Display Name` 可独立改名，`Minimap Cell` 为该街道在小地图上的格坐标。
+2. 将 `authored/pieces/` 中的建筑、地铁站、地库入口、车、拾取物或围栏拖进街道。地铁站的 `Station Name`、对话文字和图片可在检视器编辑。打开建筑时启用 `Preview Interior` 编辑剖面，在 `Interior` 下布置室内拾取物。修改单个实例的子节点时，可启用「可编辑子节点」。
+3. 相邻街道各放一个 `link_front.tscn` 或 `link_back.tscn`，两端填同一个 `Pair Id`，将各自的 `Spawn` 摆到落点。用 `street_district.tres` 的「检查出口配对」检查缺失的配对和重复格子。运行时小地图以当前街道为中心显示周围至多九格。
+4. 在街道根节点调整 `View Width`、`Camera Limits`、`Camera Center Y`、跟随死区和响应曲线，各景层可独立设置视差速度和偏移。单节分层车厢的镜头范围和部件在 `cabin_artwork.tscn` 调整。线路停运状态在 `res://content/line_availability.tres` 配置。
+5. 街道 1 的地库位于 `Middle/地库`，可在同一张地图里编辑。入口的 `Garage Path` 指向街道下的地库节点，地库的 `Spawn` 是下去后的落点。出口默认回到入口的 `Arrival`，也可在出口的 `Exit Landing` 指定同一街道里的其他落点。进入后暂停辐射计时，回到地面时重新计时。
+6. `street_1.tscn` 已启用地库及各判定部件的「可编辑子节点」。选汽车或道具的根节点可移动整个物件，选其 `Interaction` 节点可单独挪动按 E 的判定区。可复用的地库原场景位于 `res://scenes/exploration/authored/pieces/garage.tscn`，入口贴图与触发区位于同目录的 `garage_entry.tscn`。
+
 ## 存档与设置
 
 - 正常三栏位存档：`user://saves/slot_1.json` 至 `slot_3.json`。`user://` 是 Godot 的项目用户数据目录，不等同于本工程的 `saves/`。

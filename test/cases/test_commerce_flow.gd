@@ -53,6 +53,7 @@ func bag_id(state,kind: String) -> int:
 func run() -> void:
 	root.size = Vector2i(1280,720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
 	root.add_child(home)
 	home.show_cabin()
 	await process_frame

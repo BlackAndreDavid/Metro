@@ -15,12 +15,16 @@ var links: Array[Array] = []
 func setup(block: Block, ui_font: Font) -> void:
 	street = block
 	font = ui_font
-	links = street.map_connections()
+	if not street.has_method("minimap_window"):
+		links = street.map_connections()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	street.moved.connect(update_location)
 	update_location()
 
 func update_location() -> void:
+	if street.has_method("minimap_window"):
+		queue_redraw()
+		return
 	var point := street.cell()
 	if point != current:
 		current = point
@@ -41,6 +45,9 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color("211f31ed"))
 	draw_rect(Rect2(Vector2.ZERO, size), Color("72617a"), false)
+	if street.has_method("minimap_window"):
+		draw_authored_window(street.call("minimap_window"))
+		return
 	for link in links:
 		draw_line(center(link[0]), center(link[1]), Color("897991"), 5.0)
 	for row in range(street.CELL_NAMES.size()):
@@ -62,3 +69,14 @@ func _draw() -> void:
 		var label_y := at.y + 28.0 if point.y == Block.SOUTH else at.y - 18.0
 		var ink := Color("f2eadd") if point == current else VISITED_COLOR
 		draw_string(font, Vector2(at.x - 38, label_y), portal.station_name, HORIZONTAL_ALIGNMENT_CENTER, 76, 13, ink)
+
+func draw_authored_window(window: Dictionary) -> void:
+	var gap := (size - Vector2(42, 40)) / 3.0
+	for link in window.links:
+		draw_line(size / 2.0 + Vector2(link[0]) * gap, size / 2.0 + Vector2(link[1]) * gap, Color("897991"), 3.0, true)
+	for point in window.cells:
+		var cell: Dictionary = window.cells[point]
+		var at := size / 2.0 + Vector2(point) * gap
+		var fill := CURRENT_COLOR if cell.current else VISITED_COLOR if cell.visited else UNVISITED_COLOR
+		draw_rect(Rect2(at - Vector2(13, 11), Vector2(26, 22)), fill)
+		draw_string(font, at + Vector2(-gap.x / 2.0, 24), cell.name, HORIZONTAL_ALIGNMENT_CENTER, gap.x, 11, Color("f2eadd"))

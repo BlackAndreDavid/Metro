@@ -3,6 +3,7 @@ extends Control
 ## Line geometry follows the central area of the Shentong Metro D202501 diagram.
 
 const Network = preload("res://scripts/content/network_catalog.gd")
+const LINE_AVAILABILITY = preload("res://content/line_availability.tres")
 static var _network: Dictionary = Network.read_network()
 static var STATIONS: Dictionary = _network.get("stations",{})
 static var LINES: Array = _network.get("lines",[])
@@ -27,6 +28,7 @@ const OTHER_TRANSFERS := {
 const ORIGIN := Vector2(12, 9)
 const INK := Color("292a36")
 const PAPER := Color("faf9f3")
+const CLOSED_LINE := Color("9a969f")
 
 var current: String
 var selected: String
@@ -102,6 +104,12 @@ static func route(from: String, to: String) -> Array:
 		return []
 	return routes_from(from, to).get(to, [])
 
+static func line_connected(line_number: int) -> bool:
+	return LINE_AVAILABILITY.connected(line_number)
+
+static func line_color(line: Array) -> Color:
+	return Color(line[1]) if line_connected(line[0]) else CLOSED_LINE
+
 static func routes_from(from: String, until: String = "") -> Dictionary:
 	if not STATIONS.has(from):
 		return {}
@@ -112,6 +120,7 @@ static func routes_from(from: String, until: String = "") -> Dictionary:
 		if here == until:
 			break
 		for line in LINES:
+			if not line_connected(line[0]): continue
 			var stops: Array = line[2].filter(func(point: Variant) -> bool: return point is String)
 			if stops.size() < 2: continue
 			var loop: bool = stops.front() == stops.back()
@@ -180,9 +189,10 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	draw_map_textures()
 	for line in LINES:
-		plot(line[2], Color(line[1]), 4.0)
+		plot(line[2], line_color(line), 4.0)
 	if planned.size() > 1:
 		for line in LINES:
+			if not line_connected(line[0]): continue
 			var last := ""
 			var segment: Array = []
 			for point in line[2]:
@@ -234,7 +244,7 @@ func draw_stop(station: String, center: Vector2, caption: Vector2) -> void:
 		var toward := caption + Vector2(12, 8) - center
 		if outward.dot(toward) < 0:
 			outward *= -1
-		draw_line(center, center + outward * 6, Color(line[1]), 4.0, true)
+		draw_line(center, center + outward * 6, line_color(line), 4.0, true)
 		return
 
 func map_scale() -> Vector2:

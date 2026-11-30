@@ -4,9 +4,11 @@ var controller: Control
 var pack_open := false
 var time_fill:StyleBoxFlat
 var time_tint:=Color.TRANSPARENT
+@onready var interaction_panels: Control = $InteractionLayer/Panels
 
 func configure(home: Control) -> void:
 	controller = home
+	interaction_panels.theme = home.theme
 	home.surface_location = null
 	home.time_label = $Timer
 	setup_clock()
@@ -18,6 +20,8 @@ func configure(home: Control) -> void:
 	$StreetFrame/SurfaceBlock.setup(home.state, home.font)
 	$StreetFrame/SurfaceBlock.pickup_requested.connect(home.pick_up_surface_item)
 	$StreetFrame/SurfaceBlock.extraction_requested.connect(home.extract_from_block)
+	if home.surface_block.has_signal("station_confirmation_requested"):
+		home.surface_block.connect("station_confirmation_requested", confirm_station)
 	$StreetFrame/SurfaceBlock.vehicle_requested.connect(home.show_vehicle)
 	$StreetFrame/SurfaceBlock.npc_requested.connect(show_npc)
 	$StreetFrame/SurfaceBlock.cabinet_requested.connect(show_cabinet)
@@ -30,11 +34,32 @@ func configure(home: Control) -> void:
 		label.add_theme_color_override("font_color", home.TEXT)
 	$InteractionPrompt.add_theme_color_override("font_color", home.AMBER)
 	$Status.add_theme_color_override("font_color", home.AMBER)
+	for label in [$InteractionPrompt, $Status, $Timer, $StaminaLabel]:
+		label.add_theme_color_override("font_outline_color", Color("211f31"))
+		label.add_theme_constant_override("outline_size", 5)
+
+func confirm_station(station: String, message: String, picture: Texture2D) -> void:
+	var dialog := preload("res://scenes/exploration/authored/station_confirmation.tscn").instantiate() as ConfirmationDialog
+	add_child(dialog)
+	var cost: int = controller.state.extraction_cost(station)
+	dialog.title = "从 %s 撤离" % station
+	dialog.get_node("Content/Description").text = message + ("\n车厢接应耗电 %d 度。" % cost if cost > 0 else "")
+	dialog.get_node("Content/Illustration").texture = picture
+	dialog.get_node("Content/Illustration").visible = picture != null
+	controller.surface_block.interacting_npc = true
+	dialog.confirmed.connect(func() -> void:
+		controller.surface_block.interacting_npc = false
+		dialog.queue_free()
+		controller.extract_from_block(station))
+	dialog.canceled.connect(func() -> void:
+		controller.surface_block.interacting_npc = false
+		dialog.queue_free())
+	dialog.popup_centered()
 
 func show_npc(id: String) -> void:
 	if $StreetFrame/SurfaceBlock.interacting_npc: return
 	var panel := preload("res://scripts/content/npc_interaction.gd").new()
-	add_child(panel)
+	interaction_panels.add_child(panel)
 	panel.setup(controller.state,$StreetFrame/SurfaceBlock,id)
 
 func update_stamina(value: float, running: bool, slowed: float) -> void:
@@ -47,7 +72,7 @@ func on_player_attacked(seconds: float) -> void:
 func show_cabinet(id: String) -> void:
 	if $StreetFrame/SurfaceBlock.inspecting_container: return
 	var panel := preload("res://scripts/exploration/container_panel.gd").new()
-	add_child(panel)
+	interaction_panels.add_child(panel)
 	panel.setup(controller.state,$StreetFrame/SurfaceBlock,controller,id)
 
 func toggle_pack() -> void:

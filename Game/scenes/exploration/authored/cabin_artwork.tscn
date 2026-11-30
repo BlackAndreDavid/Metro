@@ -1,0 +1,148 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/authored_cabin.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/shell.png" id="r2"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/door.png" id="r3"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/curtains.png" id="r4"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/shelf.png" id="r5"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/locker.png" id="r6"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/desk.png" id="r7"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/computer.png" id="r8"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/window.png" id="r9"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/screen.png" id="r10"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/bed.png" id="r11"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/foreground.png" id="r12"]
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+bg_color = Color(1, 0.86, 0.66, 0.17)
+
+[node name="CabinArtwork" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+clip_contents = true
+script = ExtResource("r1")
+
+[node name="Paper" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.20, 0.20, 0.24, 1)
+mouse_filter = 2
+
+[node name="Art" type="Node2D" parent="."]
+
+[node name="车厢本体" type="Sprite2D" parent="Art"]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(0, 0)
+
+[node name="门" type="Sprite2D" parent="Art"]
+texture = ExtResource("r3")
+centered = false
+position = Vector2(675, 350)
+
+[node name="Hit" type="Button" parent="Art/门"]
+offset_right = 253.0
+offset_bottom = 371.0
+tooltip_text = "出站整备"
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="窗帘等" type="Sprite2D" parent="Art"]
+texture = ExtResource("r4")
+centered = false
+position = Vector2(131, 312)
+
+[node name="架子" type="Sprite2D" parent="Art"]
+texture = ExtResource("r5")
+centered = false
+position = Vector2(1486, 358)
+
+[node name="Hit" type="Button" parent="Art/架子"]
+offset_right = 225.0
+offset_bottom = 208.0
+tooltip_text = "预备仓库"
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="柜子" type="Sprite2D" parent="Art"]
+texture = ExtResource("r6")
+centered = false
+position = Vector2(187, 343)
+
+[node name="Hit" type="Button" parent="Art/柜子"]
+offset_right = 224.0
+offset_bottom = 387.0
+tooltip_text = "柜子与背包"
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="桌椅" type="Sprite2D" parent="Art"]
+texture = ExtResource("r7")
+centered = false
+position = Vector2(380, 586)
+
+[node name="电脑" type="Sprite2D" parent="Art"]
+texture = ExtResource("r8")
+centered = false
+position = Vector2(531, 541)
+
+[node name="Hit" type="Button" parent="Art/电脑"]
+offset_right = 109.0
+offset_bottom = 63.0
+tooltip_text = "地铁线路图"
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="窗户" type="Sprite2D" parent="Art"]
+texture = ExtResource("r9")
+centered = false
+position = Vector2(998, 364)
+
+[node name="Hit" type="Button" parent="Art/窗户"]
+offset_right = 433.0
+offset_bottom = 185.0
+tooltip_text = "交易窗口"
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="电子屏" type="Sprite2D" parent="Art"]
+texture = ExtResource("r10")
+centered = false
+position = Vector2(586, 390)
+
+[node name="床" type="Sprite2D" parent="Art"]
+texture = ExtResource("r11")
+centered = false
+position = Vector2(1248, 602)
+
+[node name="Hit" type="Button" parent="Art/床"]
+offset_right = 451.0
+offset_bottom = 153.0
+tooltip_text = "休息"
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("Empty")
+theme_override_styles/hover = SubResource("Hover")
+theme_override_styles/pressed = SubResource("Hover")
+
+[node name="前景" type="Sprite2D" parent="Art"]
+texture = ExtResource("r12")
+centered = false
+position = Vector2(0, 274)

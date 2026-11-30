@@ -7,7 +7,10 @@ const SurfaceBlock = preload("res://scripts/surface_block.gd")
 const SurfaceMinimap = preload("res://scripts/surface_minimap.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
+const CABIN_ARTWORK = preload("res://scenes/exploration/authored/cabin_artwork.tscn")
 const EXPLORATION = preload("res://scenes/game/exploration.tscn")
+const AUTHORED_EXPLORATION = preload("res://scenes/exploration/authored/exploration.tscn")
+const STREET_DISTRICT = preload("res://scenes/exploration/authored/street_district.tres")
 const SharedMap = preload("res://scripts/exploration/shared_map.gd")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
 
@@ -41,6 +44,8 @@ var settings_panel: CanvasLayer
 var settings_opened_ms := 0
 var settings_was_paused := false
 var focused_carriage := 0
+var use_authored_streets := false
+var use_authored_cabin := true
 const Construction = preload("res://scripts/construction/construction_mode.gd")
 const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
 var construction: Construction
@@ -146,6 +151,17 @@ func cabin_art() -> void:
 	home_backdrop.z_index=0 if screen=="cabin" else -10
 	home_backdrop.interaction_enabled = screen == "cabin"
 	home_backdrop.configure_world(self)
+	if use_authored_cabin and state.carriage_count == 1:
+		home_backdrop.hide()
+		var cabin := CABIN_ARTWORK.instantiate()
+		cabin.z_index = home_backdrop.z_index
+		view.add_child(cabin)
+		view.move_child(cabin, 0)
+		if screen == "cabin":
+			cabin.configure(self)
+		else:
+			cabin.mouse_filter = MOUSE_FILTER_IGNORE
+			cabin.process_mode = Node.PROCESS_MODE_DISABLED
 
 func begin_page(kind: String, scene: PackedScene = null) -> void:
 	home_backdrop = null
@@ -215,6 +231,8 @@ func show_cabin(message: String = "") -> void:
 	var build_button := action(view, "装修", Rect2(692, 78, 122, 32), construction.enter)
 	build_button.name = "BuildModeButton"
 	build_button.visible = not construction.active
+	if state.carriage_count == 1 and not construction.active:
+		action(view, "原车厢" if use_authored_cabin else "分层车厢", Rect2(824, 78, 130, 32), toggle_cabin_art)
 	if not construction.active:
 		label(view, "%d 节车厢 · 行车 %d 度/站 · 每日 %s 度" % [state.carriage_count, state.travel_cost_per_stop(), energy_text(state.daily_power_cost())], Rect2(32, 116, 1100, 25), 15, MINT)
 	if state.debt > 0:
@@ -224,6 +242,10 @@ func show_cabin(message: String = "") -> void:
 		label(view, message, Rect2(222, 647, 836, 38), 16, MINT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	construction.refresh_ui()
+
+func toggle_cabin_art() -> void:
+	use_authored_cabin = not use_authored_cabin
+	show_cabin()
 
 func use_supply(kind: String) -> void:
 	var problem := state.consume_supply(kind)
@@ -658,7 +680,7 @@ func choose_gear(key: String, enabled: bool) -> void:
 	loadout[key] = enabled
 	show_gear()
 
-func confirm_departure() -> void:
+func confirm_departure(authored: bool = false) -> void:
 	var previous_debt := state.debt
 	var level := SharedMap.level(state.world_seed, state.day)
 	var portals := SharedMap.stations(level)
@@ -670,6 +692,7 @@ func confirm_departure() -> void:
 	var problem := state.depart(loadout, station.radiation, loot_station)
 	station.free()
 	if problem.is_empty():
+		use_authored_streets = authored
 		if not level.is_empty():
 			var points: Array = level.get("loot",[])
 			while state.trip_loot.size() < points.size():
@@ -691,7 +714,7 @@ func show_surface(message: String = "") -> void:
 
 func show_exploration_block(message: String) -> void:
 	if not is_instance_valid(surface_block):
-		begin_page("surface", EXPLORATION)
+		begin_page("surface", AUTHORED_EXPLORATION if use_authored_streets else EXPLORATION)
 		view.configure(self)
 	selection = {}
 	update_trip_clock()
@@ -727,13 +750,14 @@ func show_vehicle(vehicle_id: String) -> void:
 	var frame := Panel.new()
 	frame.name = "VehicleParts"
 	frame.add_theme_stylebox_override("panel", style(DARK, AMBER))
-	put(view, frame, Rect2(170, 278, 489, 298))
+	put(view.interaction_panels, frame, Rect2(170, 278, 489, 298))
 	vehicle_panel = frame
 	label(frame, "废弃汽车", Rect2(19, 12, 230, 31), 22)
 	var equipped: bool = state.gear.wrench_equipped
 	var caption := "汽修 %d 级 · 扳手已装备" % state.auto_repair_level if equipped else "汽修 %d 级 · 需要装备扳手" % state.auto_repair_level
 	label(frame, caption, Rect2(20, 43, 350, 23), 15, MINT if equipped else AMBER)
-	action(frame, "关闭", Rect2(406, 14, 64, 34), close_vehicle)
+	var close_button := action(frame, "关闭", Rect2(406, 14, 64, 34), close_vehicle)
+	close_button.name = "Close"
 	var y := 72
 	for course in AutoRepair.COURSES:
 		for kind in course.parts:
@@ -767,7 +791,7 @@ func update_surface_position() -> void:
 	if is_instance_valid(surface_location): surface_location.text = title
 	var target: Dictionary = surface_block.interaction()
 	surface_prompt.text = "" if target.is_empty() or surface_block.has_visual_target(target) else "[ E ]  " + target.caption
-	if not location.is_empty() and not state.flashlight_on and target.is_empty():
+	if not location.is_empty() and not state.flashlight_on and not surface_block.is_bright() and target.is_empty():
 		surface_prompt.text = "[ 1 ]  打开手电筒"
 	if selection.get("source") == "ground" and not surface_block.can_take(selection.id):
 		clear_selection()
@@ -910,6 +934,10 @@ func return_to_cabin() -> void:
 func update_trip_clock() -> void:
 	if not is_instance_valid(time_label):return
 	if is_instance_valid(view) and view.has_method("update_countdown"):view.update_countdown(state.remaining_ms(),state.trip_limit()*1000)
+	if state.sheltered_ms >= 0:
+		time_label.text = "地库 · 辐射暂停"
+		time_label.add_theme_color_override("font_color", MINT)
+		return
 	var seconds := ceili(state.remaining_ms() / 1000.0)
 	var caption := "探索 %02d:%02d" % [seconds/60,seconds%60]
 	if time_label.text == caption:

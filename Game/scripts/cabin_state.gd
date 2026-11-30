@@ -92,6 +92,8 @@ var installed_charge := FULL_CHARGE
 var flashlight_on := false
 var flashlight_drain := 0.0
 var trip_deadline_ms := 0
+var sheltered_ms := -1
+var trip_loot_keys: Array[String] = []
 var debt := 0.0
 var days_in_debt := 0
 var days_without_water := 0
@@ -283,9 +285,15 @@ func fits(cargo: Array[Dictionary], bounds: Vector2i, box: Rect2i, ignore_id: in
 func ground_kind(slot: int) -> String:
 	if slot < 0 or slot >= trip_loot.size() or not trip_active:
 		return ""
-	if slot in collected.get(trip_loot_station, []):
+	if collection_slot(slot) in collected.get(collection_key(slot), []):
 		return ""
 	return trip_loot[slot]
+
+func collection_key(slot: int) -> String:
+	return trip_loot_keys[slot] if slot >= 0 and slot < trip_loot_keys.size() else trip_loot_station
+
+func collection_slot(slot: int) -> int:
+	return 0 if slot >= 0 and slot < trip_loot_keys.size() else slot
 
 func roll_loot(danger: int, crowbar: bool, location: String = "") -> Array[String]:
 	if location.is_empty():
@@ -341,9 +349,10 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		flashlight_on = false
 		return true
 	if source == "ground":
-		if not collected.has(trip_loot_station):
-			collected[trip_loot_station] = []
-		collected[trip_loot_station].append(id)
+		var key := collection_key(id)
+		if not collected.has(key):
+			collected[key] = []
+		collected[key].append(collection_slot(id))
 		entry = make_entry(entry.kind, cell, selection.rotated)
 	elif source != target:
 		if source == "active": active_item = {}
@@ -613,7 +622,17 @@ func trip_limit() -> int:
 	return TRIP_LIMIT_SECONDS
 
 func remaining_ms() -> int:
-	return maxi(0, trip_deadline_ms - Time.get_ticks_msec()) if trip_active else 0
+	if not trip_active: return 0
+	return sheltered_ms if sheltered_ms >= 0 else maxi(0, trip_deadline_ms - Time.get_ticks_msec())
+
+func enter_trip_shelter() -> void:
+	if trip_active and sheltered_ms < 0:
+		sheltered_ms = remaining_ms()
+
+func leave_trip_shelter() -> void:
+	if trip_active and sheltered_ms >= 0:
+		sheltered_ms = -1
+		trip_deadline_ms = Time.get_ticks_msec() + trip_limit() * 1000
 
 func suit_rent(heavy: bool) -> int:
 	return 50 if heavy else 30
@@ -643,6 +662,8 @@ func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> S
 	trip_loot.append("aaa")
 	wide_bag = loadout.wide
 	trip_active = true
+	sheltered_ms = -1
+	trip_loot_keys.clear()
 	trip_deadline_ms = Time.get_ticks_msec() + trip_limit() * 1000
 	return ""
 
@@ -650,6 +671,8 @@ func end_trip() -> void:
 	trip_active = false
 	flashlight_on = false
 	trip_deadline_ms = 0
+	sheltered_ms = -1
+	trip_loot_keys.clear()
 	gear.clear()
 	trip_loot.clear()
 	trip_loot_station = ""

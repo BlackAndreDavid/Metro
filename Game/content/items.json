@@ -25,6 +25,7 @@
       }
     },
     {
+      "deleted": false,
       "id": "copper",
       "name": "铜线束",
       "width": 2,
@@ -55,7 +56,9 @@
           1,
           0
         ]
-      ]
+      ],
+      "runtime_id": "copper",
+      "aliases": []
     },
     {
       "id": "tools",

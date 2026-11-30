@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[node name="StationConfirmation" type="ConfirmationDialog"]
+title = "地铁站撤离"
+size = Vector2i(430, 285)
+ok_button_text = "确认撤离"
+cancel_button_text = "继续探索"
+
+[node name="Content" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 10
+
+[node name="Illustration" type="TextureRect" parent="Content"]
+custom_minimum_size = Vector2(320, 124)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Description" type="Label" parent="Content"]
+custom_minimum_size = Vector2(320, 42)
+layout_mode = 2
+text = "从这里返回车厢？"
+autowrap_mode = 2

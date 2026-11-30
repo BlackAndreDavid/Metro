@@ -1,0 +1,66 @@
+[gd_scene load_steps=9 format=3 uid="uid://b3hmrq1u2a2r2"]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/sky.tscn" id="r2"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/skyline.tscn" id="r3"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/ground.tscn" id="r4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/tree_1.tscn" id="r6"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/building_1.tscn" id="r8"]
+
+[node name="StreetThree" type="Node2D"]
+script = ExtResource("r1")
+display_name = "街道 3"
+walk_range = Vector2(24, 2876)
+floor_y = 874
+view_width = 1800
+camera_limits = Vector2(0, 2900)
+camera_center_y = 540
+minimap_cell = Vector2i(1, -1)
+
+[node name="Rear" type="Node2D" parent="."]
+z_index = 0
+
+[node name="Middle" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 4
+
+[node name="天空底色" type="Polygon2D" parent="Rear"]
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(-1900, -900, 4700, -900, 4700, 874, -1900, 874)
+
+[node name="背景" parent="Rear" instance=ExtResource("r2")]
+position = Vector2(0, 298)
+
+[node name="背景楼房" parent="Rear" instance=ExtResource("r3")]
+position = Vector2(142, 26)
+
+[node name="路面底色" type="Polygon2D" parent="Middle"]
+color = Color(0, 0, 0, 1)
+polygon = PackedVector2Array(0, 874, 2900, 874, 2900, 2100, 0, 2100)
+
+[node name="街道路面" parent="Middle" instance=ExtResource("r4")]
+position = Vector2(0, 874)
+
+[node name="前街口" parent="Middle" instance=ExtResource("r5")]
+position = Vector2(555, 874)
+pair_id = "02"
+title = "前街口"
+
+[node name="树1" parent="Middle" instance=ExtResource("r6")]
+position = Vector2(810, 874)
+
+[node name="汽车" parent="Middle" instance=ExtResource("r7")]
+position = Vector2(1410, 874)
+stable_id = "road_car"
+
+[node name="建筑3" parent="Middle" instance=ExtResource("r8")]
+position = Vector2(2150, 874)
+stable_id = "third_building"
+title = "建筑3"
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(630, 874)

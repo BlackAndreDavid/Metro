@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/fence_1.png" id="r2"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/fence_2.png" id="r3"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/fence_3.png" id="r4"]
+
+[node name="护栏" type="Node2D"]
+script = ExtResource("r1")
+kind = 0
+title = ""
+
+[node name="栏杆1" type="Sprite2D" parent="."]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(0, -193)
+
+[node name="栏杆2" type="Sprite2D" parent="."]
+texture = ExtResource("r3")
+centered = false
+position = Vector2(296, -183)
+
+[node name="栏杆3" type="Sprite2D" parent="."]
+texture = ExtResource("r4")
+centered = false
+position = Vector2(511, -183)

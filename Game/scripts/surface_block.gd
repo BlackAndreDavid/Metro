@@ -83,6 +83,7 @@ var motion := Motion.new()
 var enemies: Array = []
 var enemy_textures: Dictionary = {}
 var hero_textures: Dictionary = {}
+@export var player_texture: Texture2D
 var hero_view: TextureRect
 var hero_frame_key := ""
 var visual_prompt_key := ""
@@ -436,12 +437,9 @@ func _draw() -> void:
 	if state == null:
 		return
 	var camera_x := camera_offset()
-	draw_rect(Rect2(Vector2.ZERO, size), Color("40394c"))
-	draw_rect(Rect2(0,120+render_offset_y(),size.x,176), Color("675161"))
-	draw_circle(Vector2(616-camera_x*0.09,113+render_offset_y()*0.3), 29, Color("a97c76"))
 	for i in range(28):
 		var height := float(44 + (i * 57) % 119)
-		draw_rect(Rect2(i * 54 - camera_x * 0.16, 278-height+render_offset_y(),46,height), Color("524555"))
+		draw_rect(Rect2(i * 54 - camera_x * 0.16, 278-height+render_offset_y(),46,height), Color("dedede"))
 	if row > NORTH:
 		draw_set_transform(Vector2(24-camera_x*0.53,24+render_offset_y()), 0.0, Vector2.ONE * 0.73)
 		for entry in BUILDINGS:
@@ -454,7 +452,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0,323+render_offset_y(),size.x,28), Color("514452"))
 		draw_line(Vector2(0,323+render_offset_y()),Vector2(size.x,323+render_offset_y()), Color("746172"), 2.0)
 	draw_set_transform(Vector2(-camera_x,render_offset_y()))
-	draw_rect(Rect2(street_start(), GROUND, street_width(), size.y - GROUND), Color("292738"))
+	draw_rect(Rect2(street_start(), GROUND, street_width(), size.y - GROUND), Color.BLACK)
 	draw_rect(Rect2(street_start(), GROUND, street_width(), 13), Color("6d5b69"))
 	draw_rect(Rect2(street_start(), GROUND + 13, street_width(), 16), Color("423b51"))
 	for x in range(int(street_start()),int(street_end()),96):
@@ -685,6 +683,14 @@ func update_interaction_visuals() -> void:
 
 func update_hero_visual() -> void:
 	if not is_instance_valid(hero_view): return
+	if player_texture != null:
+		var height := hero_view.size.y
+		var width := height * player_texture.get_width() / player_texture.get_height()
+		hero_view.texture = player_texture
+		hero_view.flip_h = facing < 0
+		hero_view.size.x = width
+		hero_view.position = Vector2(player_x-camera_offset()-width/2.0,GROUND-floor_elevation()-height+render_offset_y())
+		return
 	var direction := "right" if facing >= 0 else "left"
 	var texture: Texture2D = hero_textures.get(direction)
 	if texture == null: return

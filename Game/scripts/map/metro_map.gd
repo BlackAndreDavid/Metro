@@ -105,10 +105,10 @@ func show_map() -> void:
 	map.setup(font, state.station, selected_station, select_station)
 	var legend_x := 19.0
 	for line in Rail.LINES:
-		var color := Color(line[1])
+		var color := Rail.line_color(line)
 		plate(paper, Rect2(legend_x, 16, 19, 18), color)
 		label(paper, str(line[0]), Rect2(legend_x, 16, 19, 18), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-		label(paper, "号线", Rect2(legend_x + 26, 15, 38, 20), 13, Rail.INK)
+		label(paper, "号线" if Rail.line_connected(line[0]) else "停运", Rect2(legend_x + 26, 15, 38, 20), 13, Rail.INK)
 		legend_x += 72
 	label(paper, "●  当前站     ▱  换乘站", Rect2(604, 15, 235, 20), 13, Rail.INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	label(paper, "站点示意依据申通地铁 D202501 版线路图", Rect2(19, 554, 810, 22), 12, Color("625b65"))

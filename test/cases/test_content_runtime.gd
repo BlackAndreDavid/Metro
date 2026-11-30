@@ -119,7 +119,8 @@ func run() -> void:
 	check(home.surface_block.interaction().get("kind") == "npc","authored exploration NPC is interactable")
 	home.surface_block.interact()
 	await process_frame
-	var panel = home.view.get_child(home.view.get_child_count()-1)
+	var panels: Control = home.view.interaction_panels
+	var panel = panels.get_child(panels.get_child_count()-1)
 	check(home.surface_block.interacting_npc and "昨天" in panel.text.text,"exploration opens NPC-authored follow-up and pauses movement")
 	check(home.state.npc_affection.get("editor_test") == 12 and home.state.faction_trust.get("red") == 14,"exploration inherits and updates trade relationship values")
 	panel.advance("")

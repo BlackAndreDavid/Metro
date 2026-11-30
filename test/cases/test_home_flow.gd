@@ -25,6 +25,7 @@ func mouse_button(at: Vector2, pressed: bool) -> InputEventMouseButton:
 func run() -> void:
 	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
 	root.add_child(home)
 	await process_frame
 	home.state.place_furniture("computer", home.state.Furniture.default_placement("computer"))

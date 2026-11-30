@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 [ext_resource type="Script" path="res://scripts/exploration.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/surface_block.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/surface_minimap.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/exploration/active_slot.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/exploration/loadout_bar.gd" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/player.png" id="6"]
 [sub_resource type="StyleBoxFlat" id="Frame"]
 bg_color = Color(0.13, 0.12, 0.19, 1)
 border_width_left = 1
@@ -26,7 +27,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.098, 0.094, 0.153, 1)
+color = Color(1, 1, 1, 1)
 
 [node name="Timer" type="Label" parent="."]
 z_index = 20
@@ -72,6 +73,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
+player_texture = ExtResource("6")
 
 [node name="Minimap" type="Control" parent="."]
 z_index = 10
@@ -151,3 +153,12 @@ offset_top = 88.0
 offset_right = 832.0
 offset_bottom = 164.0
 script = ExtResource("5")
+
+[node name="InteractionLayer" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Panels" type="Control" parent="InteractionLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
