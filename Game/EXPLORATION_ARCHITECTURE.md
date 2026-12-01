@@ -2,6 +2,8 @@
 
 本文对应当前 `home.tscn → exploration_setup.tscn → exploration.tscn` 流程。探索由 Home 加载并复用其状态对象；线路图是同级独立场景。地图编辑与 NPC 剧情操作见 [编辑器 README](../tools/editors/README.md)，本文集中说明运行时数据流。
 
+`shared_map.layout` 指向街道组合场景。出发时 `scene_layout.gd` 将独立街道和可复用素材节点转换成共享地图的街道、视觉、障碍及交互数据，再由原有内容登记器展开物资。原 JSON 街道按 `legacy_row` 对应。额外街道按稳定 ID 配对，地下街道进入后暂停辐射，回到地面时恢复时限。节点上的绘制和交互坐标都换算到街道局部系，切换时继续使用同一趟探索状态。
+
 ## 1. 分工与依赖
 
 | 文件 | 当前职责 | 调整入口 |

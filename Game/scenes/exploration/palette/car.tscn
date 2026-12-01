@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_prop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/temp/items/metro_car.png" id="2"]
+
+[node name="car" type="Sprite2D"]
+texture = ExtResource("2")
+offset = Vector2(0, -24)
+script = ExtResource("1")
+kind = 5
+display_name = "废弃汽车"

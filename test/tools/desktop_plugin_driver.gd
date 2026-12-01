@@ -23,6 +23,11 @@ func request_json(url:String,token:String="",post:bool=false)->Dictionary:
 func run()->void:
 	if not await wait_for(func():return EditorInterface.get_base_control().find_child("Metro内容编辑器",true,false)!=null):check(false,"launcher dock exists");finish();return
 	var dock:Node=EditorInterface.get_base_control().find_child("Metro内容编辑器",true,false)
+	var authoring: Node = EditorInterface.get_base_control().find_child("Metro 场景与 UI", true, false)
+	check(is_instance_valid(authoring), "scene and UI authoring dock exists")
+	if is_instance_valid(authoring):
+		authoring.validate_streets()
+		check("4 条街道" in authoring.info.text and "4 个配对端点" in authoring.info.text, "authoring dock validates saved scene resources")
 	var label:Label
 	var open:Button
 	var python:LineEdit=dock.get_node("PythonPath")

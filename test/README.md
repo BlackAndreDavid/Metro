@@ -138,3 +138,15 @@ python test/tools/check_desktop_editor.py
 使用图形显示运行 `test_preparation.gd` 时会输出 `departure-equipment.png`，并比较物品目录刷新前后的格子像素，防止原位UI中的纹理变白。
 
 `cases/test_equipment_storage.gd` 覆盖空白画布不占格、负锚点保存、拖拽抓取偏移、出发无损整理、四装备位置、大小背包切换、无背包无储物页、单件主动位及口袋、20版保存与旧版迁移、悬挂点实际安装位置、家具提示层级。图形模式额外用不透明高层遮挡物验证提示文字仍显示；截图在 `results/equipment-storage/`。家具编辑器浏览器回归验证锚点拖动、旋转缩放后保存及非法多点数据拒绝。
+
+## 场景和 UI 专项
+
+`run_tests.py` 的 `editor_authoring` 组验证街道配对、跨街状态、地库计时、障碍、小地图窗口和原生 UI 动画。需要验证独立编辑窗口时，可另运行：
+
+```powershell
+$env:METRO_EDITOR_PYTHON = (Resolve-Path .venv-editor/Scripts/python.exe).Path
+$env:METRO_BROWSER = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+node test/tools/check_ui_authoring.cjs
+```
+
+该脚本需要 Node 能加载 `playwright`；未配置 `METRO_BROWSER` 时用 Playwright 自带 Chromium。它启动临时回环服务，验证 UI 开关、组缩放、保存和导出。导出的测试场景保存在 `test/results/ui-authoring-*/`，可把其绝对路径作为 `test_editor_authoring.gd` 的 `--exported-scene=` 参数，验证 Godot 加载后的交互。

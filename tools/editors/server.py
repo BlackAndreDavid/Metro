@@ -19,6 +19,7 @@ import subprocess
 import shutil
 from urllib.parse import parse_qs, urlparse
 from PIL import Image, ImageSequence
+import ui_authoring
 
 ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / 'Game'
@@ -438,6 +439,7 @@ def station_map():
 
 def validate_network(data):
     require(isinstance(data,dict) and data.get('version')==1,'线路图版本无效')
+    require(all(isinstance(data.get(key,''),str) and len(data.get(key,''))<=120 for key in ('title','legend_text','credit_text')),'地图标题、图例和署名最多 120 字')
     canvas=data.get('canvas',{})
     require(all(number(canvas.get(k),200,8000) for k in ('width','height')),'画布尺寸须为200～8000')
     def vector(value,low=-8000,high=8000):
@@ -459,6 +461,8 @@ def validate_network(data):
         stops=[point for point in route if isinstance(point,str)]
         unique=stops[:-1] if len(stops)>1 and stops[0]==stops[-1] else stops
         require(len(unique)==len(set(unique)),'同一线路不可重复经过同一站点（首尾闭环除外）')
+    closed=data.get('closed_lines',[])
+    require(isinstance(closed,list) and all(type(line_id) is int and line_id in numbers for line_id in closed),'断开状态必须引用已有线路')
     textures=data.get('textures',[]);require(isinstance(textures,list) and len(textures)<=100,'地图贴图最多100张')
     ids=set()
     for image in textures:
@@ -534,11 +538,17 @@ def godot_action(data):
     resolved=shutil.which(executable) or str(Path(executable).expanduser().resolve())
     require(Path(resolved).is_file(),'Godot 可执行文件不存在')
     action=data.get('action','probe')
-    require(action in ['probe','editor','game','preview'],'未知 Godot 操作')
+    require(action in ['probe','editor','game','preview','scene'],'未知 Godot 操作')
     probe=subprocess.run([resolved,'--version'],capture_output=True,text=True,timeout=10,check=True)
     if action=='probe': return {'ok':True,'version':probe.stdout.strip(),'project':str(GAME)}
     args=[resolved,'--path',str(GAME)]
     if action=='editor': args+=['--editor']
+    if action=='scene':
+        path=data.get('scene','')
+        layout=read(GAME/'content/registry.json')['shared_map'].get('layout')
+        require(path==layout or re.fullmatch(r'res://scenes/ui/generated/[a-z][a-z0-9_]{0,47}\.tscn',path or ''),'只允许打开共享街道或生成的 UI 场景')
+        require(resource(path).is_file(),'场景文件不存在')
+        args+=['--editor',path]
     if action=='preview':
         station=data.get('station',''); require(station in station_map()['stations'],'请选择有效站点')
         args+=['--script','res://scripts/content/preview_level.gd','--','--preview-station='+station]
@@ -557,6 +567,7 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/api/network-map':return self.respond({'definition':network_document(),'revision':network_revision()})
             if route.path=='/api/bridge':return self.respond(bridge_manifest())
             if route.path=='/api/settings':return self.respond({'settings':editor_settings(),'service':dict(SERVICE)})
+            if route.path=='/api/ui-layout':return self.respond(read(GAME/'content/ui_layout.json'))
             if route.path=='/api/project': return self.respond({'furniture':catalog('furniture','furniture'),'enemies':catalog('enemies','enemies'),'items':catalog('items','items'),'art':art_sprites(),'station_map':station_map(),'building_templates':read(GAME/'content/building_templates.json' if (GAME/'content/building_templates.json').exists() else ROOT/'Game/content/building_templates.json')['templates'],'settings':editor_settings(),'token':self.token,'stations':read(GAME/'content/stations.json'),'customers':read(GAME/'content/customers.json')['customers'],'registry':read(GAME/'content/registry.json'),'categories':{'supplies':'生活补给','power':'电力用品','materials':'工业材料','documents':'文书旧物'}})
             if route.path=='/api/level':
                 entry=read(GAME/'content/registry.json')['shared_map']
@@ -565,7 +576,7 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/asset':
                 path=resource(parse_qs(route.query).get('path',[''])[0]); require(path.suffix.lower()=='.png','只能预览PNG'); data=path.read_bytes(); mime='image/png'
             else:
-                file={'/':'index.html','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/models.js':'models.js','/workspace.js':'workspace.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/furniture_editor.js':'furniture_editor.js'}.get(route.path)
+                file={'/':'index.html','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/models.js':'models.js','/workspace.js':'workspace.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/furniture_editor.js':'furniture_editor.js','/ui_authoring.js':'ui_authoring.js'}.get(route.path)
                 if not file: return self.respond({'error':'未找到'},404)
                 path=WEB/file; data=path.read_bytes(); mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}[path.suffix]
             self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
@@ -618,7 +629,7 @@ class Handler(BaseHTTPRequestHandler):
                 target['deleted']=bool(data.get('deleted',True));target['enabled']=not target['deleted']
                 atomic(GAME/'content'/(name+'.json'),{'version':1,key:entries});return self.respond({'ok':True})
             if self.path=='/api/content-image':
-                require(ID.fullmatch(data.get('id','')) and data.get('kind') in ['enemies','items','buildings'],'素材ID/类型无效')
+                require(ID.fullmatch(data.get('id','')) and data.get('kind') in ['enemies','items','buildings','ui'],'素材ID/类型无效')
                 image=Image.open(io.BytesIO(base64.b64decode(data['data'].split(',')[-1],validate=True))).convert('RGBA')
                 require(image.width*image.height<=16*1024*1024 and image.getchannel('A').getbbox() is not None,'图片过大或完全透明')
                 suffix=data['kind']+'/'+data['id']+'.png';source=GAME/'assets/source/temp/custom'/suffix;runtime=GAME/'assets/textures/temp/custom'/suffix
@@ -642,6 +653,17 @@ class Handler(BaseHTTPRequestHandler):
                 register_project(data['godot_executable'],integration=SERVICE.get('kind','browser'))
                 return self.respond({'ok':True,'settings':editor_settings()})
             if self.path=='/api/godot': return self.respond(godot_action(data))
+            if self.path in ['/api/ui-layout','/api/ui-export']:
+                known=ui_authoring.validate(data,lambda path: path.startswith('res://assets/textures/') and path.lower().endswith('.png') and resource(path).is_file())
+                if self.path=='/api/ui-layout':
+                    atomic(GAME/'content/ui_layout.json',data)
+                    return self.respond({'ok':True})
+                path='res://scenes/ui/generated/'+data['id']+'.tscn'
+                output=resource(path)
+                with NETWORK_LOCK:
+                    require(not output.exists(),'同名场景已存在，请换一个页面 ID，或在 Godot 继续编辑现有场景')
+                    atomic(output,ui_authoring.serialize(data,known))
+                return self.respond({'ok':True,'scene':path})
             if self.path=='/api/customer': save_customer(data); return self.respond({'ok':True})
             if self.path=='/api/level': return self.respond({'ok':True,**save_level(data['station'],data['definition'])})
             if self.path=='/api/upload':

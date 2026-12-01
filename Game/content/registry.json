@@ -1,6 +1,7 @@
 {
   "version": 1,
   "shared_map": {
+    "layout": "res://scenes/exploration/street_layout.tscn",
     "level": "res://content/levels/station_d092589a2a11.json",
     "scene": "res://scenes/game/exploration.tscn"
   },

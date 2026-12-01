@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "settings_demo",
+  "elements": [
+    {"id":"btn_settings","kind":"button","rect":[80,64,180,48],"text":"设置","action":"open","target":"pnl_settings"},
+    {"id":"pnl_settings","kind":"panel","rect":[374,148,532,396],"visible":false,"z":1},
+    {"id":"lbl_title","kind":"label","parent":"pnl_settings","rect":[32,28,300,48],"text":"设置"},
+    {"id":"btn_close","kind":"button","parent":"pnl_settings","rect":[360,310,136,48],"text":"关闭","action":"close","target":"pnl_settings"}
+  ]
+}

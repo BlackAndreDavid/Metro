@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## Plain JSON content is authored by tools/editors; all paths remain inside res://.
 static func read_json(path: String) -> Dictionary:
@@ -11,6 +12,9 @@ static func level(station: String, world_seed: int=0, day: int=1) -> Dictionary:
 
 static func load_level(path: String, station: String, world_seed: int=0, day: int=1) -> Dictionary:
 	var data := read_json(path)
+	return expand_loot(data, station, world_seed, day)
+
+static func expand_loot(data: Dictionary, station: String, world_seed: int, day: int) -> Dictionary:
 	if data.is_empty(): return data
 	var points: Array = data.get("loot",[]).duplicate(true)
 	var pending: Array = []

@@ -2,6 +2,12 @@
 extends EditorPlugin
 ## Launch the full editor; associate browser/desktop services through the same handshake.
 const Link=preload("res://addons/metro_content_editor/project_link.gd")
+const Authoring = preload("res://addons/metro_content_editor/authoring_dock.gd")
+const ViewportAuthoring = preload("res://addons/metro_content_editor/viewport_authoring.gd")
+const PropDock = preload("res://addons/metro_content_editor/prop_dock.gd")
+var viewport_authoring := ViewportAuthoring.new()
+var prop_dock: VBoxContainer
+var authoring: VBoxContainer
 var dock:VBoxContainer
 var python:LineEdit
 var auto_python:CheckBox
@@ -42,6 +48,13 @@ func _enter_tree()->void:
 	observer=Timer.new();observer.wait_time=2;observer.timeout.connect(discover_service);observer.autostart=true;dock.add_child(observer)
 	refresh_paths(true)
 	add_control_to_dock(DOCK_SLOT_RIGHT_BL,dock);add_tool_menu_item("Metro 独立内容编辑器",open_editor)
+	authoring = Authoring.new()
+	authoring.setup(self)
+	add_control_to_dock(DOCK_SLOT_RIGHT_BR, authoring)
+	viewport_authoring.plugin = self
+	prop_dock = PropDock.new()
+	prop_dock.setup(self, viewport_authoring)
+	add_control_to_dock(DOCK_SLOT_RIGHT_BR, prop_dock)
 	if automatic.button_pressed and DisplayServer.get_name()!="headless":call_deferred("open_editor")
 	else:call_deferred("discover_service")
 func save_path_metadata(key:String,value:Variant)->void:
@@ -128,8 +141,22 @@ func response(result:int,code:int,_headers:PackedStringArray,body:PackedByteArra
 		activate=false;refresh_paths()
 		status.text=("独立编辑器已打开" if linked_kind=="desktop" else "浏览器编辑器已关联")+"，双向路径已保存。\n服务："+base_url+"\n编辑器："+str(pending.get("editor_root",""))+"\nGodot："+OS.get_executable_path()
 func _exit_tree()->void:
+	viewport_authoring.cancel()
+	remove_control_from_docks(prop_dock)
+	prop_dock.queue_free()
+	remove_control_from_docks(authoring)
+	authoring.queue_free()
 	poll.stop();observer.stop();request.cancel_request();remove_tool_menu_item("Metro 独立内容编辑器");remove_control_from_docks(dock);dock.queue_free()
 	# The independent window keeps unsaved work when Godot closes.
 func normalize(path:String)->String:
 	var value:=path.replace("\\","/").trim_suffix("/")
 	return value.to_lower() if OS.get_name()=="Windows" else value
+
+func _handles(object: Object) -> bool:
+	return object is ViewportAuthoring.Prop
+
+func _forward_canvas_draw_over_viewport(overlay: Control) -> void:
+	viewport_authoring.draw(overlay)
+
+func _forward_canvas_gui_input(event: InputEvent) -> bool:
+	return viewport_authoring.input(event)

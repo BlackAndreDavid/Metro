@@ -99,6 +99,7 @@ def main():
         run('save_management', ['--script', str(root / 'cases/test_save_management.gd')], ['SAVE_MANAGEMENT_OK'])
         run('geometry_contract', ['--script', str(root / 'cases/test_geometry_contract.gd')], ['GEOMETRY_CONTRACT_OK'])
         run('network_runtime', ['--script', str(root / 'cases/test_network_runtime.gd')], ['NETWORK_RUNTIME_OK'])
+        run('editor_authoring', ['--script', str(root / 'cases/test_editor_authoring.gd'), '--quit-after', '360'], ['EDITOR_AUTHORING_OK'])
     run('temp_art', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover', '-s', str(root/'cases'), '-p', 'test_temp_art.py'])
     run('art_tools', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover',
         '-s', str(root / 'cases'), '-p', 'test_art_tools.py'])
@@ -108,7 +109,7 @@ def main():
         run('godot_editor_bridge', [], ['GODOT_EDITOR_BRIDGE_OK'], command_override=[sys.executable, str(root/'tools/check_godot_editor_bridge.py')])
     if results[0]['passed']:
         run('native_tester', [], ['TESTER_OK'], command_override=[sys.executable, str(root/'tools/check_tester.py')])
-    passed = len(results) == 26 and all(item['passed'] for item in results)
+    passed = len(results) == 27 and all(item['passed'] for item in results)
     summary = dict(run_id=run_id, passed=passed, results=results)
     (output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Results: {output}')

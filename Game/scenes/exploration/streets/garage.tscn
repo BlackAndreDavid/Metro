@@ -1,0 +1,41 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_scene.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/palette/passage.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/palette/car.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/palette/pickup.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/palette/barrier.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/palette/lamp.tscn" id="6"]
+
+[node name="garage" type="Node2D"]
+script = ExtResource("1")
+street_id = "garage"
+display_name = "地库"
+legacy_row = -1
+minimap_position = Vector2i(0, 1)
+underground = true
+length_px = 1120
+view_width = 920
+
+[node name="ToSouthStreet" parent="." instance=ExtResource("2")]
+position = Vector2(80, 0)
+pair_id = "garage_01"
+target_street_id = "street_south"
+landing_offset = 58.0
+display_name = "返回南街"
+
+[node name="GarageCar" parent="." instance=ExtResource("3")]
+position = Vector2(390, 0)
+element_id = "garage_car_1"
+
+[node name="GarageSupply" parent="." instance=ExtResource("4")]
+position = Vector2(634, 0)
+element_id = "garage_supply_1"
+
+[node name="GarageBarrier" parent="." instance=ExtResource("5")]
+position = Vector2(980, 0)
+scale = Vector2(0.5, 0.5)
+
+[node name="GarageLamp" parent="." instance=ExtResource("6")]
+position = Vector2(472, 0)
+layer = 0

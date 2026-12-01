@@ -78,7 +78,8 @@ func run() -> void:
 	root.push_input(mouse_button(point, true))
 	root.push_input(mouse_button(point, false))
 	await process_frame
-	check(home.map_scene.active and home.map_scene.screen == "news", "computer GUI click opens news")
+	check(home.map_scene.active and home.map_scene.screen == "map", "computer GUI click opens the network map")
+	home.map_scene.show_news()
 	home.show_map()
 	check(home.map_scene.screen == "map", "news close reveals map")
 	home.map_scene.select_station("四平路")

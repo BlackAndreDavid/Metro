@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -15,7 +16,12 @@ import urllib.request
 
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('content_editor',ROOT/'tools/editors/server.py')
-editor=importlib.util.module_from_spec(spec);spec.loader.exec_module(editor)
+editor=importlib.util.module_from_spec(spec)
+sys.path.insert(0,str(ROOT/'tools/editors'))
+try:
+    spec.loader.exec_module(editor)
+finally:
+    sys.path.pop(0)
 
 class ContentEditors(unittest.TestCase):
     def setUp(self):

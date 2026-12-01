@@ -7,7 +7,7 @@ func _init(definition: Dictionary = {}) -> void:
 	data = definition.duplicate(true)
 
 func door_x() -> float:
-	return float(data.get("x",0))+27.0
+	return float(data.get("scene_door_x", float(data.get("x",0))+27.0))
 
 func stair_x() -> float:
 	return float(data.get("x",0))+float(data.get("width",160))-34.0

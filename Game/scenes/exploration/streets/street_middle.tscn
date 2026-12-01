@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_scene.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/palette/passage.tscn" id="2"]
+
+[node name="street_middle" type="Node2D"]
+script = ExtResource("1")
+street_id = "street_middle"
+display_name = "中街"
+legacy_row = 1
+minimap_position = Vector2i(0, 0)
+
+[node name="WestToNorth" parent="." instance=ExtResource("2")]
+position = Vector2(62, 0)
+pair_id = "01"
+target_street_id = "street_north"
+landing_offset = 54.0
+display_name = "前往北街"

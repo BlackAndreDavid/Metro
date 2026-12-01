@@ -33,7 +33,17 @@ function renderNetwork(){
 function networkField(box,label,value,change,type='number'){const wrap=document.createElement('label');wrap.textContent=label;const input=document.createElement('input');input.type=type;input.value=value;if(type==='checkbox')input.checked=value;input.dataset.networkField=label;input.onchange=run(()=>{networkCheckpoint();change(type==='checkbox'?input.checked:type==='number'?+input.value:input.value);networkChanged();renderNetwork()});wrap.append(input);box.append(wrap);return input}
 function renderNetworkInspector(){
  const box=$('networkInspector');box.replaceChildren();const line=N.data.lines[N.line];
- if(N.layer==='lines'&&line){networkField(box,'线路编号',line[0],v=>line[0]=v);networkField(box,'线路颜色','#'+line[1],v=>line[1]=v.slice(1),'color')}
+ if(N.layer==='lines'&&!N.selection){
+  networkField(box,'地图标题',N.data.title||'上海地铁线路图',v=>N.data.title=v,'text');
+  networkField(box,'图例内容',N.data.legend_text||'● 当前站    ▱ 换乘站',v=>N.data.legend_text=v,'text');
+  networkField(box,'地图署名',N.data.credit_text||'站点示意依据申通地铁 D202501 版线路图',v=>N.data.credit_text=v,'text');
+ }
+ if(N.layer==='lines'&&line){
+  networkField(box,'线路编号',line[0],v=>{N.data.closed_lines=(N.data.closed_lines||[]).map(id=>id===line[0]?v:id);line[0]=v});
+  networkField(box,'线路颜色','#'+line[1],v=>line[1]=v.slice(1),'color');
+  const closed=(N.data.closed_lines||[]).includes(line[0]);
+  box.append(button(closed?'恢复线路通车':'断开该线路',()=>{networkCheckpoint();N.data.closed_lines=closed?N.data.closed_lines.filter(id=>id!==line[0]):[...(N.data.closed_lines||[]),line[0]];networkChanged();renderNetwork()}));
+ }
  const s=N.selection;if(!s)return;
  if(s.kind==='texture'){
   const image=networkSelected();for(const[key,label]of [['position','位置'],['size','尺寸']])for(const[i,axis]of ['X','Y'].entries())networkField(box,label+axis,image[key][i],v=>image[key][i]=v);
@@ -49,7 +59,7 @@ function renderNetworkCanvas(detached=false){
  N.data.textures.forEach((image,index)=>{if(image.visible===false)return;const [x,y]=image.position,[w,h]=image.size,g=networkSVG('g',{transform:`translate(${x},${y}) rotate(${image.rotation||0})`,'data-network-texture':index,opacity:image.opacity??1});g.append(networkSVG('image',{href:'/asset?path='+encodeURIComponent(image.texture),width:w,height:h,preserveAspectRatio:'none'}));if(N.layer==='textures'&&N.selection?.kind==='texture'&&N.selection.index===index){g.append(networkSVG('rect',{width:w,height:h,fill:'none',stroke:'#5b3d98','stroke-width':3}));g.append(networkSVG('rect',{x:w-9,y:h-9,width:18,height:18,fill:'#5b3d98','data-network-resize':index}))}if(N.layer!=='textures')g.style.pointerEvents='none';svg.append(g)});
  if(N.layer==='lines'&&N.grid){const defs=networkSVG('defs'),pattern=networkSVG('pattern',{id:'metro-line-grid',width:N.gridSize,height:N.gridSize,patternUnits:'userSpaceOnUse'});pattern.append(networkSVG('path',{d:`M ${N.gridSize} 0 H 0 V ${N.gridSize}`,fill:'none',stroke:'#81758e','stroke-opacity':.45,'stroke-width':1}));defs.append(pattern);svg.append(defs,networkSVG('rect',{width:N.data.canvas.width,height:N.data.canvas.height,fill:'url(#metro-line-grid)','pointer-events':'none','data-line-grid':'true'}))}
  N.data.lines.forEach((line,li)=>{
-  const points=line[2].map(networkPoint);const g=networkSVG('g',{opacity:N.layer==='textures'?.45:1});g.append(networkSVG('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#'+line[1],'stroke-width':li===N.line?8:5,'stroke-linejoin':'round'}));
+  const points=line[2].map(networkPoint);const closed=(N.data.closed_lines||[]).includes(line[0]);const g=networkSVG('g',{opacity:N.layer==='textures'?.45:1});g.append(networkSVG('polyline',{points:points.map(p=>p.join(',')).join(' '),fill:'none',stroke:closed?'#898593':'#'+line[1],'stroke-width':li===N.line?8:5,'stroke-linejoin':'round','stroke-dasharray':closed?'12 8':'none'}));
   if(N.layer==='lines')for(let i=0;i<points.length-1;i++)g.append(networkSVG('line',{x1:points[i][0],y1:points[i][1],x2:points[i+1][0],y2:points[i+1][1],stroke:'transparent','stroke-width':20,'data-network-segment':i,'data-network-line':li,class:'network-segment'}));
   if(N.layer==='lines'&&li===N.line)points.forEach((p,index)=>{if(typeof line[2][index]==='string')return;g.append(networkSVG('circle',{cx:p[0],cy:p[1],r:7,fill:N.selection?.kind==='point'&&N.selection.index===index?'#f0cc91':'#fff',stroke:'#'+line[1],'stroke-width':3,'data-network-point':index,'data-network-line':li,class:'network-node'}))});svg.append(g);
  });
@@ -86,7 +96,7 @@ function networkDelete(){if(!N.selection)return;networkCheckpoint();const s=N.se
 function networkUndo(){if(!N.history.length)return;N.drag=null;const previous=N.history.pop();N.data=previous.data;N.selection=previous.selection;N.line=previous.line;networkChanged();renderNetwork()}
 $('networkDelete').onclick=networkDelete;$('networkUndo').onclick=networkUndo;
 $('networkNewLine').onclick=()=>{networkCheckpoint();let number=1;while(N.data.lines.some(l=>l[0]===number))number++;N.data.lines.push([number,'7a62a3',[]]);N.line=N.data.lines.length-1;N.selection=null;networkTool('append');networkChanged();renderNetwork()};
-$('networkRemoveLine').onclick=()=>{if(!N.data.lines[N.line])return;networkCheckpoint();N.data.lines.splice(N.line,1);N.line=Math.max(0,N.line-1);N.selection=null;networkChanged();renderNetwork()};
+$('networkRemoveLine').onclick=()=>{if(!N.data.lines[N.line])return;networkCheckpoint();const [removed]=N.data.lines.splice(N.line,1);N.data.closed_lines=(N.data.closed_lines||[]).filter(id=>id!==removed[0]);N.line=Math.max(0,N.line-1);N.selection=null;networkChanged();renderNetwork()};
 function networkAddTexture(path,size){networkCheckpoint();N.data.textures.push({id:'map_'+Date.now().toString(36),texture:path,position:[80,80],size,rotation:0,opacity:1,visible:true});N.selection={kind:'texture',index:N.data.textures.length-1};networkChanged();renderNetwork()}
 $('networkImport').onclick=run(async()=>{const file=$('networkUpload').files[0];if(!file)throw Error('请选择PNG地图素材');const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const result=await api('/api/network-image',{id:'map_'+Date.now().toString(36),data});networkAddTexture(result.texture,result.size)});
 function networkReorder(delta){if(N.selection?.kind!=='texture')return;const from=N.selection.index,to=from+delta;if(to<0||to>=N.data.textures.length)return;networkCheckpoint();const image=N.data.textures.splice(from,1)[0];N.data.textures.splice(to,0,image);N.selection.index=to;networkChanged();renderNetwork()}

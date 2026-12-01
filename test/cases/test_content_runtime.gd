@@ -113,7 +113,7 @@ func run() -> void:
 	var x: float = home.surface_block.player_x
 	home.surface_block.move_horizontal(1,0.1)
 	check(home.surface_block.player_x > x and not home.view.get_node("Minimap").links.is_empty(), "custom level movement and minimap functional")
-	check(home.surface_block.CELL_NAMES.size() == 4 and home.surface_block.CELL_NAMES[0].size() == 1,"expanded map cells load in runtime")
+	check(home.surface_block.CELL_NAMES.size() == 5 and home.surface_block.CELL_NAMES[0].size() == 1 and home.surface_block.street_scenes[4].underground,"expanded JSON street cells and authored garage load together")
 	home.surface_block.row = 3
 	home.surface_block.player_x = 330
 	check(home.surface_block.interaction().get("kind") == "npc","authored exploration NPC is interactable")

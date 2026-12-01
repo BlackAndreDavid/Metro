@@ -112,6 +112,8 @@ static func routes_from(from: String, until: String = "") -> Dictionary:
 		if here == until:
 			break
 		for line in LINES:
+			if not line_connected(line[0]):
+				continue
 			var stops: Array = line[2].filter(func(point: Variant) -> bool: return point is String)
 			if stops.size() < 2: continue
 			var loop: bool = stops.front() == stops.back()
@@ -130,6 +132,12 @@ static func routes_from(from: String, until: String = "") -> Dictionary:
 					paths[next] = paths[here] + [next]
 					frontier.append(next)
 	return paths
+
+static func line_connected(id: int) -> bool:
+	return id not in _network.get("closed_lines", [])
+
+static func map_text(key: String) -> String:
+	return _network.get(key, "")
 
 func layout_captions() -> void:
 	var used: Array[Rect2] = []
@@ -180,9 +188,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	draw_map_textures()
 	for line in LINES:
-		plot(line[2], Color(line[1]), 4.0)
+		plot(line[2], Color(line[1]) if line_connected(line[0]) else Color("898593"), 4.0)
 	if planned.size() > 1:
 		for line in LINES:
+			if not line_connected(line[0]):
+				continue
 			var last := ""
 			var segment: Array = []
 			for point in line[2]:

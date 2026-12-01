@@ -127,6 +127,12 @@ static func supports(station: String) -> bool:
 
 const SharedMap = preload("res://scripts/exploration/shared_map.gd")
 var station_nodes: Dictionary = {}
+var street_scenes: Dictionary = {}
+var scene_exits: Array = []
+var scene_visuals: Array = []
+var scene_obstacles: Array = []
+var camera_x_smooth := 0.0
+var garage_row := -1
 
 func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	state = owner_state
@@ -141,7 +147,7 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 		var station := SharedMap.station_node(station_name, portals[station_name], data)
 		station_parent.add_child(station)
 		station_nodes[station_name] = station
-		STATIONS.append(station.portal())
+		STATIONS.append(portals[station_name].merged(station.portal(), true))
 	font = ui_font
 	var loader = preload("res://scripts/commerce/customer_catalog.gd")
 	for direction in ["left","right"]:
@@ -168,6 +174,7 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	if entrance != null:
 		row = int(entrance.position.y)
 		player_x = entrance.position.x
+	update_camera(0.0, true)
 	visited[cell()] = true
 	shade = ColorRect.new()
 	shade.name = "InteriorLight"
@@ -211,6 +218,11 @@ func apply_level(data: Dictionary) -> void:
 	CELL_NAMES = data.get("cell_names",DEFAULT_CELL_NAMES).duplicate(true)
 	STREET_STARTS = data.get("street_starts",[]).duplicate()
 	while STREET_STARTS.size() < CELL_NAMES.size(): STREET_STARTS.append(0.0)
+	street_scenes = data.get("street_scenes", {})
+	scene_exits = data.get("scene_exits", [])
+	scene_visuals = data.get("scene_visuals", [])
+	scene_obstacles = data.get("scene_obstacles", [])
+	scene_visuals.sort_custom(func(a: Dictionary, b: Dictionary): return a.z < b.z)
 	WIDTH = 0.0
 	for index in range(CELL_NAMES.size()): WIDTH = maxf(WIDTH,street_end(index))
 	STATIONS = data.get("stations",DEFAULT_STATIONS).duplicate(true)
@@ -234,6 +246,9 @@ func street_start(street: int = -1) -> float:
 	return float(STREET_STARTS[index]) if index < STREET_STARTS.size() else 0.0
 
 func street_end(street: int = -1) -> float:
+	var config: Dictionary = street_scenes.get(row if street < 0 else street, {})
+	if config.get("end", -1) >= 0:
+		return config.end
 	return street_start(street)+street_width(street)
 
 func street_width(street: int = -1) -> float:
@@ -274,6 +289,8 @@ func _process(delta: float) -> void:
 	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 	move_horizontal(0.0 if blocked else float(right)-float(left),delta,not blocked and Input.is_physical_key_pressed(KEY_SHIFT))
+	update_camera(delta)
+	update_lighting()
 	update_enemies(delta)
 	motion_updated.emit(motion.stamina,motion.running,motion.slow_remaining)
 	update_interaction_visuals()
@@ -293,7 +310,18 @@ func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
 		minimum = clampf(area.position.x+12.0,street_start()+24,street_end()-24)
 		maximum = clampf(area.end.x-12.0,minimum,street_end()-24)
 	var previous := player_x
-	player_x = clampf(player_x+velocity*delta,minimum,maximum)
+	var destination := clampf(player_x+velocity*delta,minimum,maximum)
+	if location.is_empty():
+		for obstacle in scene_obstacles:
+			if obstacle.row != row:
+				continue
+			var left: float = obstacle.x - obstacle.width * 0.5 - 8.0
+			var right: float = obstacle.x + obstacle.width * 0.5 + 8.0
+			if previous <= left and destination > left:
+				destination = left
+			elif previous >= right and destination < right:
+				destination = right
+	player_x = destination
 	motion.moving = not is_equal_approx(previous,player_x)
 	facing = signf(axis)
 	pace += delta*14.0*(1.5 if motion.running else 1.0)
@@ -304,7 +332,7 @@ func update_enemies(delta: float) -> void:
 	var perception := {"row":row,"x":player_x,"indoors":not building.is_empty(),"moving":motion.moving,"noise_radius":motion.noise_radius(),"vertical_offset":-floor_elevation()}
 	for enemy in enemies:
 		var hit: Dictionary = enemy.step(delta,perception,Vector2(street_start(enemy.row),street_end(enemy.row)),GROUND)
-		if not hit.is_empty():
+		if not hit.is_empty() and garage_row < 0:
 			state.trip_deadline_ms -= int(hit.time_penalty*1000)
 			motion.apply_slow(float(hit.slow_seconds),float(hit.slow_multiplier))
 			player_attacked.emit(float(hit.time_penalty))
@@ -358,28 +386,34 @@ func interaction() -> Dictionary:
 	if not location.is_empty():
 		if location.floors > 1 and absf(player_x - stair_x(location)) <= REACH:
 			return {"kind": "stairs", "caption": "前往第%d层" % ((floor_index+1)%int(location.floors)+1)}
-		if floor_index == 0 and absf(player_x - door_x(location)) <= REACH:
+		if floor_index == 0 and absf(player_x - door_x(location)) <= float(location.get("scene_reach", REACH)):
 			return {"kind": "leave", "id":building,"caption": "回到街道"}
 		return {}
 	var nearest := {}
 	var distance := PORTAL_REACH + 0.001
 	for station in STATIONS:
 		var separation := absf(player_x - float(station.x))
-		if row == station.row and separation < distance:
+		if row == station.row and separation <= float(station.get("reach", PORTAL_REACH)) and (nearest.is_empty() or separation < distance):
 			nearest = station
 			distance = separation
-	if not nearest.is_empty() and distance <= PORTAL_REACH:
+	if not nearest.is_empty():
 		var cost: int = fares[nearest.name]
 		var caption: String = "从%s站撤离" % nearest.name
 		if cost > 0:
 			caption += " · 耗 %d 度车电" % cost
 		return {"kind": "extract", "station": nearest.name, "caption": caption}
+	for passage in scene_exits:
+		if row == passage.row and absf(player_x - float(passage.x)) <= float(passage.reach):
+			var caption: String = passage.caption
+			if caption.is_empty():
+				caption = "前往 " + str(street_scenes[passage.to_row].name)
+			return {"kind": "scene_exit", "row": passage.to_row, "x": passage.to_x, "caption": caption}
 	for junction in JUNCTIONS:
 		var destination := junction_destination(junction)
 		if destination >= 0 and absf(player_x - junction.x) <= REACH:
 			return {"kind": "alley", "row": destination, "x": junction.x, "caption": "穿巷" + junction_caption(destination)}
 	for entry in BUILDINGS:
-		if row == entry.row and absf(player_x - door_x(entry)) <= REACH:
+		if row == entry.row and absf(player_x - door_x(entry)) <= float(entry.get("scene_reach", REACH)):
 			return {"kind": "enter", "id": entry.id, "caption": "进入%s" % entry.name}
 	var vehicle := nearby_vehicle()
 	if not vehicle.is_empty():
@@ -392,18 +426,22 @@ func interact() -> void:
 		"cabinet": cabinet_requested.emit(target.id)
 		"npc": npc_requested.emit(target.id)
 		"pickup": pickup_requested.emit(target.slot)
-		"extract": extraction_requested.emit(target.station)
+		"extract":
+			var portal: Dictionary = STATIONS.filter(func(p): return p.name == target.station)[0]
+			if portal.has("prompt_image"):
+				show_station_confirmation(portal, target.caption)
+			else:
+				extraction_requested.emit(target.station)
 		"vehicle": vehicle_requested.emit(target.id)
 		"stairs":
 			floor_index = (floor_index+1)%int(active_building().floors)
 			position_changed()
 		"leave":
+			player_x = clampf(float(active_building().get("scene_exit_x", player_x)), street_start()+24, street_end()-24)
 			building = ""
 			position_changed()
-		"alley":
-			row = target.row
-			player_x = target.x
-			position_changed()
+		"alley", "scene_exit":
+			switch_street(target.row, target.x)
 		"enter":
 			building = target.id
 			player_x = door_x(active_building())
@@ -416,7 +454,69 @@ func stair_x(entry: Dictionary) -> float:
 	return (building_instances[entry.id] if building_instances.has(entry.id) else Building.new(entry)).stair_x()
 
 func camera_offset() -> float:
+	if street_scenes.get(row, {}).get("view", 0) > 0:
+		return camera_x_smooth
 	return clampf(player_x-size.x*0.5,street_start(),maxf(street_start(),street_end()-size.x))
+
+func update_camera(delta: float, snap: bool = false) -> void:
+	var config: Dictionary = street_scenes.get(row, {})
+	var width := float(config.get("view", 0))
+	var full_width := get_parent_area_size().x
+	var target_width := minf(full_width, width) if width > 0 else full_width
+	if not is_equal_approx(size.x, target_width):
+		anchor_right = 0.0
+		offset_right = target_width
+		clip_contents = width > 0
+	if width <= 0:
+		return
+	var low := street_start()
+	var high := maxf(low, street_end() - size.x)
+	if config.limited:
+		low = clampf(float(config.bounds.x), low, high)
+		high = clampf(float(config.bounds.y), low, high)
+	var centered := player_x - size.x * 0.5
+	var gap := centered - camera_x_smooth
+	var target := centered if snap else centered - clampf(gap, -config.dead_zone, config.dead_zone)
+	target = clampf(target, low, high)
+	camera_x_smooth = target if snap else lerpf(camera_x_smooth, target, 1.0 - exp(-config.speed * delta))
+
+func switch_street(destination: int, landing: float) -> void:
+	var underground: bool = street_scenes.get(destination, {}).get("underground", false)
+	if underground and garage_row < 0:
+		garage_row = row
+		state.trip_timer_paused = true
+	elif not underground and garage_row >= 0:
+		garage_row = -1
+		state.trip_timer_paused = false
+		state.trip_deadline_ms = Time.get_ticks_msec() + state.trip_limit() * 1000
+	row = destination
+	player_x = clampf(landing, street_start()+24, street_end()-24)
+	update_camera(0, true)
+	position_changed()
+
+func show_station_confirmation(portal: Dictionary, caption: String) -> void:
+	if inspecting_container:
+		return
+	inspecting_container = true
+	var dialog := ConfirmationDialog.new()
+	dialog.title = portal.caption if not str(portal.caption).is_empty() else caption
+	dialog.dialog_text = caption
+	if portal.prompt_image != null:
+		var picture := TextureRect.new()
+		picture.texture = portal.prompt_image
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.custom_minimum_size = Vector2(240, 120)
+		dialog.add_child(picture)
+	add_child(dialog)
+	dialog.confirmed.connect(func():
+		inspecting_container = false
+		dialog.queue_free()
+		extraction_requested.emit(portal.name))
+	dialog.canceled.connect(func():
+		inspecting_container = false
+		dialog.queue_free())
+	dialog.popup_centered()
 
 func update_lighting() -> void:
 	var location := active_building()
@@ -437,12 +537,15 @@ func _draw() -> void:
 		return
 	var camera_x := camera_offset()
 	draw_rect(Rect2(Vector2.ZERO, size), Color("40394c"))
-	draw_rect(Rect2(0,120+render_offset_y(),size.x,176), Color("675161"))
-	draw_circle(Vector2(616-camera_x*0.09,113+render_offset_y()*0.3), 29, Color("a97c76"))
-	for i in range(28):
-		var height := float(44 + (i * 57) % 119)
-		draw_rect(Rect2(i * 54 - camera_x * 0.16, 278-height+render_offset_y(),46,height), Color("524555"))
-	if row > NORTH:
+	if garage_row >= 0:
+		draw_rect(Rect2(0,80,size.x,GROUND+render_offset_y()-80), Color("252332"))
+	else:
+		draw_rect(Rect2(0,120+render_offset_y(),size.x,176), Color("675161"))
+		draw_circle(Vector2(616-camera_x*0.09,113+render_offset_y()*0.3), 29, Color("a97c76"))
+		for i in range(28):
+			var height := float(44 + (i * 57) % 119)
+			draw_rect(Rect2(i * 54 - camera_x * 0.16, 278-height+render_offset_y(),46,height), Color("524555"))
+	if row > NORTH and garage_row < 0:
 		draw_set_transform(Vector2(24-camera_x*0.53,24+render_offset_y()), 0.0, Vector2.ONE * 0.73)
 		for entry in BUILDINGS:
 			if entry.row == row - 1:
@@ -459,6 +562,8 @@ func _draw() -> void:
 	draw_rect(Rect2(street_start(), GROUND + 13, street_width(), 16), Color("423b51"))
 	for x in range(int(street_start()),int(street_end()),96):
 		draw_rect(Rect2(x, GROUND + 59, 46, 2), Color("665367"))
+	draw_scene_layer(0, camera_x)
+	draw_scene_layer(1, camera_x)
 	for junction in JUNCTIONS:
 		var destination := junction_destination(junction)
 		if destination < 0:
@@ -494,12 +599,26 @@ func _draw() -> void:
 	if motion.moving:
 		draw_arc(Vector2(player_x,GROUND-floor_elevation()-32),motion.noise_radius(),0,TAU,48,Color(0.6,0.85,0.8,0.2),1.0)
 	draw_player(Vector2(player_x, GROUND - floor_elevation()))
+	draw_scene_layer(2, camera_x)
 	draw_set_transform(Vector2.ZERO)
 
+func draw_scene_layer(layer: int, camera_x: float) -> void:
+	for prop in scene_visuals:
+		if prop.row != row or prop.layer != layer or prop.texture == null:
+			continue
+		var extent: Vector2 = prop.texture.get_size()
+		var origin: Vector2 = prop.offset - extent / 2 if prop.centered else prop.offset
+		draw_set_transform(Vector2(prop.at.x - camera_x * prop.parallax, GROUND + prop.at.y + render_offset_y()),
+			prop.rotation, prop.scale)
+		draw_texture_rect(prop.texture, Rect2(origin, extent), false, prop.color)
+	draw_set_transform(Vector2(-camera_x, render_offset_y()))
 
 func draw_vehicle(vehicle: Dictionary) -> void:
 	var x: float = vehicle.x
 	var y := GROUND
+	if vehicle.get("scene_texture") != null:
+		draw_authored_art(vehicle.scene_art)
+		return
 	var paint: Color = vehicle.color
 	var tires_removed: bool = state.vehicle_part_taken(vehicle.id, "tire")
 	draw_rect(Rect2(x - 64, y - 6, 128, 6), Color("332b3a"))
@@ -523,6 +642,9 @@ func draw_vehicle(vehicle: Dictionary) -> void:
 		draw_rect(Rect2(x - 21, y - 36, 40, 12), Color("413844"))
 
 func draw_facade(entry: Dictionary, distant: bool) -> void:
+	if entry.get("scene_texture") != null:
+		draw_authored_art(entry.scene_art)
+		return
 	if building_textures.has(entry.id):
 		var binding: Dictionary = entry.get("texture_binding",{})
 		if binding.is_empty():draw_texture_rect(building_textures[entry.id],Rect2(entry.x,GROUND-Building.height_for(entry,FLOOR_HEIGHT),entry.width,Building.height_for(entry,FLOOR_HEIGHT)),false)
@@ -553,6 +675,9 @@ func draw_facade(entry: Dictionary, distant: bool) -> void:
 func draw_station(entry: Dictionary, distant: bool) -> void:
 	var x: float = entry.x
 	var color := Color("65576e") if distant else Color("544460")
+	if entry.get("scene_texture") != null:
+		draw_authored_art(entry.scene_art)
+		return
 	draw_rect(Rect2(x - 18, GROUND - 56, 36, 56), color)
 	draw_rect(Rect2(x - 22, GROUND - 60, 44, 6), color.lightened(0.32))
 	draw_rect(Rect2(x - 12, GROUND - 40, 24, 40), color.darkened(0.56))
@@ -566,9 +691,21 @@ func draw_door(x: float, y: float, wall: Color) -> void:
 	draw_rect(Rect2(x - 15, y - 57, 30, 4), wall.lightened(0.31))
 	draw_rect(Rect2(x + 7, y - 30, 4, 3), Color("c9a382"))
 
+func draw_authored_art(art: Dictionary) -> void:
+	var extent: Vector2 = art.texture.get_size()
+	var start: Vector2 = art.offset - extent / 2 if art.centered else art.offset
+	var transform := Transform2D(art.rotation, art.scale, 0, art.at + Vector2(0, GROUND))
+	var corners := PackedVector2Array([transform * start, transform * (start + Vector2(extent.x, 0)),
+		transform * (start + extent), transform * (start + Vector2(0, extent.y))])
+	draw_polygon(corners, PackedColorArray([art.color]),
+		PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]), art.texture)
+
 func draw_interior(entry: Dictionary) -> void:
 	var top: float = GROUND - Building.height_for(entry,FLOOR_HEIGHT)
 	draw_rect(Rect2(entry.x, top, entry.width, GROUND - top), Color("534150"))
+	if entry.get("scene_interior") != null:
+		draw_texture_rect(entry.scene_interior, Rect2(entry.x, top, entry.width, GROUND-top), false)
+		return
 	for level in range(entry.floors):
 		var y := GROUND - floor_elevation(level,entry)
 		var light := Color("96727b") if level == floor_index else Color("685260")
@@ -643,8 +780,10 @@ func setup_interaction_visuals() -> void:
 		add_interaction_visual({"kind":"npc","id":npc.npc,"caption":"交谈 · "+npc.get("name",npc.npc)}, {"x":npc.x,"row":npc.row,"building":"","floor":0},npc_textures.get(npc.npc),Vector2(48,80))
 	var door_texture: Texture2D = loader.load_texture("res://assets/textures/Door.png")
 	for entry in BUILDINGS:
-		if not entry.get("texture","").is_empty(): building_textures[entry.id] = loader.load_texture(entry.texture)
-		add_interaction_visual({"kind":"enter","id":entry.id,"caption":"进入"+entry.name},{"x":door_x(entry),"row":entry.row,"building":"","floor":0},door_texture,Vector2(24,54))
+		if entry.get("scene_texture") != null: building_textures[entry.id] = entry.scene_texture
+		elif not entry.get("texture","").is_empty(): building_textures[entry.id] = loader.load_texture(entry.texture)
+		var entrance_texture: Texture2D = entry.get("scene_door") if entry.get("scene_door") != null else door_texture
+		add_interaction_visual({"kind":"enter","id":entry.id,"caption":"进入"+entry.name},{"x":door_x(entry),"row":entry.row,"building":"","floor":0},entrance_texture,Vector2(24,54))
 		add_interaction_visual({"kind":"leave","id":entry.id,"caption":"回到街道"},{"x":door_x(entry),"row":entry.row,"building":entry.id,"floor":0},door_texture,Vector2(24,54))
 	var mask := Image.create(128,64,false,Image.FORMAT_RGBA8);mask.fill(Color.TRANSPARENT)
 	mask.fill_rect(Rect2i(3,25,122,31),Color.WHITE);mask.fill_rect(Rect2i(32,3,51,38),Color.WHITE)

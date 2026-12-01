@@ -8,7 +8,7 @@ function sessionKey(viewId){
  if(viewId==='customerView')return 'customer/'+S.customer?.id;
  return viewId;
 }
-function sessionView(){return ['customerView','levelView','catalogView','networkView','settingsView'].find(id=>!$(id).hidden)}
+function sessionView(){return ['customerView','levelView','catalogView','networkView','settingsView','uiView'].find(id=>!$(id).hidden)}
 function flushLevelDetail(){
  if(sessionView()!=='catalogView'||EditSession.detailObject!==C.data||JSON.stringify(C.data)===EditSession.detailBaseline)return;
  if(C.outdoor!==undefined)S.level.spawn_points[C.outdoor]=clone(C.data.loot_points[0]);
@@ -26,6 +26,7 @@ function sessionData(){
  if(EditSession.key?.startsWith('catalog/'))return {deleted:false,...clone(C.data)};
  if(EditSession.key?.startsWith('level/')){readLevel();flushInspector();flushLevelDetail();return clone(S.level)}
  if(EditSession.key==='networkView')return clone(N.data);
+ if(EditSession.key==='uiView')return clone(UIAuthor.data);
  if(EditSession.key==='settingsView')return {godot_executable:$('godotPath').value.trim()};
  return null;
 }
@@ -46,6 +47,7 @@ EditSession.refresh=function(){
  try{const changed=this.hasChanges();updateSaveButtons(changed);$('dirty').textContent=(changed?'● 未保存 · ':'✓ 已保存 · ')+this.title();if(this.key==='networkView')N.dirty=changed}catch(error){updateSaveButtons(true);$('dirty').textContent='● 未保存';}
 };
 EditSession.title=function(){
+ if(this.key==='uiView')return 'UI 布局';
  if(this.key?.startsWith('level/'))return S.station+' · 关卡';
  if(this.key?.startsWith('catalog/'))return catalogTitles[C.kind]+' · '+(C.data?.name||C.data?.id);
  if(this.key?.startsWith('customer/'))return '顾客 · '+S.customer?.name;
@@ -69,6 +71,7 @@ EditSession.discard=function(){
   else if(this.key.startsWith('customer/'))showCustomer(value);
   else if(this.key.startsWith('level/')){showLevel(value);W.undo=[];if(sessionView()==='catalogView'){if(C.outdoor!==undefined)C.data.loot_points=[clone(value.spawn_points[C.outdoor])];else if(C.instance!==null)C.data=clone(value.buildings[C.instance]);}}
   else if(this.key==='networkView'){N.data=value;N.history=[];N.dirty=false;N.selection=null;renderNetwork()}
+  else if(this.key==='uiView'){UIAuthor.load(value)}
   else $('godotPath').value=value.godot_executable;
  }finally{this.depth--}
  this.metadata.fresh=false;this.baseline=sessionData();this.refresh();
@@ -86,7 +89,8 @@ EditSession.save=async function(){
    await api('/api/level',{station:S.station,definition:data});
   }else if(key==='networkView'){
    const result=await api('/api/network-map',{definition:data,revision:N.revision});N.revision=result.revision;N.dirty=false;
-  }else if(key==='settingsView'){const result=await api('/api/settings',data);S.project.settings=result.settings;godotPathEdited=false}
+  }else if(key==='uiView'){await api('/api/ui-layout',data)}
+  else if(key==='settingsView'){const result=await api('/api/settings',data);S.project.settings=result.settings;godotPathEdited=false}
   S.project=await api('/api/project');
   if(key.startsWith('catalog/')){renderCatalogCards();renderPalette()}
   if(key.startsWith('customer/')){listCustomers();$('customerId').readOnly=true}

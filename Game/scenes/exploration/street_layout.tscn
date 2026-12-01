@@ -1,0 +1,19 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/streets/street_north.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/streets/street_middle.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/streets/street_south.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/streets/garage.tscn" id="4"]
+
+[node name="StreetLayout" type="Node2D"]
+
+[node name="North" parent="." instance=ExtResource("1")]
+
+[node name="Middle" parent="." instance=ExtResource("2")]
+position = Vector2(0, 780)
+
+[node name="South" parent="." instance=ExtResource("3")]
+position = Vector2(0, 1560)
+
+[node name="Garage" parent="." instance=ExtResource("4")]
+position = Vector2(0, 2340)

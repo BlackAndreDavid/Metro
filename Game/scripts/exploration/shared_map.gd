@@ -3,13 +3,19 @@ extends RefCounted
 const Content = preload("res://scripts/content/content_registry.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const Station = preload("res://scripts/exploration/station.gd")
+const SceneLayout = preload("res://scripts/exploration/scene_layout.gd")
 
 static func level(world_seed: int, day: int) -> Dictionary:
-	var path: String = Content.registry().get("shared_map", {}).get("level", "")
-	var data := Content.load_level(path, "shared", world_seed, day)
+	var config: Dictionary = Content.registry().get("shared_map", {})
+	var path: String = config.get("level", "")
+	var data := Content.read_json(path)
 	if data.is_empty():
-		data = Content.load_level("res://content/levels/postal.json", "shared", world_seed, day)
-	return data
+		data = Content.read_json("res://content/levels/postal.json")
+	var layout_path: String = config.get("layout", "")
+	if not layout_path.is_empty() and ResourceLoader.exists(layout_path, "PackedScene"):
+		var layout := load(layout_path) as PackedScene
+		SceneLayout.apply(data, layout)
+	return Content.expand_loot(data, "shared", world_seed, day)
 
 static func stations(data: Dictionary) -> Dictionary:
 	var portals := {}
