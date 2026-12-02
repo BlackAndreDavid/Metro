@@ -435,14 +435,81 @@ def godot_executable():
     require(Path(resolved).is_file(),'Godot 可执行文件不存在')
     return resolved
 
+def run_street_tool(script, *arguments):
+    command=[godot_executable(),'--headless','--path',str(GAME),'--script',
+             'res://scripts/exploration/'+script+'.gd','--',*arguments]
+    try:
+        process=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=35,
+                               env={**os.environ,'GODOT_AI_DISABLE_TELEMETRY':'true'})
+    except (OSError,subprocess.TimeoutExpired) as error:
+        raise ValueError('Godot 场景读取超时或启动失败') from error
+    prefix='METRO_STREET_JSON '
+    messages=[line[len(prefix):] for line in process.stdout.splitlines() if line.startswith(prefix)]
+    require(messages,'Godot 无法读取场景，请在 Godot 打开工程并完成资源导入')
+    result=json.loads(messages[-1])
+    require(process.returncode==0,result.get('error','Godot 场景操作失败'))
+    return result
+
+def scene_with_uid(text, original):
+    uid=re.search(rb'^\[gd_scene[^\r\n]* (uid="[^"]+")',original)
+    if uid:
+        text=re.sub(r'^(\[gd_scene[^\r\n\]]*?)(?: uid="[^"]+")?\]',
+                    lambda match: match[1]+' '+uid[1].decode('ascii')+']',text,count=1)
+    return text
+
+def street_graph_revision(files):
+    hashes={name:hashlib.sha256(data).hexdigest() for name,data in files.items()}
+    return hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()).hexdigest()
+
+def street_graph(request):
+    action=request.get('action','list')
+    require(action in ('list','create','connect','edit','remove'),'未知的关卡操作')
+    if action=='create':
+        require(isinstance(request.get('station'),str) and isinstance(request.get('near',''),str),'无效的站点名称')
+    if action=='connect':
+        require(all(isinstance(request.get(end),str) for end in ('from','to')),'无效的连接站点')
+    if action in ('edit','remove'):
+        require(isinstance(request.get('id'),str),'无效的连接编号')
+    directory='res://scenes/exploration/authored/'
+    district=directory+'street_district.tres'
+    with STREET_LOCK, tempfile.TemporaryDirectory(prefix='metro-graph-') as folder:
+        existing={name:resource(name).read_bytes() for name in [district,*native_street_scenes().values()]}
+        revision=street_graph_revision(existing)
+        if action!='list':
+            require(request.get('revision')==revision,'关卡或连接已变化，请重新打开关卡管理')
+        source=Path(folder)/'request.json'
+        source.write_text(json.dumps({**request,'action':action},ensure_ascii=False),encoding='utf-8')
+        result=run_street_tool('street_graph_editor',str(source),folder)
+        writes={}
+        for name,file in result.pop('files').items():
+            require(name in existing or (action=='create' and re.fullmatch(re.escape(directory)+r'street_[0-9a-f]{16}\.tscn',name)), '不允许写入该路径')
+            require(re.fullmatch(r'graph_\d+\.(tscn|tres)',file),'无效场景输出')
+            writes[name]=scene_with_uid((Path(folder)/file).read_text(encoding='utf-8'),existing.get(name,b''))
+        require(all(resource(name).read_bytes()==data for name,data in existing.items()),'关卡已在 Godot 保存，请重新打开关卡管理')
+        require(all(name in existing or not resource(name).exists() for name in writes),'新关卡路径已被占用')
+        saved=[]
+        try:
+            for name in sorted(writes,key=lambda key:key==district):
+                atomic(resource(name),writes[name])
+                saved.append(name)
+        except OSError as error:
+            for name in reversed(saved):
+                if name in existing:
+                    atomic(resource(name),existing[name].decode('utf-8'))
+                else:
+                    resource(name).unlink(missing_ok=True)
+            raise ValueError('未能保存全部关卡文件') from error
+        if writes:
+            revision=street_graph_revision({**existing,**{name:resource(name).read_bytes() for name in writes}})
+        return {**result,'revision':revision,'stations':native_street_scenes()}
+
 def street_scene(station, changes=None, revision=None):
     path=resource(native_street_scenes().get(station,'res://'))
     require(path.is_file(),'请选择已开放的正式街景')
     with STREET_LOCK, tempfile.TemporaryDirectory(prefix='metro-street-') as folder:
         original=path.read_bytes()
         before=hashlib.sha256(original).hexdigest()
-        command=[godot_executable(),'--headless','--path',str(GAME),'--script',
-                 'res://scripts/exploration/street_editor_bridge.gd','--',station]
+        arguments=[station]
         if changes is not None:
             require(revision==before,'场景已被其他编辑器保存，请重新读取')
             require(isinstance(changes,list) and 0 < len(changes) <= 256,'无有效的场景改动')
@@ -454,27 +521,14 @@ def street_scene(station, changes=None, revision=None):
             source=Path(folder)/'request.json'
             destination=Path(folder)/'street.tscn'
             source.write_text(json.dumps(changes,ensure_ascii=False),encoding='utf-8')
-            command.extend([str(source),str(destination)])
-        try:
-            process=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=35,
-                                   env={**os.environ,'GODOT_AI_DISABLE_TELEMETRY':'true'})
-        except (OSError,subprocess.TimeoutExpired) as error:
-            raise ValueError('Godot 场景读取超时或启动失败') from error
-        prefix='METRO_STREET_JSON '
-        messages=[line[len(prefix):] for line in process.stdout.splitlines() if line.startswith(prefix)]
-        require(messages,'Godot 无法读取场景，请在 Godot 打开工程并完成资源导入')
-        result=json.loads(messages[-1])
-        require(process.returncode==0,result.get('error','Godot 场景操作失败'))
+            arguments.extend([str(source),str(destination)])
+        result=run_street_tool('street_editor_bridge',*arguments)
         require(path.read_bytes()==original,'场景已被其他编辑器保存，请重新读取')
         if changes is not None:
             require(destination.is_file(),'Godot 未保存场景')
             text=destination.read_text(encoding='utf-8')
-            uid=re.search(rb'^\[gd_scene[^\r\n]* (uid="[^"]+")',original)
-            if uid:
-                text=re.sub(r'^(\[gd_scene[^\r\n\]]*?)(?: uid="[^"]+")?\]',
-                            lambda match: match[1]+' '+uid[1].decode('ascii')+']',text,count=1)
             require(path.read_bytes()==original,'场景已被其他编辑器保存，请重新读取')
-            atomic(path,text)
+            atomic(path,scene_with_uid(text,original))
             before=hashlib.sha256(path.read_bytes()).hexdigest()
         return {**result,'revision':before}
 
@@ -519,6 +573,7 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/api/street':
                 station=parse_qs(route.query).get('station',[''])[0]
                 return self.respond(street_scene(station))
+            if route.path=='/api/street-graph': return self.respond(street_graph({'action':'list'}))
             if route.path=='/asset':
                 path=resource(parse_qs(route.query).get('path',[''])[0]); require(path.suffix.lower()=='.png','只能预览PNG'); data=path.read_bytes(); mime='image/png'
             else:
@@ -605,6 +660,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/street':
                 require(isinstance(data.get('changes'),list),'缺少场景改动')
                 return self.respond(street_scene(data['station'],data['changes'],data.get('revision')))
+            if self.path=='/api/street-graph': return self.respond(street_graph(data))
             if self.path=='/api/upload':
                 require(ID.fullmatch(data.get('id','')),'请先填写顾客ID')
                 image=Image.open(io.BytesIO(base64.b64decode(data['data'].split(',')[-1],validate=True))).convert('RGBA')

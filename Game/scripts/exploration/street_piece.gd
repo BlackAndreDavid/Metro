@@ -13,6 +13,7 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 @export var stable_id := ""
 @export var pair_id := ""
 @export var other_street_id := ""
+@export var link_prompt := ""
 @export_node_path("Marker2D") var exit_landing: NodePath
 @export var station_name := ""
 @export_multiline var station_message := "从这里返回车厢？"
@@ -35,6 +36,9 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 var enemy_art_origin := Vector2.ZERO
 var enemy_start_flip := false
 var enemy_indicator: EnemyView
+
+static func destination_label(destination: String) -> String:
+	return "前往" + destination
 
 func attach_enemy(enemy: RefCounted, font: Font) -> void:
 	var art := get_node_or_null("Art") as Sprite2D
@@ -82,7 +86,7 @@ func _validate_property(property: Dictionary) -> void:
 		if not ids.has(catalog[2]): ids.append(catalog[2])
 		property.hint = PROPERTY_HINT_ENUM
 		property.hint_string = ",".join(ids)
-	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
+	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "link_prompt": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
 		"station_name": [Kind.STATION], "station_message": [Kind.STATION], "station_picture": [Kind.STATION],
 		"garage_path": [Kind.GARAGE_ENTRY], "item_kind": [Kind.PICKUP], "spawn_chance": [Kind.PICKUP, Kind.CABINET],
 		"loot_rolls": [Kind.PICKUP, Kind.CABINET], "loot_weights": [Kind.PICKUP, Kind.CABINET],

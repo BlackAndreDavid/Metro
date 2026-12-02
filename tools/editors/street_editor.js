@@ -7,7 +7,7 @@ const streetFields={
  position:'位置',scale:'缩放',rotation_degrees:'旋转角度',visible:'可见',z_index:'绘制层级',
  texture:'贴图路径',centered:'贴图居中',offset:'贴图偏移',flip_h:'水平镜像',flip_v:'垂直镜像',
  shape_size:'矩形尺寸',disabled:'停用判定',curve_points:'路径顶点（位置、入切线、出切线）',
- title:'名称',station_message:'撤离说明',station_picture:'撤离插图',loot_rolls:'掉落次数',
+ title:'名称',link_prompt:'E 键交互提示（留空自动生成）',station_message:'撤离说明',station_picture:'撤离插图',loot_rolls:'掉落次数',
  spawn_chance:'掉落概率（0–1）',loot_weights:'物品 ID 与权重',item_kind:'固定物品 ID',
  enemy_id:'怪物',initial_facing:'初始朝向（−1 左 / 1 右）',customer_id:'剧情角色',
  display_name:'街道名称',walk_range:'步行范围',floor_y:'地面 Y',daylight:'日间光照',
@@ -285,3 +285,72 @@ async function openStreetAction(action){
  await api('/api/godot',{action,station:S.station});
  status(action==='preview'?'正在试玩 '+S.station:'正在 Godot 打开 '+S.station);
 }
+
+const streetGraphDialog=document.createElement('dialog');
+streetGraphDialog.id='streetGraphDialog';
+streetGraphDialog.innerHTML='<h2>关卡与站点连接</h2><div class="bar"><label>新关卡站点<select id="graphNewStation"></select></label><button id="graphCreate">新增关卡</button></div><div class="bar"><label>连接本站<select id="graphOtherStation"></select></label><button id="graphConnect">生成双向连接</button></div><p id="graphMessage" role="status"></p><div id="graphConnections"></div><button id="graphClose">关闭</button>';
+document.body.append(streetGraphDialog);
+let streetGraphData;
+
+function renderStreetGraph(data){
+ streetGraphData=data;
+ S.project.native_streets=data.stations;
+ streetStations();
+ const fresh=$('graphNewStation'),other=$('graphOtherStation');
+ fresh.replaceChildren();other.replaceChildren();
+ for(const station of S.project.stations){
+  if(!Object.hasOwn(data.stations,station))option(fresh,station,station);
+  else if(station!==S.station)option(other,station,station);
+ }
+ $('graphCreate').disabled=!fresh.options.length;
+ $('graphConnect').disabled=!other.options.length||!S.station;
+ const list=$('graphConnections');list.replaceChildren();
+ for(const connection of data.connections.filter(entry=>entry.ends.some(end=>end.station===S.station))){
+  const section=document.createElement('fieldset'),title=document.createElement('legend');
+  title.textContent=connection.ends.map(end=>end.station).join(' ↔ ');
+  section.append(title);
+  if(connection.ends.length!==2){section.append('连接不完整，请在 Godot 检查这条连接。');list.append(section);continue}
+  const fields=[];
+  for(const endpoint of connection.ends){
+   const x=document.createElement('input'),prompt=document.createElement('input');
+   x.type='number';x.step='any';x.value=endpoint.x;prompt.value=endpoint.prompt;prompt.maxLength=200;prompt.placeholder='前往目标站';
+   for(const [title,input] of [[endpoint.station+' · 箭头 X',x],[endpoint.station+' · 交互提示',prompt]]){
+    const label=document.createElement('label');
+    label.textContent=title;label.append(input);section.append(label);
+   }
+   fields.push([endpoint.station,x,prompt]);
+  }
+  section.append(button('保存两端',()=>graphChange({action:'edit',id:connection.id,ends:Object.fromEntries(fields.map(([station,x,prompt])=>[station,{x:x.valueAsNumber,prompt:prompt.value}]))})));
+  section.append(button('移除双向连接',async()=>{
+   if(confirm('移除两站之间的这条步行连接？'))await graphChange({action:'remove',id:connection.id});
+  }));
+  list.append(section);
+ }
+}
+
+async function graphChange(request){
+ for(const control of streetGraphDialog.querySelectorAll('button'))control.disabled=true;
+ const message=$('graphMessage');
+ message.textContent='正在保存…';
+ try{
+  const result=await api('/api/street-graph',{...request,revision:streetGraphData.revision});
+  S.project.native_streets=result.stations;
+  await readStreet(request.action==='create'?request.station:S.station);
+  EditSession.enter('level/'+S.station);
+  message.textContent='已保存。';
+ }catch(error){message.textContent=error.message}
+ finally{
+  $('graphClose').disabled=false;
+  try{renderStreetGraph(await api('/api/street-graph'))}
+  catch(error){message.textContent=error.message}
+ }
+}
+$('streetGraph').onclick=run(async()=>{
+ if(EditSession.hasChanges()&&!await EditSession.ask())return;
+ $('graphMessage').textContent='';
+ renderStreetGraph(await api('/api/street-graph'));
+ streetGraphDialog.showModal();
+});
+$('graphCreate').onclick=run(()=>graphChange({action:'create',station:$('graphNewStation').value,near:S.station}));
+$('graphConnect').onclick=run(()=>graphChange({action:'connect',from:S.station,to:$('graphOtherStation').value}));
+$('graphClose').onclick=()=>streetGraphDialog.close();

@@ -433,9 +433,9 @@ func update_interaction_highlight() -> void:
 		interaction_outline.show_function_label = false
 		interaction_outline.mouse_filter = MOUSE_FILTER_IGNORE
 		interaction_outline.focus_mode = FOCUS_NONE
-		interaction_outline.z_as_relative = false
-		interaction_outline.z_index = 5
+		# Like the shared furniture visual, draw at the same depth as its parent.
 		art.add_child(interaction_outline)
+		interaction_outline_texture = null
 	if interaction_outline.get_parent() != art:
 		interaction_outline.reparent(art, false)
 	if interaction_outline_texture != art.texture:
@@ -456,13 +456,12 @@ func show_interaction_border(piece: Piece, slot: int) -> void:
 		interaction_border.closed = true
 		interaction_border.width = 3.0
 		interaction_border.antialiased = true
-		interaction_border.z_as_relative = false
-		interaction_border.z_index = 5
-		current_street.add_child(interaction_border)
-	elif interaction_border.get_parent() != current_street:
-		interaction_border.reparent(current_street, false)
+		piece.add_child(interaction_border)
+	elif interaction_border.get_parent() != piece:
+		interaction_border.reparent(piece, false)
 	var rect := interaction_bounds(piece, slot)
-	interaction_border.points = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y),
+	var to_piece := piece.global_transform.affine_inverse() * current_street.global_transform
+	interaction_border.points = to_piece * PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y),
 		rect.end, Vector2(rect.position.x, rect.end.y)])
 	interaction_border.show()
 
@@ -517,7 +516,9 @@ func interaction() -> Dictionary:
 		match piece.kind:
 			Piece.Kind.LINK:
 				var other := destination(piece)
-				caption = "前往 " + other[0].display_name if not other.is_empty() else "出口尚未连接"
+				caption = "出口尚未连接"
+				if not other.is_empty():
+					caption = piece.link_prompt.strip_edges() if not piece.link_prompt.strip_edges().is_empty() else Piece.destination_label(other[0].display_name)
 			Piece.Kind.STATION: caption = "从 %s 撤离" % piece.station_name
 			Piece.Kind.BUILDING: caption = "进入 " + caption
 			Piece.Kind.PICKUP:

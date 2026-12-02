@@ -15,6 +15,7 @@ const ROOM_FIELDS := ["display_name", "walk_range", "floor_y", "daylight", "view
 const FIELD_NAMES := {
 	Piece.Kind.BUILDING: ["title", "interior_walk", "room_light"],
 	Piece.Kind.STATION: ["station_message", "station_picture"],
+	Piece.Kind.LINK: ["title", "link_prompt"],
 	Piece.Kind.VEHICLE: ["title"],
 	Piece.Kind.CABINET: ["title", "loot_rolls", "spawn_chance", "loot_weights"],
 	Piece.Kind.PICKUP: ["title", "item_kind", "loot_rolls", "spawn_chance", "loot_weights"],

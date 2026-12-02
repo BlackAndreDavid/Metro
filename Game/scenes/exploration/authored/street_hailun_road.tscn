@@ -128,9 +128,9 @@ position = Vector2(3147, 872)
 [node name="红绿灯" parent="Middle" unique_id=532557208 instance=ExtResource("r12")]
 position = Vector2(3529, 874)
 
-[node name="东口" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
+[node name="前往邮电新村" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
 position = Vector2(3650, 874)
-title = "往邮电新村"
+title = "前往邮电新村"
 pair_id = "postal_hailun"
 other_street_id = "street_postal"
 
@@ -176,7 +176,7 @@ position = Vector2(650, 874)
 [editable path="Middle/地铁站"]
 [editable path="Middle/障碍物"]
 [editable path="Middle/路边饮用水"]
-[editable path="Middle/东口"]
+[editable path="Middle/前往邮电新村"]
 [editable path="Middle/建筑1/Interior/教学楼储物柜"]
 [editable path="Middle/建筑1/Interior/书店储物柜"]
 [editable path="Middle/校园轿车"]
