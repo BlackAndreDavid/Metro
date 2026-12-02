@@ -157,13 +157,13 @@ station_name = "邮电新村"
 [node name="Shape" parent="Middle/地铁站/Interaction" parent_id_path=PackedInt32Array(930423602, 702156295) index="0" unique_id=1899976320]
 shape = SubResource("RectangleShape2D_oi1rm")
 
-[node name="西口" parent="Middle" unique_id=812314606 instance=ExtResource("r13")]
+[node name="前往海伦路" parent="Middle" unique_id=812314606 instance=ExtResource("r13")]
 position = Vector2(1150, 874)
-title = "往海伦路"
+title = "前往海伦路"
 pair_id = "postal_hailun"
 other_street_id = "street_hailun_road"
 
-[node name="Shape" parent="Middle/西口/Interaction" index="0"]
+[node name="Shape" parent="Middle/前往海伦路/Interaction" index="0"]
 shape = SubResource("RectangleShape2D_ivxoy")
 
 [node name="地库入口" parent="Middle" unique_id=1523362501 instance=ExtResource("r10")]
@@ -226,13 +226,13 @@ position = Vector2(3147, 872)
 [node name="红绿灯" parent="Middle" unique_id=532557208 instance=ExtResource("r12")]
 position = Vector2(3529, 874)
 
-[node name="东口" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
+[node name="前往四平路" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
 position = Vector2(3650, 874)
-title = "往四平路"
+title = "前往四平路"
 pair_id = "postal_siping"
 other_street_id = "street_siping_road"
 
-[node name="Shape" parent="Middle/东口/Interaction" index="0"]
+[node name="Shape" parent="Middle/前往四平路/Interaction" index="0"]
 shape = SubResource("RectangleShape2D_u6ror")
 
 [node name="障碍物" parent="Middle" unique_id=990238010 instance=ExtResource("r14")]
@@ -297,12 +297,12 @@ position = Vector2(650, 874)
 [editable path="Middle/地库/Middle/地库出口"]
 [editable path="Middle/地库/Middle/维修铺储物柜"]
 [editable path="Middle/地铁站"]
-[editable path="Middle/西口"]
+[editable path="Middle/前往海伦路"]
 [editable path="Middle/地库入口"]
 [editable path="Middle/建筑1"]
 [editable path="Middle/建筑1/Interior/服务站储物柜"]
 [editable path="Middle/建筑1/Interior/宿舍储物柜"]
-[editable path="Middle/东口"]
+[editable path="Middle/前往四平路"]
 [editable path="Middle/障碍物"]
 [editable path="Middle/路边饮用水"]
 [editable path="Middle/变异老鼠"]

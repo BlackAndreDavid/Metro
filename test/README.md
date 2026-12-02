@@ -145,6 +145,8 @@ python test/tools/check_desktop_editor.py
 
 `test/tools/check_street_editor_desktop.py` 使用独立编辑器同款 Qt WebEngine 测试现场预览、右侧入口、落点保存和切站。运行前将 `METRO_EDITOR_TEST_GAME` 指向已导入的隔离 Game 副本，设置 `METRO_GODOT` 与 `METRO_TEST_RESULTS`。脚本会修改该副本的邮电新村场景。
 
+`test/tools/check_street_graph.py` 在已导入的隔离副本上检查新增站点、编辑及移除双向连接、重复连接校验，以及正常出站和往返。将 `METRO_GRAPH_TEST_GAME` 指向该副本，并设置 `METRO_GODOT` 与 `METRO_TEST_RESULTS`。桌面专项设置 `METRO_TEST_STREET_GRAPH=1` 时也会操作新增关卡和连线。
+
 `run_tests.py` 的 `editor_authoring` 组验证街道配对、跨街状态、地库计时、障碍、小地图窗口和原生 UI 动画。需要验证独立编辑窗口时，可另运行：
 
 ```powershell

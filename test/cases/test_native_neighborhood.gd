@@ -116,6 +116,7 @@ func verify_neighborhood(native: Native, state: RefCounted) -> void:
 	for pair in ["postal_hailun", "postal_siping"]:
 		var link: Piece = native.passages[pair][0][1]
 		var other: Array = native.destination(link)
+		check(link.name == StringName("前往" + other[0].display_name) and other[1].name == StringName("前往" + postal.display_name), "existing endpoints are named for their destination")
 		var destination: Vector2 = other[1].arrival(other[0])
 		native.player_x = link.area_bounds(postal, "Interaction/Shape").get_center().x
 		native.interact()
@@ -136,6 +137,12 @@ func verify_neighborhood(native: Native, state: RefCounted) -> void:
 	check(native.inside == door and door.get_node("Interior").visible, "authored building range activates the interior")
 	var exit_piece: Piece = door.get_node("Interior/出口")
 	native.player_x = exit_piece.area_bounds(postal, "Interaction/Shape").get_center().x
+	native.update_interaction_visuals()
+	var border := native.interaction_border
+	check(is_instance_valid(border) and border.get_parent() == exit_piece and border.z_as_relative and border.z_index == 0, "textureless exit border uses the exit's draw depth")
+	if is_instance_valid(border):
+		var first := postal.to_local(border.to_global(border.points[0]))
+		check(first.is_equal_approx(exit_piece.area_bounds(postal, "Interaction/Shape").position), "border remains aligned with the exit's interaction area")
 	native.interact()
 	check(native.inside == null and door.get_node("Exterior").visible, "authored exit returns to the facade")
 
@@ -157,6 +164,7 @@ func verify_migrated_content(native: Native, home: Control) -> void:
 	native.player_x = cabinet.area_bounds(street, "Interaction/Shape").get_center().x
 	native.update_interaction_visuals()
 	check(is_instance_valid(native.interaction_outline) and native.interaction_outline.visible and native.interaction_outline.get_parent() == cabinet.get_node("Art"), "reachable cabinet highlights its original sprite")
+	check(native.interaction_outline.z_as_relative and native.interaction_outline.z_index == 0, "shared outline draws at the artwork's depth")
 	native.interact()
 	var panel := home.view.interaction_panels.get_children().back() as Control
 	check(native.inspecting_container and panel.get_script() == preload("res://scripts/exploration/container_panel.gd"), "native cabinet opens the actual container panel")

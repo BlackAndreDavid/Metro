@@ -83,6 +83,15 @@ def main():
         js("(()=>{const select=document.querySelector('#stations');select.value='四平路';select.dispatchEvent(new Event('change'))})()")
         wait("StreetEditor.document?.scene.endsWith('street_siping_road.tscn')")
         wait("Array.from(document.querySelectorAll('[data-scene-node]')).some(button=>button.dataset.sceneNode.includes('街边废料/DropPath'))")
+        if os.environ.get("METRO_TEST_STREET_GRAPH") == "1":
+            js("document.querySelector('#streetGraph').click()")
+            wait("document.querySelector('#streetGraphDialog').open")
+            js("(()=>{document.querySelector('#graphNewStation').value='同济大学';document.querySelector('#graphCreate').click()})()")
+            wait("S.station==='同济大学' && !document.querySelector('#graphConnect').disabled")
+            js("(()=>{document.querySelector('#graphOtherStation').value='邮电新村';document.querySelector('#graphConnect').click()})()")
+            wait("document.querySelector('#graphConnections').textContent.includes('↔')")
+            wait("StreetEditor.document.nodes.some(node=>node.path==='Middle/前往邮电新村/Art' && /link_(front|back)\\.png$/.test(node.fields.texture))")
+            view.grab().save(str(output / "street-graph-editor.png"))
         print("STREET_EDITOR_DESKTOP_OK")
     finally:
         view.close()
