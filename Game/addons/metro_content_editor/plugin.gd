@@ -3,10 +3,8 @@ extends EditorPlugin
 ## Launch the full editor; associate browser/desktop services through the same handshake.
 const Link=preload("res://addons/metro_content_editor/project_link.gd")
 const Authoring = preload("res://addons/metro_content_editor/authoring_dock.gd")
-const ViewportAuthoring = preload("res://addons/metro_content_editor/viewport_authoring.gd")
-const PropDock = preload("res://addons/metro_content_editor/prop_dock.gd")
-var viewport_authoring := ViewportAuthoring.new()
-var prop_dock: VBoxContainer
+const StreetEditDock = preload("res://addons/metro_content_editor/street_edit_dock.gd")
+var street_dock: VBoxContainer
 var authoring: VBoxContainer
 var dock:VBoxContainer
 var python:LineEdit
@@ -32,6 +30,12 @@ var linked_kind:=""
 func _enter_tree()->void:
 	dock=VBoxContainer.new();dock.name="Metro内容编辑器"
 	var open:=Button.new();open.text="打开独立编辑器窗口";open.pressed.connect(open_editor);dock.add_child(open)
+	var open_scene := Button.new()
+	open_scene.text = "打开邮电新村场景编辑"
+	open_scene.pressed.connect(func():
+		EditorInterface.open_scene_from_path("res://scenes/exploration/authored/street_1.tscn")
+		EditorInterface.set_main_screen_editor("2D"))
+	dock.add_child(open_scene)
 	automatic=CheckBox.new();automatic.text="打开项目时自动启动";automatic.button_pressed=get_editor_interface().get_editor_settings().get_project_metadata("metro_editor","autostart",false);automatic.toggled.connect(func(v:bool):get_editor_interface().get_editor_settings().set_project_metadata("metro_editor","autostart",v));dock.add_child(automatic)
 	var refresh:=Button.new();refresh.text="刷新 Godot 工程资源";refresh.pressed.connect(func():get_editor_interface().get_resource_filesystem().scan());dock.add_child(refresh)
 	var reconnect:=Button.new();reconnect.text="重新查找并关联";reconnect.pressed.connect(func():seen.clear();refresh_paths(true);discover_service());dock.add_child(reconnect)
@@ -51,10 +55,9 @@ func _enter_tree()->void:
 	authoring = Authoring.new()
 	authoring.setup(self)
 	add_control_to_dock(DOCK_SLOT_RIGHT_BR, authoring)
-	viewport_authoring.plugin = self
-	prop_dock = PropDock.new()
-	prop_dock.setup(self, viewport_authoring)
-	add_control_to_dock(DOCK_SLOT_RIGHT_BR, prop_dock)
+	street_dock = StreetEditDock.new()
+	street_dock.setup()
+	add_control_to_dock(DOCK_SLOT_RIGHT_BR, street_dock)
 	if automatic.button_pressed and DisplayServer.get_name()!="headless":call_deferred("open_editor")
 	else:call_deferred("discover_service")
 func save_path_metadata(key:String,value:Variant)->void:
@@ -141,9 +144,8 @@ func response(result:int,code:int,_headers:PackedStringArray,body:PackedByteArra
 		activate=false;refresh_paths()
 		status.text=("独立编辑器已打开" if linked_kind=="desktop" else "浏览器编辑器已关联")+"，双向路径已保存。\n服务："+base_url+"\n编辑器："+str(pending.get("editor_root",""))+"\nGodot："+OS.get_executable_path()
 func _exit_tree()->void:
-	viewport_authoring.cancel()
-	remove_control_from_docks(prop_dock)
-	prop_dock.queue_free()
+	remove_control_from_docks(street_dock)
+	street_dock.queue_free()
 	remove_control_from_docks(authoring)
 	authoring.queue_free()
 	poll.stop();observer.stop();request.cancel_request();remove_tool_menu_item("Metro 独立内容编辑器");remove_control_from_docks(dock);dock.queue_free()
@@ -151,12 +153,3 @@ func _exit_tree()->void:
 func normalize(path:String)->String:
 	var value:=path.replace("\\","/").trim_suffix("/")
 	return value.to_lower() if OS.get_name()=="Windows" else value
-
-func _handles(object: Object) -> bool:
-	return object is ViewportAuthoring.Prop
-
-func _forward_canvas_draw_over_viewport(overlay: Control) -> void:
-	viewport_authoring.draw(overlay)
-
-func _forward_canvas_gui_input(event: InputEvent) -> bool:
-	return viewport_authoring.input(event)

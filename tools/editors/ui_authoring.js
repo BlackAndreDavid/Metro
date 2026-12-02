@@ -110,12 +110,6 @@ const uiTab=button('UI 编辑',()=>EditSession.navigate('uiView',async()=>{
  const data=await api('/api/ui-layout');sessionViewBase('uiView');UIAuthor.load(data);
 }));
 $('settingsTab').before(uiTab);
-const sceneButton=button('在 Godot 编辑街道场景',async()=>{
- const scene=S.project.registry.shared_map.layout;
- if(!scene)throw Error('共享地图尚未登记街道场景');
- await api('/api/godot',{action:'scene',scene});status('正在打开共享街道场景。');
-});
-$('previewGodot').after(sceneButton);
 for(const kind of ['Panel','Image','Label','Button'])$('uiAdd'+kind).onclick=()=>UIAuthor.add(kind.toLowerCase());
 $('uiPageId').oninput=()=>{UIAuthor.data.id=$('uiPageId').value;EditSession.refresh()};
 $('uiDelete').onclick=()=>{

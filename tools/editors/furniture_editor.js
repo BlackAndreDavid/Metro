@@ -17,12 +17,12 @@ const furnitureNew=newCatalog;newCatalog=function(){
  if(C.kind!=='furniture')return furnitureNew();
  let index=1;while(S.project.furniture.some(v=>v.id==='furniture_'+index))index++;
  C.data={id:'furniture_'+index,name:'新家具',enabled:true,texture:'res://assets/textures/Locker.png',animation:{frames:1,columns:1,fps:6},width:2,height:2,occupancy_grid:[[1,1],[1,1]],placement_type:'floor',interaction:'none',function_text:'查看家具',storage:null,item_id:'',effects:[],distance_rules:[],default_placement:null,default_owned:true,known:true,required_technology:{},build_cost:{steel_plate:1,bolts:2},dismantle_cost:{tools:1},salvage:{steel_plate:1}};
- C.originalId='';C.instance=null;delete C.outdoor;renderCatalogForm();dirty();
+ C.originalId='';renderCatalogForm();dirty();
 };
 function furnitureSelect(object,key,label,entries){const wrap=document.createElement('label'),select=document.createElement('select');wrap.textContent=label;for(const [value,text]of entries)option(select,value,text);select.value=key==='item_id'?(S.project.items.find(v=>itemNames(v).includes(object[key]))?.id||object[key]||''):(object[key]??'');select.dataset.field=key;select.onchange=()=>{object[key]=select.value;renderCatalogForm();dirty()};wrap.append(select);return wrap}
 const furnitureForm=renderCatalogForm;renderCatalogForm=function(){
  if(C.kind!=='furniture'){furnitureTextureTools.hidden=true;return furnitureForm()}
- const d=C.data,form=$('catalogForm');if(!d)return;d.known??=true;normalizeFurnitureGrid(d);const hanging=d.placement_type==='hanging';if(!hanging&&![1,2].includes(F.cellType))F.cellType=1;form.hidden=false;form.replaceChildren();$('catalogPreview').hidden=false;$('contentUpload').parentElement.hidden=false;$('contentUpload').accept='image/png,image/gif';$('artChoices').parentElement.hidden=false;$('lootEditor').hidden=true;$('clearBuildingTexture').hidden=true;$('returnToLevel').hidden=true;
+ const d=C.data,form=$('catalogForm');if(!d)return;d.known??=true;normalizeFurnitureGrid(d);const hanging=d.placement_type==='hanging';if(!hanging&&![1,2].includes(F.cellType))F.cellType=1;form.hidden=false;form.replaceChildren();$('catalogPreview').hidden=false;$('contentUpload').parentElement.hidden=false;$('contentUpload').accept='image/png,image/gif';$('artChoices').parentElement.hidden=false;
  $('catalogTitle').textContent='家具 · '+d.name;$('archiveCatalog').textContent=d.deleted?'恢复条目':'－ 删除（归档）';
  const id=field(d,'id','稳定ID','text');id.querySelector('input').readOnly=!!C.originalId;
  form.append(id,field(d,'name','名称','text'),field(d,'enabled','启用','checkbox'),field(d,'default_owned','基地拥有此家具','checkbox'),field(d,'texture','PNG贴图 / 动画帧表','text'));

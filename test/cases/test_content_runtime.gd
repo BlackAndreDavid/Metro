@@ -97,51 +97,29 @@ func run() -> void:
 	meet = Dialogue.encounter(home.state,"editor_test")
 	check(Dialogue.pending(home.state,meet).get("id") == "explore_followup","exploration story gates on previous-day event, affinity and faction trust")
 	home.show_cabin()
-	home.state.station = "南京东路"
+	home.state.station = "邮电新村"
 	home.use_hotspot("gear")
 	home.state.installed_charge = 100
 	home.confirm_departure()
 	await process_frame
-	check(home.screen == "surface" and home.view.scene_file_path == Content.registry().shared_map.scene, "shared exploration scene selected")
-	check(home.surface_block.BUILDINGS[0].name == "编辑建筑" and home.surface_block.station_nodes.size() == Rail.STATIONS.size() and home.surface_block.player_x == 88, "shared buildings and station entry loaded")
-	check(home.state.trip_loot[0] == "book" and home.surface_block.LOOT[0].kind == "book", "authored loot kind connects to inventory rules")
-	check(home.surface_block.BUILDINGS[0].floor_positions.size()==3 and home.surface_block.floor_elevation(1,home.surface_block.BUILDINGS[0])==115 and home.surface_block.floor_elevation(2,home.surface_block.BUILDINGS[0])==235,"editor-authored floor positions reach exploration")
-	check(home.surface_block.BUILDINGS[0].texture_binding.rotation==15,"building art binding reaches the rendered scene")
-	var drops:Array=home.surface_block.LOOT.filter(func(point):return point.get("spawn_id","").ends_with("/test_arc"))
-	check(drops.size()==2 and drops[0].has("drop_height") and drops[0].x!=drops[1].x,"editor-authored drop arcs sample individual world positions")
-	check(home.surface_block.VEHICLES[0].id.begins_with("station_"), "custom level vehicle ids are namespaced")
-	var x: float = home.surface_block.player_x
-	home.surface_block.move_horizontal(1,0.1)
-	check(home.surface_block.player_x > x and not home.view.get_node("Minimap").links.is_empty(), "custom level movement and minimap functional")
-	check(home.surface_block.CELL_NAMES.size() == 5 and home.surface_block.CELL_NAMES[0].size() == 1 and home.surface_block.street_scenes[4].underground,"expanded JSON street cells and authored garage load together")
-	home.surface_block.row = 3
-	home.surface_block.player_x = 330
-	check(home.surface_block.interaction().get("kind") == "npc","authored exploration NPC is interactable")
+	var street = home.surface_block
+	check(home.screen == "surface" and home.view.scene_file_path == "res://scenes/game/exploration.tscn", "normal exploration loads the editor's scene")
+	var station = street.station_nodes["邮电新村"]
+	check(is_equal_approx(street.player_x, station.arrival(street.current_street).x) and station.get_node("Arrival").position == Vector2(76,0), "normal departure consumes the landing edited by the independent editor")
+	var cabinet = street.current_street.get_node("Middle/建筑1/Interior/服务站储物柜")
+	check(cabinet.loot_weights.get("book") == 9 and cabinet.get_node("Interaction/Shape").shape.size.x == 168, "cabinet weights and interaction geometry reach gameplay")
+	var npc = street.current_street.get_node("Middle/剧情NPC")
+	street.player_x = npc.area_bounds(street.current_street,"Interaction/Shape").get_center().x
+	check(street.interaction().get("piece") == npc, "the NPC added through the editor is interactable")
 	home.surface_block.interact()
 	await process_frame
-	var panel = home.view.get_child(home.view.get_child_count()-1)
+	var panel = home.view.interaction_panels.get_child(0)
 	check(home.surface_block.interacting_npc and "昨天" in panel.text.text,"exploration opens NPC-authored follow-up and pauses movement")
 	check(home.state.npc_affection.get("editor_test") == 12 and home.state.faction_trust.get("red") == 14,"exploration inherits and updates trade relationship values")
 	panel.advance("")
 	panel.finish_interaction()
 	await process_frame
 	check(not home.surface_block.interacting_npc and home.state.narrative_history.has("editor_test/explore_followup"),"exploration dialogue completes persistent event")
-	var street = home.surface_block
-	street.row = 0
-	street.player_x = 500
-	street.move_horizontal(1,20)
-	check(street.player_x == 536 and street.street_column(street.player_x) == 0,"short street movement stops at its own endpoint")
-	street.row = 1
-	street.player_x = 2100
-	street.move_horizontal(1,20)
-	check(street.player_x == 2216 and street.street_column(street.player_x) == 3,"longer streets retain their extra cells")
-	var links_valid := true
-	for link in street.map_connections():
-		for point in link:
-			if point.x >= street.CELL_NAMES[point.y].size(): links_valid = false
-	check(links_valid and street.street_column(1500,0) == 0,"ragged minimap connections never reference missing cells")
-	var building: Dictionary = street.BUILDINGS[0]
-	check(street.building_instances.has(building.id) and is_equal_approx(street.door_x(building),building.x+27),"building instances encapsulate shared geometry")
 	home.queue_free()
 	await process_frame
 	var storage_state:=State.new()

@@ -1,0 +1,26 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/temp/monsters/mutant_rat.png" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Impact"]
+resource_local_to_scene = true
+size = Vector2(64, 32)
+
+[node name="怪物出生点" type="Node2D"]
+script = ExtResource("1")
+kind = 11
+title = "变异老鼠"
+
+[node name="Art" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+position = Vector2(0, -16)
+hframes = 4
+
+[node name="Hitbox" type="Area2D" parent="."]
+position = Vector2(0, -16)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("Impact")

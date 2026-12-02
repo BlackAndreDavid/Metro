@@ -107,7 +107,8 @@ func run()->void:
 		var setup_image:=root.get_texture().get_image()
 		setup_image.save_png(OS.get_environment("METRO_TEST_RESULTS").path_join("exploration-setup-above-cabin.png"))
 		check(setup_image.get_pixel(480,350).is_equal_approx(home.DARK),"rendered preparation panel pixel is not covered by the door or rail")
-	home.loadout={"heavy":false,"inventory_tools":true};home.confirm_departure();await process_frame
+	home.loadout={"heavy":false,"inventory_tools":true};home.state.station = "邮电新村"
+	home.confirm_departure();await process_frame
 	check(is_instance_valid(home.surface_block) and not is_instance_valid(home.home_backdrop),"actual exploration contains no cabin backdrop")
 	check(not is_instance_valid(old_page) or old_page.get_parent()==null,"page transition detaches the prior cabin artwork immediately")
 	home.queue_free();await process_frame

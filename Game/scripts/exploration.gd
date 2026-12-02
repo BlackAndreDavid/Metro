@@ -4,10 +4,11 @@ var controller: Control
 var pack_open := false
 var time_fill:StyleBoxFlat
 var time_tint:=Color.TRANSPARENT
+@onready var interaction_panels: Control = $InteractionLayer/Panels
 
 func configure(home: Control) -> void:
 	controller = home
-	home.surface_location = null
+	interaction_panels.theme = home.theme
 	home.time_label = $Timer
 	setup_clock()
 	home.surface_prompt = $InteractionPrompt
@@ -17,7 +18,7 @@ func configure(home: Control) -> void:
 	$LoadoutBar.configure(home)
 	$StreetFrame/SurfaceBlock.setup(home.state, home.font)
 	$StreetFrame/SurfaceBlock.pickup_requested.connect(home.pick_up_surface_item)
-	$StreetFrame/SurfaceBlock.extraction_requested.connect(home.extract_from_block)
+	$StreetFrame/SurfaceBlock.station_confirmation_requested.connect(confirm_station)
 	$StreetFrame/SurfaceBlock.vehicle_requested.connect(home.show_vehicle)
 	$StreetFrame/SurfaceBlock.npc_requested.connect(show_npc)
 	$StreetFrame/SurfaceBlock.cabinet_requested.connect(show_cabinet)
@@ -30,11 +31,35 @@ func configure(home: Control) -> void:
 		label.add_theme_color_override("font_color", home.TEXT)
 	$InteractionPrompt.add_theme_color_override("font_color", home.AMBER)
 	$Status.add_theme_color_override("font_color", home.AMBER)
+	for label in [$InteractionPrompt, $Status, $Timer, $StaminaLabel]:
+		label.add_theme_color_override("font_outline_color", Color("211f31"))
+		label.add_theme_constant_override("outline_size", 5)
+
+func confirm_station(station: String, message: String, picture: Texture2D) -> void:
+	var block: Control = $StreetFrame/SurfaceBlock
+	if block.interacting_npc:
+		return
+	var dialog := preload("res://scenes/exploration/authored/station_confirmation.tscn").instantiate() as ConfirmationDialog
+	add_child(dialog)
+	var cost: int = controller.state.extraction_cost(station)
+	dialog.title = "从 %s 撤离" % station
+	dialog.get_node("Content/Description").text = message + ("\n车厢接应耗电 %d 度。" % cost if cost > 0 else "")
+	dialog.get_node("Content/Illustration").texture = picture
+	dialog.get_node("Content/Illustration").visible = picture != null
+	block.interacting_npc = true
+	dialog.confirmed.connect(func():
+		block.interacting_npc = false
+		dialog.queue_free()
+		controller.extract_from_block(station))
+	dialog.canceled.connect(func():
+		block.interacting_npc = false
+		dialog.queue_free())
+	dialog.popup_centered()
 
 func show_npc(id: String) -> void:
 	if $StreetFrame/SurfaceBlock.interacting_npc: return
 	var panel := preload("res://scripts/content/npc_interaction.gd").new()
-	add_child(panel)
+	interaction_panels.add_child(panel)
 	panel.setup(controller.state,$StreetFrame/SurfaceBlock,id)
 
 func update_stamina(value: float, running: bool, slowed: float) -> void:
@@ -47,8 +72,12 @@ func on_player_attacked(seconds: float) -> void:
 func show_cabinet(id: String) -> void:
 	if $StreetFrame/SurfaceBlock.inspecting_container: return
 	var panel := preload("res://scripts/exploration/container_panel.gd").new()
-	add_child(panel)
+	interaction_panels.add_child(panel)
 	panel.setup(controller.state,$StreetFrame/SurfaceBlock,controller,id)
+
+func close_cabinet() -> void:
+	if controller.surface_block.inspecting_container and interaction_panels.get_child_count() > 0:
+		interaction_panels.get_child(interaction_panels.get_child_count() - 1).finish()
 
 func toggle_pack() -> void:
 	set_pack_open(not pack_open)
@@ -65,20 +94,6 @@ func set_pack_open(value: bool) -> void:
 
 func refresh_active() -> void:
 	$LoadoutBar.refresh()
-
-func configure_legacy(home: Control) -> void:
-	controller = home
-	home.surface_location = null
-	home.time_label = $Timer
-	setup_clock()
-	home.status = $Status
-	$BackpackButton.pressed.connect(toggle_pack)
-	$LoadoutBar.configure(home)
-	$StreetFrame/SurfaceBlock.hide()
-	$Minimap.hide()
-	$InteractionPrompt.hide()
-	$Stamina.hide()
-	$StaminaLabel.hide()
 
 func setup_clock() -> void:
 	if time_fill!=null:return

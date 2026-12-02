@@ -61,10 +61,10 @@ Game/
 | `content/exploration_building.gd` | 建筑实例类，封装门、楼梯和占用边界几何 |
 | `commerce/meeting_dialogue.gd` | 封装一次见面中的 NPC 轮次和玩家回答，供交易/探索共用 |
 | `content/network_catalog.gd` | 双层线路图 JSON 的运行时读取；坐标转换与图层数据 |
-| `content/content_registry.gd` | JSON 读取、站点到关卡和场景的映射 |
+| `content/content_registry.gd` | 共享 JSON 内容目录读取 |
 | `content/npc_interaction.gd`、`preview_level.gd` | 探索 NPC 对话窗口、隔离的关卡预览会话 |
 | `ui/exploration_setup.gd`、`exploration.gd` | 整备界面和探索场景接线 |
-| `surface_block.gd`、`surface_minimap.gd` | 街区世界、交互/绘制和拓扑小地图 |
+| `exploration/authored_surface.gd`、`surface_minimap.gd` | 街区世界、交互与拓扑小地图 |
 | `auto_repair.gd` | 汽修培训等级、费用和可拆零件 |
 | `main.gd`、`world.gd`、`player.gd`、`state.gd` | 早期横版原型；state 仍是 cabin_state 的基类 |
 
@@ -76,7 +76,7 @@ flowchart TD
     Saves --> Home[home.tscn]
     Home --> Trade[commerce/trade.tscn]
     Home --> Gear[exploration_setup.tscn]
-    Gear --> Explore[登记的探索场景 / 简化搜刮]
+    Gear --> Explore[登记的原生街景]
     Home <--> Build[construction_mode.tscn]
     Home <--> Map[metro_map.tscn]
 ```
@@ -170,15 +170,12 @@ HomeBackdrop 仍使用原窗户热点，不显示客户。客户窗口448×360�
 | 数据文件 | 职责 |
 | --- | --- |
 | `content/items.json`、`enemies.json` | 物品定义及怪物素材/碰撞/行动/警觉/攻击参数 |
-| `content/building_templates.json` | 可在各站拖入复用的建筑素材类定义 |
+| `scenes/exploration/authored/pieces/` | 可复用的建筑、柜子、怪物、车辆和物资部件 |
 | `content/customers.json` | 稳定角色目录、独立贴图、预算、权重、阵营与剧情 |
 | `content/stations.json` | 内容编辑器可选的地铁站列表 |
-| `content/registry.json` | 站点到关卡 JSON 及 tscn 的映射 |
-| `content/levels/postal.json` | 邮电街区默认定义和编辑模板 |
-| `content/levels/station_<hash>.json` | 独立站点地图；包含街道起点、建筑柜子、汽车、NPC及怪物位置 |
-| `scenes/exploration/stations/station_<hash>.tscn` | 编辑器生成的基础探索场景实例 |
+| `scenes/exploration/authored/street_district.tres` | 正式探索的三站场景登记 |
 
-`content_registry.gd` 读取映射，Home 加载对应场景，SurfaceBlock.apply_level() 将 JSON 转为实例数据；绘图、交互和小地图共用同一数据。各街道长度独立，移动边界按当前街道限制，小地图不生成缺失格子的连接。未登记站点继续简化搜刮。作者操作与接口参数见 [编辑器 README](../tools/editors/README.md)。
+正式探索使用 Godot 原生街景，柜子、怪物、汽车、物资点和 NPC 由街道节点承载。独立编辑器将街景改动写回同一批 .tscn。详见 [探索架构](EXPLORATION_ARCHITECTURE.md)及[编辑器手册](../tools/editors/README.md#原生街道编辑)。
 
 ## 存档与验证
 

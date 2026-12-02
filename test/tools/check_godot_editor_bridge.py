@@ -10,7 +10,8 @@ OUTPUT.mkdir(parents=True,exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='metro-godot-desktop-') as scratch:
  base=Path(scratch);game=base/'Game';game.mkdir()
  shutil.copytree(ROOT/'Game/addons/metro_content_editor',game/'addons/metro_content_editor')
- for folder in ['content','scripts','assets/textures','assets/maps','assets/icons']:shutil.copytree(ROOT/'Game'/folder,game/folder)
+ for folder in ['content','scripts','assets/textures','assets/maps','assets/icons']:
+  shutil.copytree(ROOT/'Game'/folder,game/folder,ignore=shutil.ignore_patterns('*.local.json'))
  shutil.copytree(ROOT/'Game/scenes/exploration',game/'scenes/exploration')
  (game/'assets/source/temp').mkdir(parents=True);shutil.copy2(ROOT/'Game/assets/source/temp/manifest.json',game/'assets/source/temp/manifest.json')
  shutil.copytree(ROOT/'tools/editors',base/'tools/editors',ignore=shutil.ignore_patterns('__pycache__','.projects.local.json'))

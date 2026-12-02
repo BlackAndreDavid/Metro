@@ -47,34 +47,6 @@ with tempfile.TemporaryDirectory(prefix='metro-catalog-browser-') as scratch:
 
 
    page.click('#archiveCatalog');page.wait_for_function("document.getElementById('archiveCatalog').textContent.includes('恢复')");page.click('#archiveCatalog');page.wait_for_function("document.getElementById('archiveCatalog').textContent.includes('删除')")
-   page.click('#buildingTab');page.click('#newCatalog');fill('id','browser_house');fill('name','浏览器储物楼');page.locator('#catalogForm > label input[data-field=width]').fill('240');page.get_by_role('button',name='＋ 添加楼层',exact=True).click();page.locator('#catalogForm fieldset input[data-field=width]').fill('240');page.locator('#catalogForm fieldset input[data-field=height]').fill('220');choose_art('grow_cabinet');page.click('#clearBuildingTexture')
-   page.click('#addLootPoint');page.click('#addLootPoint');page.click('#removeLootPoint');page.locator('#lootPointForm input[data-field=x]').fill('120');page.locator('#lootPointForm input[data-field=floor]').fill('1');page.locator('#lootPointForm input[data-field=chance]').fill('0.75');page.locator('#lootPointForm input[data-field=rolls]').fill('2')
-   page.locator('#lootItemCards [data-loot-item=browser_item]').drag_to(page.locator('#catalogPreview'));page.locator('#lootChoices input[data-field=weight]').last.fill('9');save('browser_house')
-   building=next(e for e in json.loads((game/'content/building_templates.json').read_text())['templates'] if e['id']=='browser_house');assert len(building['loot_points'])==1 and building['loot_points'][0]['choices'][-1]=={'kind':'browser_item','weight':9},building
-   page.get_by_role('button',name='＋ 添加楼层',exact=True).click();page.get_by_role('button',name='－ 减少楼层',exact=True).click();page.locator('[data-floor-index="1"]').fill('145');page.locator('[data-floor-index="1"]').press('Tab');assert page.evaluate('C.data.floor_positions[1]')==145
-   page.get_by_role('button',name='弧线掉落区域',exact=True).click();control=page.evaluate('stageXY([selectedPoint().region.control[0],floorY(selectedPoint().floor)+selectedPoint().region.control[1]])');drag_preview(control,[control[0]+12,control[1]-10]);assert page.evaluate('selectedPoint().region.control[1]')>40
-   page.click('[data-building-layer=textures]');assert page.locator('#bindingFields').is_visible();choose_art('grow_cabinet');page.get_by_role('button',name='拖动贴图',exact=True).click();center=page.evaluate('(()=>{const b=ensureBinding();return stageXY([b.x+b.width/2,b.y+b.height/2])})()');drag_preview(center,[center[0]+10,center[1]-10]);assert page.evaluate('C.data.texture_binding.x>0&&C.data.texture_binding.y>0');page.click('[data-building-layer=physics]');assert not page.locator('#bindingFields').count();page.locator('#catalogPreview').screenshot(path=str(OUTPUT/'layered-building-regions.png'))
-   page.click('#saveCatalog');page.wait_for_function("S.project.building_templates.find(i=>i.id==='browser_house')?.floor_positions?.[1]===145")
-   building=next(e for e in json.loads((game/'content/building_templates.json').read_text())['templates'] if e['id']=='browser_house');assert building['loot_points'][0]['region']['type']=='arc'
-
-   page.click('#archiveCatalog');page.wait_for_function("document.getElementById('archiveCatalog').textContent.includes('恢复')");page.click('#archiveCatalog');page.wait_for_function("document.getElementById('archiveCatalog').textContent.includes('删除')")
-   page.locator('#lootEditor').scroll_into_view_if_needed();page.screenshot(path=str(OUTPUT/'building-cabinets.png'),full_page=True)
-   page.click('#levelTab');page.click('#chooseStation');page.fill('#stationSearch','南京东路');page.locator('g[data-station="南京东路"] circle').last.click();page.wait_for_function("document.getElementById('stationBadge').textContent.includes('南京东路')")
-   assert not page.locator('#objectPalette [data-asset=loot]').count()
-   canvas=page.locator('#map');canvas.scroll_into_view_if_needed();box=canvas.bounding_box();canvas.click(position={'x':500/1000*box['width'],'y':365/510*box['height']})
-   page.fill('#streetStart','200');page.click('#startLater');page.click('#startEarlier');assert page.locator('#streetStart').input_value()=='200'
-   canvas=page.locator('#map');canvas.scroll_into_view_if_needed();box=canvas.bounding_box();start_x=20+200*960/1880+10;start_y=20+2*490/3+12
-   page.mouse.move(box['x']+start_x/1000*box['width'],box['y']+start_y/510*box['height']);page.mouse.down();page.mouse.move(box['x']+(start_x+40)/1000*box['width'],box['y']+start_y/510*box['height'],steps=10);page.mouse.up();assert page.locator('#streetStart').input_value()=='280'
-   page.fill('#streetStart','200');page.click('#stationBadge')
-   drag_asset('#objectPalette [data-asset=browser_rat]',400,420);drag_asset('#buildingPalette [data-asset=browser_house]',180,120)
-   page.get_by_role('button',name='编辑此建筑 · 贴图/碰撞/柜子').click();page.locator('#lootPointForm input[data-field=chance]').fill('1');page.click('#saveCatalog');page.click('#saveLevel');page.wait_for_function("document.getElementById('status').textContent.includes('关卡已保存')")
-   registry=json.loads((game/'content/registry.json').read_text());level=json.loads((game/registry['stations']['南京东路']['level'][6:]).read_text())
-   assert level['street_starts'][2]==200 and any(e['enemy']=='browser_rat' and e['row']==2 for e in level['monsters'])
-   assert level['loot']==[];placed=next(b for b in level['buildings'] if b.get('template_id')=='browser_house');assert placed['loot_points'][0]['chance']==1
-   page.locator('#map').scroll_into_view_if_needed();page.screenshot(path=str(OUTPUT/'offsets-and-monsters.png'),full_page=True)
-   drag_asset('#objectPalette [data-asset=spawn_points]',470,420)
-   page.get_by_role('button',name='编辑物资类型与权重').click();page.get_by_role('button',name='散落物资',exact=True).click();page.locator('#lootPointForm input[data-field=chance]').fill('0.9');page.click('#saveCatalog');page.click('#saveLevel');page.wait_for_function("document.getElementById('status').textContent.includes('关卡已保存')")
-   level=json.loads((game/registry['stations']['南京东路']['level'][6:]).read_text());assert any(p['container']=='loose' and p['chance']==.9 for p in level['spawn_points'])
    page.click('#customerTab')
    page.locator('#sellCategories details[data-trade-category=supplies] summary').click()
    page.locator('#sellCategories input[data-trade-item=water]').fill('7')
@@ -86,5 +58,5 @@ with tempfile.TemporaryDirectory(prefix='metro-catalog-browser-') as scratch:
    assert saved_customer['sell_item_counts']['supplies']['water']=={'min':1,'max':6}
    assert saved_customer['sell_item_weights']['supplies']['water']==7 and saved_customer['sell_item_weights']['supplies']['ration']==0
    page.click('#customerTab');page.get_by_role('button',name='－ 删除当前顾客（归档）').click();page.wait_for_function("[...document.querySelectorAll('button')].some(b=>b.textContent==='恢复当前顾客')");page.get_by_role('button',name='恢复当前顾客').click()
-   assert not errors,errors;print('CONTENT_CATALOG_BROWSER_OK: monster/item/building CRUD, sprite selection, weighted cabinets, offset +/- controls, monster placement, building instance editing, customer archival');browser.close()
+   assert not errors,errors;print('CONTENT_CATALOG_BROWSER_OK: monster/item catalogues, texture selection, item geometry and customer archival');browser.close()
  finally:server.terminate();server.wait(timeout=10)

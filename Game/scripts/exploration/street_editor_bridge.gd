@@ -1,0 +1,228 @@
+extends SceneTree
+## Reads and packs the same PackedScene that the game loads.
+
+const District = preload("res://scenes/exploration/authored/street_district.tres")
+const Piece = preload("res://scripts/exploration/street_piece.gd")
+const Street = preload("res://scripts/exploration/street_map.gd")
+const PIECES := {
+	"building": "building_1", "cabinet": "cabinet", "enemy": "enemy", "pickup": "pickup",
+	"npc": "npc", "vehicle": "car", "obstacle": "obstacle", "lamp": "lamp",
+}
+const TRANSFORMS := ["position", "scale", "rotation_degrees", "visible", "z_index"]
+const ROOM_FIELDS := ["display_name", "walk_range", "floor_y", "daylight", "view_width",
+	"camera_limits", "camera_center_y", "camera_dead_zone", "camera_response",
+	"rear_scroll", "middle_scroll", "front_scroll", "rear_offset", "middle_offset", "front_offset"]
+const FIELD_NAMES := {
+	Piece.Kind.BUILDING: ["title", "interior_walk", "room_light"],
+	Piece.Kind.STATION: ["station_message", "station_picture"],
+	Piece.Kind.VEHICLE: ["title"],
+	Piece.Kind.CABINET: ["title", "loot_rolls", "spawn_chance", "loot_weights"],
+	Piece.Kind.PICKUP: ["title", "item_kind", "loot_rolls", "spawn_chance", "loot_weights"],
+	Piece.Kind.ENEMY: ["title", "enemy_id", "initial_facing"],
+	Piece.Kind.NPC: ["title", "customer_id"],
+}
+const SHAPE_FIELDS := ["shape_size", "disabled"]
+const SPRITE_FIELDS := ["texture", "centered", "offset", "flip_h", "flip_v"]
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func result(value: Dictionary, code: int = 0) -> void:
+	print("METRO_STREET_JSON " + JSON.stringify(value))
+	quit(code)
+
+func run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() < 1:
+		result({"error": "缺少场景站点。"}, 1)
+		return
+	var scenes := District.station_scenes()
+	if not scenes.has(args[0]):
+		result({"error": "该站未登记正式街景。"}, 1)
+		return
+	var scene: PackedScene = scenes[args[0]]
+	var room := scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Street
+	if room == null:
+		result({"error": "无法打开正式街景。"}, 1)
+		return
+	var error := ""
+	if args.size() == 3:
+		var request: Variant = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+		error = "无效的编辑请求。" if not request is Array else apply_changes(room, request)
+		if error.is_empty():
+			var packed := PackedScene.new()
+			if packed.pack(room) != OK or ResourceSaver.save(packed, args[2]) != OK:
+				error = "Godot 无法保存场景。"
+	var nodes: Array = []
+	if error.is_empty():
+		describe(room, room, nodes)
+	room.free()
+	if not error.is_empty():
+		result({"error": error}, 1)
+	else:
+		result({"scene": scene.resource_path, "nodes": nodes, "palette": PIECES.keys()})
+
+func editable_fields(node: Node2D) -> Array:
+	var fields := TRANSFORMS.duplicate()
+	if node is Street:
+		fields.append_array(ROOM_FIELDS)
+	if node is Piece:
+		fields.append_array(FIELD_NAMES.get(node.kind, []))
+	if node is Sprite2D:
+		fields.append_array(SPRITE_FIELDS)
+	if node is CollisionShape2D:
+		fields.append("disabled")
+		if node.shape is RectangleShape2D:
+			fields.append("shape_size")
+	if node is Path2D:
+		fields.append("curve_points")
+	return fields
+
+func encode(value: Variant) -> Variant:
+	if value is Vector2:
+		return [value.x, value.y]
+	if value is Texture2D:
+		return value.resource_path
+	return value
+
+func describe(room: Street, node: Node2D, nodes: Array) -> void:
+	var path := str(room.get_path_to(node))
+	var fields := {}
+	for field: String in editable_fields(node):
+		match field:
+			"shape_size": fields[field] = encode(node.shape.size)
+			"curve_points":
+				var points := []
+				if node.curve != null:
+					for index in range(node.curve.point_count):
+						points.append([encode(node.curve.get_point_position(index)), encode(node.curve.get_point_in(index)), encode(node.curve.get_point_out(index))])
+				fields[field] = points
+			_: fields[field] = encode(node.get(field))
+	var info := {"path": path, "parent": str(room.get_path_to(node.get_parent())) if node != room else "",
+		"name": str(node.name), "type": node.get_class(), "fields": fields,
+		"can_add": can_add(room, node), "can_delete": can_delete(room, node)}
+	if node is Piece:
+		info.kind = Piece.Kind.keys()[node.kind]
+		info.stable_id = node.stable_id
+		info.title = node.label_text()
+		if node.kind == Piece.Kind.STATION: info.title = node.station_name
+	if node is Sprite2D and node.texture != null:
+		info.art = {"rect": rect_values(node.get_rect()), "texture_size": encode(node.texture.get_size()),
+			"frames": [node.hframes, node.vframes], "frame": node.frame}
+	if node is Polygon2D:
+		info.polygon = Array(node.polygon).map(func(point): return encode(point + node.offset))
+		info.color = "#" + node.color.to_html()
+	if node is CollisionShape2D and node.shape != null:
+		info.bounds = rect_values(node.shape.get_rect())
+	if node is Path2D and node.curve != null:
+		info.curve = Array(node.curve.get_baked_points()).map(func(point): return encode(point))
+	nodes.append(info)
+	for child in node.get_children():
+		if child is Node2D: describe(room, child, nodes)
+
+func rect_values(rect: Rect2) -> Array:
+	return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
+
+func can_add(room: Street, node: Node2D) -> bool:
+	return node != room and ((node.name == &"Middle" and node.get_parent() is Street)
+		or (node.name == &"Interior" and node.get_parent() is Piece and node.get_parent().kind == Piece.Kind.BUILDING))
+
+func can_delete(room: Street, node: Node2D) -> bool:
+	return node is Piece and node.owner == room and node.kind in [
+		Piece.Kind.BUILDING, Piece.Kind.CABINET, Piece.Kind.ENEMY, Piece.Kind.PICKUP,
+		Piece.Kind.NPC, Piece.Kind.VEHICLE, Piece.Kind.OBSTACLE, Piece.Kind.DECORATION]
+
+func apply_changes(room: Street, changes: Array) -> String:
+	for change in changes:
+		if not change is Dictionary or not change.get("path") is String:
+			return "编辑请求缺少节点路径。"
+		var node := room.get_node_or_null(NodePath(change.path)) as Node2D
+		if node == null or (node != room and not room.is_ancestor_of(node)):
+			return "节点已移动或删除，请重新读取场景：" + change.path
+		match change.get("op"):
+			"set":
+				if not change.get("field") in editable_fields(node) or not change.has("value"):
+					return "此节点不支持该属性。"
+				var error := set_field(node, change.field, change.value)
+				if not error.is_empty(): return error
+				make_editable(room, node.owner)
+			"add":
+				if not PIECES.has(change.get("piece")) or not can_add(room, node) or not is_vector(change.get("position")):
+					return "请选择街道、建筑内侧或地库的物件组。"
+				var path := "res://scenes/exploration/authored/pieces/%s.tscn" % PIECES[change.piece]
+				var added := load(path).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Piece
+				added.position = vector(change.position)
+				added.stable_id = "object_" + Crypto.new().generate_random_bytes(6).hex_encode()
+				make_editable(room, node.owner)
+				node.add_child(added, true)
+				added.owner = room
+				room.set_editable_instance(added, true)
+			"delete":
+				if not can_delete(room, node):
+					return "此节点由部件或连接管理，请在 Godot 编辑。"
+				node.free()
+			_: return "未知的场景编辑操作。"
+	return ""
+
+func make_editable(room: Street, owner: Node) -> void:
+	while owner != null and owner != room:
+		room.set_editable_instance(owner, true)
+		owner = owner.owner
+
+func numeric(value: Variant, maximum: float = 100000.0) -> bool:
+	return (value is float or value is int) and is_finite(float(value)) and absf(float(value)) <= maximum
+
+func is_vector(value: Variant) -> bool:
+	return value is Array and value.size() == 2 and numeric(value[0]) and numeric(value[1])
+
+func vector(value: Array) -> Vector2:
+	return Vector2(float(value[0]), float(value[1]))
+
+func set_field(node: Node2D, field: String, value: Variant) -> String:
+	var current: Variant = node.get(field) if field not in ["shape_size", "curve_points"] else null
+	if field in ["texture", "station_picture"]:
+		var texture: Texture2D
+		if value != null and value != "":
+			if not value is String or not value.begins_with("res://assets/") or ".." in value or not value.ends_with(".png"):
+				return "贴图路径须为项目 assets 目录内的 PNG。"
+			texture = ResourceLoader.load(value, "Texture2D") as Texture2D
+			if texture == null: return "未找到贴图，请先在 Godot 导入：" + value
+		node.set(field, texture)
+	elif field == "shape_size":
+		if not is_vector(value) or minf(value[0], value[1]) <= 0: return "碰撞尺寸须大于零。"
+		node.shape = node.shape.duplicate()
+		node.shape.size = vector(value)
+	elif field == "curve_points":
+		if not value is Array or value.size() > 128: return "路径最多可编辑 128 个顶点。"
+		var curve := Curve2D.new()
+		curve.resource_local_to_scene = true
+		for point in value:
+			if not point is Array or point.size() != 3 or not point.all(is_vector): return "每个顶点需要位置、入切线和出切线。"
+			curve.add_point(vector(point[0]), vector(point[1]), vector(point[2]))
+		node.curve = curve
+	elif current is Vector2:
+		if not is_vector(value): return "坐标须为两个有效数字。"
+		if field == "scale" and (is_zero_approx(value[0]) or is_zero_approx(value[1])): return "缩放不可为零。"
+		if field in ["walk_range", "camera_limits", "interior_walk"] and value[0] >= value[1]: return "区间右值须大于左值。"
+		node.set(field, vector(value))
+	elif current is bool and value is bool:
+		node.set(field, value)
+	elif (current is float or current is int) and numeric(value):
+		if field == "spawn_chance" and (value < 0 or value > 1): return "概率须在 0 到 1 之间。"
+		if field == "loot_rolls" and (value < 1 or value > 16): return "掉落次数须在 1 到 16 之间。"
+		if field == "z_index" and absf(value) > 4096: return "超出 Godot 绘制层级范围。"
+		if field == "initial_facing" and value not in [-1, 1]: return "朝向为 -1 或 1。"
+		if field in ["view_width", "camera_response"] and value <= 0: return "此参数须大于零。"
+		node.set(field, int(value) if current is int else float(value))
+	elif current is String and value is String and value.length() <= 1024:
+		node.set(field, value)
+	elif field == "loot_weights" and value is Dictionary and value.size() <= 128:
+		var weights: Dictionary[String, float] = {}
+		for id in value:
+			if not id is String or id.is_empty() or not numeric(value[id]) or value[id] <= 0:
+				return "物资权重须为正数。"
+			weights[id] = value[id]
+		node.loot_weights = weights
+	else:
+		return "属性类型不匹配：" + field
+	return ""

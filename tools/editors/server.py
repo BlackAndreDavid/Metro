@@ -33,6 +33,8 @@ def projects_file():
 SERVICE = {}
 DESKTOP_STATE = None
 DESKTOP_ACTION = None
+STREET_LOCK = threading.Lock()
+NETWORK_LOCK = threading.Lock()
 CATEGORIES = {'supplies','power','materials','documents'}
 ITEMS = {'computer','water','ration','meds','aaa','car_battery','powercore','copper','circuit','steel_plate','bolts','tire','engine','tools','book','relic'}
 ID = re.compile(r'^[a-z][a-z0-9_-]{0,63}$')
@@ -118,13 +120,6 @@ def validate_binding(data):
     if 'texture_binding' not in data:return
     binding=data['texture_binding']
     require(isinstance(binding,dict) and all(number(binding.get(k),-4096 if k in ['x','y'] else 0.01,4096) for k in ['x','y','width','height']) and number(binding.get('rotation',0),-360,360),'贴图绑定位置、尺寸或角度无效')
-
-def validate_building_geometry(data):
-    validate_binding(data)
-    if data.get('collision'):require(isinstance(data['collision'],dict) and all(number(data['collision'].get(k),-4096 if k in ['x','y'] else 1,4096) for k in ['x','y','width','height']),'建筑碰撞箱无效')
-    if 'floor_positions' in data:
-        floors=data['floor_positions']
-        require(isinstance(floors,list) and len(floors)==data['floors'] and all(number(y,0,2000) for y in floors) and all(b-a>=24 for a,b in zip(floors,floors[1:])),'地板位置须逐层上升且间距至少24')
 
 def item_names(item):
     return [item['id'],item.get('runtime_id',item['id']),*item.get('aliases',[])]
@@ -223,40 +218,6 @@ def validate_item(data):
         require(isinstance(cells,list) and 0<len(cells)<=64 and all(isinstance(c,list) and len(c)==2 and integer(c[0],0,data['width']-1) and integer(c[1],0,data['height']-1) for c in cells) and len({tuple(c) for c in cells})==len(cells),'不规则占位格无效、为空或重复')
     validate_binding(data)
     validate_texture(data.get('texture',''))
-def validate_points(building):
-    validate_building_geometry(building)
-    require(number(building.get('light_level',0.15),0,1),'建筑光照须为0～1')
-    points=building.get('loot_points',[]);require(isinstance(points,list) and len(points)<=32,'每栋建筑最多32个柜子点位')
-    ids=set()
-    for point in points:
-        require(ID.fullmatch(point.get('id','')) and point['id'] not in ids,'柜子ID无效或重复');ids.add(point['id'])
-        require(number(point.get('x'),0,building['width']) and integer(point.get('floor',0),0,building['floors']-1),'物资点位置/楼层无效')
-        if 'region' in point:
-            region=point['region'];require(isinstance(region,dict) and region.get('type') in ('line','arc'),'掉落区域类型无效')
-            for key in (['start','end','control'] if region['type']=='arc' else ['start','end']):
-                coord=region.get(key);require(isinstance(coord,list) and len(coord)==2 and number(coord[0],0,building['width']) and number(coord[1],0,200),'掉落区域控制点超出范围')
-        require(point.get('container','cabinet') in ('cabinet','loose') and isinstance(point.get('outside',False),bool),'物资点类型无效')
-        require(number(point.get('chance'),0,1) and integer(point.get('rolls'),1,8),'生成概率或抽取次数无效')
-        choices=point.get('choices',[])
-        require(isinstance(choices,list) and 0<len(choices)<=100 and all(c.get('kind') in item_ids() and number(c.get('weight'),0,100000) for c in choices) and sum(c['weight'] for c in choices)>0,'掉落物品或权重无效')
-def migrate_level(data):
-    data=copy.deepcopy(data)
-    for i,point in enumerate(data.get('loot',[])):
-        owner=next((b for b in data['buildings'] if b['id']==point.get('building')),None)
-        if owner is None:
-            candidates=[b for b in data['buildings'] if b['row']==point['row']]
-            if candidates:owner=min(candidates,key=lambda b:abs(b['x']+b['width']/2-point['x']))
-            else:
-                starts=data.get('street_starts',[0]*len(data['cell_names']));lo=starts[point['row']];hi=lo+data['segment']*len(data['cell_names'][point['row']])
-                owner={'id':'cache_house_'+str(i),'name':'储物间','row':point['row'],'x':max(lo+24,min(hi-124,point['x']-50)),'width':100,'floors':1,'wall':'#625957'};data['buildings'].append(owner)
-        kind=point.get('kind','')
-        choices=[{'kind':kind,'weight':1}] if kind else [{'kind':'book','weight':45},{'kind':'copper','weight':35},{'kind':'water','weight':20}]
-        owner.setdefault('loot_points',[]).append({'id':'legacy_'+str(i),'x':max(12,min(owner['width']-12,point['x']-owner['x'])),'floor':min(point.get('floor',0),owner['floors']-1),'chance':1,'rolls':1,'choices':choices,'legacy_slot':i})
-    data['loot']=[]
-    data.setdefault('monsters',[])
-    data.setdefault('street_starts',[0]*len(data['cell_names']))
-    return data
-
 def conditions(value):
     require(isinstance(value,dict),'条件必须是对象')
     allowed={'stations','day_min','day_max','account_min','account_max','debt_min','debt_max','completed_min','has_items','flags_all','flags_none','blackout','affection_min','affection_max','trust_min','trust_max','events_all'}
@@ -334,75 +295,6 @@ def validate_customer(data):
             parent=known.get(event.get('npc',data['id']),{})
             require(any(s['id']==event['story'] for s in parent.get('stories',[])),'前置 NPC 或剧情不存在，请先保存前置角色与事件')
 
-def validate_level(station,data,shared=False):
-    require(station in read(GAME/'content/stations.json'),'请选择已有地铁站')
-    require(isinstance(data,dict) and ID.fullmatch(data.get('id','')),'关卡ID无效')
-    require(number(data.get('segment'),256,1600) and number(data.get('ground'),200,480) and number(data.get('floor_height'),50,130),'地图尺寸无效')
-    cells=data.get('cell_names',[])
-    require(isinstance(cells,list) and 1<=len(cells)<=8 and all(isinstance(r,list) and 1<=len(r)<=8 for r in cells),'地图须为1–8条街道、每条1–8个分段')
-    require(all(isinstance(n,str) and n for r in cells for n in r),'地图格名称无效')
-    width=data['segment']*max(map(len,cells))
-    starts=data.get('street_starts',[0]*len(cells))
-    require(isinstance(starts,list) and len(starts)==len(cells) and all(number(x,0,8000) for x in starts),'街道起点须为0～8000，数量须与街道一致')
-    def row_start(row):return starts[int(row)]
-    def row_width(row): return row_start(row)+data['segment']*len(cells[int(row)])
-    require(data.get('loot_station') in read(GAME/'content/stations.json'),'战利品来源站无效')
-    for key in ['stations','buildings','junctions','loot','vehicles']:
-        require(isinstance(data.get(key),list) and len(data[key])<=200,'地图对象列表无效')
-        for entry in data[key]:
-            require(isinstance(entry,dict) and integer(entry.get('row'),0,len(cells)-2 if key=='junctions' else len(cells)-1),'对象街道无效')
-            limit=min(row_width(entry['row']),row_width(entry['row']+1)) if key=='junctions' else row_width(entry['row'])
-            require(number(entry.get('x'),(max(row_start(entry['row']),row_start(entry['row']+1)) if key=='junctions' else row_start(entry['row']))+24,limit-24),'对象横坐标超出所在街道；巷口必须位于相邻街道共同范围')
-    points=data.get('spawn_points',[])
-    require(isinstance(points,list) and len(points)<=200,'室外物资点列表无效')
-    ids=set()
-    for point in points:
-        require(integer(point.get('row'),0,len(cells)-1),'物资点街道无效')
-        require(number(point.get('x'),row_start(point['row'])+24,row_width(point['row'])-24),'物资点超出街道')
-        require(point.get('id') not in ids,'物资点ID重复');ids.add(point.get('id'))
-        validate_points({'width':row_width(point['row']),'floors':1,'loot_points':[dict(point,floor=0)]})
-    require(shared or any(s.get('name')==station for s in data['stations']),'关卡必须有本站入口/撤离口')
-    require(all(s.get('name') in read(GAME/'content/stations.json') for s in data['stations']),'撤离站点名称无效')
-    require(number(data.get('grid_size',20),5,200),'栅格大小须在5～200')
-    npcs=data.get('npcs',[])
-    require(isinstance(npcs,list) and len(npcs)<=200,'NPC列表无效')
-    known={c['id'] for c in read(GAME/'content/customers.json')['customers']}
-    placed=set()
-    for npc in npcs:
-        require(isinstance(npc,dict) and npc.get('npc') in known and npc['npc'] not in placed,'NPC不存在或在关卡内重复'); placed.add(npc['npc'])
-        require(integer(npc.get('row'),0,len(cells)-1) and number(npc.get('x'),row_start(npc['row'])+24,row_width(npc['row'])-24),'NPC位置无效')
-    buildings={}
-    for building in data['buildings']:
-        require(ID.fullmatch(building.get('id','')) and building['id'] not in buildings,'建筑ID无效或重复')
-        require(isinstance(building.get('name'),str) and building['name'] and number(building.get('width'),100,width) and building['x']+building['width']<=row_width(building['row']),'建筑名称、宽度或边界无效')
-        require(integer(building.get('floors'),1,8),'建筑楼层须为1～8')
-        require(re.fullmatch(r'#[0-9a-fA-F]{6}',building.get('wall','')),'墙体颜色须为#RRGGBB')
-        validate_texture(building.get('texture',''),True)
-        validate_points(building)
-        collision=building.get('collision',{})
-        if collision:require(all(number(collision.get(k),-4096 if k in ['x','y'] else 1,4096) for k in ['x','y','width','height']),'建筑碰撞箱无效')
-        buildings[building['id']]=building
-    vehicle_ids=set()
-    for vehicle in data['vehicles']:
-        require(ID.fullmatch(vehicle.get('id','')) and vehicle['id'] not in vehicle_ids,'汽车ID无效或重复'); vehicle_ids.add(vehicle['id'])
-        require(re.fullmatch(r'#[0-9a-fA-F]{6}',vehicle.get('color','')),'汽车颜色须为#RRGGBB')
-    for point in data['loot']:
-        require(point.get('kind','') in item_ids()|{''},'物资种类无效')
-        building=point.get('building','')
-        require(not building or building in buildings,'物资引用的建筑不存在')
-        require(integer(point.get('floor'),0,buildings[building]['floors']-1 if building else 0),'物资楼层无效')
-        if building:
-            b=buildings[building]; require(point['row']==b['row'] and b['x']<=point['x']<=b['x']+b['width'],'室内物资必须在对应建筑内')
-    definitions={e['id']:e for e in catalog('enemies','enemies')}
-    monsters=data.get('monsters',[]);require(isinstance(monsters,list) and len(monsters)<=200,'怪物布置无效')
-    ids=set()
-    for monster in monsters:
-        require(ID.fullmatch(monster.get('id','')) and monster['id'] not in ids and monster.get('enemy') in definitions,'怪物布置ID重复或类型不存在');ids.add(monster['id'])
-        require(integer(monster.get('row'),0,len(cells)-1) and monster.get('facing',-1) in [-1,1],'怪物街道或朝向无效')
-        half=definitions[monster['enemy']]['sprite']['collision_width']/2
-        require(number(monster.get('x'),row_start(monster['row'])+half,row_width(monster['row'])-half),'怪物碰撞箱超出所在街道')
-
-
 def save_customer(data):
     data=copy.deepcopy(data); create=data.pop('_create',False)
     validate_customer(data)
@@ -413,19 +305,6 @@ def save_customer(data):
     else: entries.append(data)
     atomic(GAME/'content/customers.json',document)
 
-def save_level(station,data):
-    validate_level(station,data,shared=True)
-    data=migrate_level(data)
-    validate_level(station,data,shared=True)
-    entry=read(GAME/'content/registry.json')['shared_map']
-    names=[portal['name'] for portal in data['stations']]
-    require(len(names)==len(set(names)), '共享地图的站点出入口名称不能重复')
-    require(len({(portal['row'],portal['x']) for portal in data['stations']})==len(names), '共享地图的站点出入口不能重叠')
-    require(set(station_map()['stations'])<=set(names), '请为线路图中的每个站点配置出入口')
-    atomic(resource(entry['level']),data)
-    return entry
-
-NETWORK_LOCK = threading.Lock()
 def network_document():
     path=GAME/'content/network_map.json'
     return read(path if path.exists() else ROOT/'Game/content/network_map.json')
@@ -480,7 +359,7 @@ def save_network(data,revision):
         return {'ok':True,'revision':network_revision(),'definition':data}
 
 def bridge_manifest():
-    return {**SERVICE,'editor_root':str(tool_root()),'window':DESKTOP_STATE,'protocol':'metro-editor','version':1,'project':str(GAME),'network':'/api/network-map','resources':{'network':'res://content/network_map.json','stations':'res://content/stations.json','registry':'res://content/registry.json'},'layers':['textures','lines'],'writes':'X-Editor-Token required','runtime':'Godot reads local JSON directly; reload when reopening map'}
+    return {**SERVICE,'editor_root':str(tool_root()),'window':DESKTOP_STATE,'protocol':'metro-editor','version':1,'project':str(GAME),'network':'/api/network-map','resources':{'network':'res://content/network_map.json','stations':'res://content/stations.json',},'layers':['textures','lines'],'writes':'X-Editor-Token required','runtime':'Godot reads local JSON directly; reload when reopening map'}
 
 def linked_project():
     path=projects_file()
@@ -532,26 +411,94 @@ def unpublish_service(connection):
     # Persistent paths remain useful after exit. Godot verifies the listener before linking.
 
 
-def godot_action(data):
+def native_street_scenes():
+    district=GAME/'scenes/exploration/authored/street_district.tres'
+    if not district.is_file():
+        return {}
+    text=district.read_text(encoding='utf-8')
+    streets=re.search(r'^streets\s*=\s*(?:Array\[PackedScene\]\s*\()?\s*\[(.*?)\]',text,re.M|re.S)
+    if not streets:
+        return {}
+    active=set(re.findall(r'ExtResource\("([^"]+)"\)',streets.group(1)))
+    result={}
+    for scene,identifier in re.findall(r'^\[ext_resource type="PackedScene"[^\n]* path="(res://[^"]+)" id="([^"]+)"\]',text,re.M):
+        if identifier not in active or not resource(scene).is_file():
+            continue
+        for name in re.findall(r'^station_name\s*=\s*("(?:[^"\\]|\\.)*")',resource(scene).read_text(encoding='utf-8'),re.M):
+            result[json.loads(name)]=scene
+    return result
+
+def godot_executable():
     settings=editor_settings(); executable=settings.get('godot_executable','')
     require(isinstance(executable,str) and bool(executable),'请先在总设置填写 Godot 可执行文件路径')
     resolved=shutil.which(executable) or str(Path(executable).expanduser().resolve())
     require(Path(resolved).is_file(),'Godot 可执行文件不存在')
+    return resolved
+
+def street_scene(station, changes=None, revision=None):
+    path=resource(native_street_scenes().get(station,'res://'))
+    require(path.is_file(),'请选择已开放的正式街景')
+    with STREET_LOCK, tempfile.TemporaryDirectory(prefix='metro-street-') as folder:
+        original=path.read_bytes()
+        before=hashlib.sha256(original).hexdigest()
+        command=[godot_executable(),'--headless','--path',str(GAME),'--script',
+                 'res://scripts/exploration/street_editor_bridge.gd','--',station]
+        if changes is not None:
+            require(revision==before,'场景已被其他编辑器保存，请重新读取')
+            require(isinstance(changes,list) and 0 < len(changes) <= 256,'无有效的场景改动')
+            for change in changes:
+                require(isinstance(change,dict),'场景改动格式有误')
+                if change.get('field') in ('texture','station_picture') and change.get('value'):
+                    texture=resource(change['value'])
+                    require(texture.is_file() and texture.suffix.lower()=='.png','贴图须为项目内 PNG 文件')
+            source=Path(folder)/'request.json'
+            destination=Path(folder)/'street.tscn'
+            source.write_text(json.dumps(changes,ensure_ascii=False),encoding='utf-8')
+            command.extend([str(source),str(destination)])
+        try:
+            process=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=35,
+                                   env={**os.environ,'GODOT_AI_DISABLE_TELEMETRY':'true'})
+        except (OSError,subprocess.TimeoutExpired) as error:
+            raise ValueError('Godot 场景读取超时或启动失败') from error
+        prefix='METRO_STREET_JSON '
+        messages=[line[len(prefix):] for line in process.stdout.splitlines() if line.startswith(prefix)]
+        require(messages,'Godot 无法读取场景，请在 Godot 打开工程并完成资源导入')
+        result=json.loads(messages[-1])
+        require(process.returncode==0,result.get('error','Godot 场景操作失败'))
+        require(path.read_bytes()==original,'场景已被其他编辑器保存，请重新读取')
+        if changes is not None:
+            require(destination.is_file(),'Godot 未保存场景')
+            text=destination.read_text(encoding='utf-8')
+            uid=re.search(rb'^\[gd_scene[^\r\n]* (uid="[^"]+")',original)
+            if uid:
+                text=re.sub(r'^(\[gd_scene[^\r\n\]]*?)(?: uid="[^"]+")?\]',
+                            lambda match: match[1]+' '+uid[1].decode('ascii')+']',text,count=1)
+            require(path.read_bytes()==original,'场景已被其他编辑器保存，请重新读取')
+            atomic(path,text)
+            before=hashlib.sha256(path.read_bytes()).hexdigest()
+        return {**result,'revision':before}
+
+def godot_action(data):
+    resolved=godot_executable()
     action=data.get('action','probe')
-    require(action in ['probe','editor','game','preview','scene'],'未知 Godot 操作')
+    require(action in ['probe','editor','game','preview','street-editor','scene'],'未知 Godot 操作')
     probe=subprocess.run([resolved,'--version'],capture_output=True,text=True,timeout=10,check=True)
     if action=='probe': return {'ok':True,'version':probe.stdout.strip(),'project':str(GAME)}
     args=[resolved,'--path',str(GAME)]
     if action=='editor': args+=['--editor']
     if action=='scene':
         path=data.get('scene','')
-        layout=read(GAME/'content/registry.json')['shared_map'].get('layout')
-        require(path==layout or re.fullmatch(r'res://scenes/ui/generated/[a-z][a-z0-9_]{0,47}\.tscn',path or ''),'只允许打开共享街道或生成的 UI 场景')
+        require(re.fullmatch(r'res://scenes/ui/generated/[a-z][a-z0-9_]{0,47}\.tscn',path or ''),'只允许打开生成的 UI 场景')
         require(resource(path).is_file(),'场景文件不存在')
         args+=['--editor',path]
-    if action=='preview':
+    if action in ('preview','street-editor'):
         station=data.get('station',''); require(station in station_map()['stations'],'请选择有效站点')
-        args+=['--script','res://scripts/content/preview_level.gd','--','--preview-station='+station]
+        path=native_street_scenes().get(station)
+        require(path,'本站暂未开放原生街景')
+        if action=='street-editor':
+            args+=['--editor',path]
+        else:
+            args+=['--script','res://scripts/content/preview_level.gd','--','--preview-station='+station]
     log=ROOT/'test/results/logs/content-editor-godot.log'; log.parent.mkdir(parents=True,exist_ok=True)
     with log.open('ab') as output: subprocess.Popen(args,stdout=output,stderr=output,start_new_session=True)
     return {'ok':True,'version':probe.stdout.strip(),'log':str(log)}
@@ -568,15 +515,14 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/api/bridge':return self.respond(bridge_manifest())
             if route.path=='/api/settings':return self.respond({'settings':editor_settings(),'service':dict(SERVICE)})
             if route.path=='/api/ui-layout':return self.respond(read(GAME/'content/ui_layout.json'))
-            if route.path=='/api/project': return self.respond({'furniture':catalog('furniture','furniture'),'enemies':catalog('enemies','enemies'),'items':catalog('items','items'),'art':art_sprites(),'station_map':station_map(),'building_templates':read(GAME/'content/building_templates.json' if (GAME/'content/building_templates.json').exists() else ROOT/'Game/content/building_templates.json')['templates'],'settings':editor_settings(),'token':self.token,'stations':read(GAME/'content/stations.json'),'customers':read(GAME/'content/customers.json')['customers'],'registry':read(GAME/'content/registry.json'),'categories':{'supplies':'生活补给','power':'电力用品','materials':'工业材料','documents':'文书旧物'}})
-            if route.path=='/api/level':
-                entry=read(GAME/'content/registry.json')['shared_map']
-                definition=migrate_level(read(resource(entry['level'])))
-                return self.respond({'definition':definition,'template':definition})
+            if route.path=='/api/project': return self.respond({'furniture':catalog('furniture','furniture'),'enemies':catalog('enemies','enemies'),'items':catalog('items','items'),'art':art_sprites(),'station_map':station_map(),'native_streets':native_street_scenes(),'settings':editor_settings(),'token':self.token,'stations':read(GAME/'content/stations.json'),'customers':read(GAME/'content/customers.json')['customers'],'categories':{'supplies':'生活补给','power':'电力用品','materials':'工业材料','documents':'文书旧物'}})
+            if route.path=='/api/street':
+                station=parse_qs(route.query).get('station',[''])[0]
+                return self.respond(street_scene(station))
             if route.path=='/asset':
                 path=resource(parse_qs(route.query).get('path',[''])[0]); require(path.suffix.lower()=='.png','只能预览PNG'); data=path.read_bytes(); mime='image/png'
             else:
-                file={'/':'index.html','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/models.js':'models.js','/workspace.js':'workspace.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/furniture_editor.js':'furniture_editor.js','/ui_authoring.js':'ui_authoring.js'}.get(route.path)
+                file={'/':'index.html','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/models.js':'models.js','/workspace.js':'workspace.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/street_editor.js':'street_editor.js','/save_sessions.js':'save_sessions.js','/furniture_editor.js':'furniture_editor.js','/ui_authoring.js':'ui_authoring.js'}.get(route.path)
                 if not file: return self.respond({'error':'未找到'},404)
                 path=WEB/file; data=path.read_bytes(); mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}[path.suffix]
             self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
@@ -623,8 +569,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/enemy':validate_enemy(data);upsert_catalog('enemies','enemies',data);return self.respond({'ok':True})
             if self.path=='/api/item':return self.respond({'ok':True,'item':save_item(data)})
             if self.path=='/api/catalog/archive':
-                name=data.get('catalog');require(name in ['customers','items','enemies','building_templates'],'目录无效')
-                key={'building_templates':'templates'}.get(name,name);entries=catalog(name,key)
+                name=data.get('catalog');require(name in ['customers','items','enemies'],'目录无效')
+                key=name;entries=catalog(name,key)
                 target=next((v for v in entries if v['id']==data.get('id')),None);require(target is not None,'条目不存在')
                 target['deleted']=bool(data.get('deleted',True));target['enabled']=not target['deleted']
                 atomic(GAME/'content'/(name+'.json'),{'version':1,key:entries});return self.respond({'ok':True})
@@ -635,15 +581,6 @@ class Handler(BaseHTTPRequestHandler):
                 suffix=data['kind']+'/'+data['id']+'.png';source=GAME/'assets/source/temp/custom'/suffix;runtime=GAME/'assets/textures/temp/custom'/suffix
                 source.parent.mkdir(parents=True,exist_ok=True);runtime.parent.mkdir(parents=True,exist_ok=True);image.save(source);image.save(runtime)
                 return self.respond({'ok':True,'texture':'res://assets/textures/temp/custom/'+suffix})
-            if self.path=='/api/building-template':
-                require(ID.fullmatch(data.get('id','')) and isinstance(data.get('name'),str) and 0<len(data['name'])<=80,'建筑素材ID或名称无效')
-                require(number(data.get('width'),100,1600) and integer(data.get('floors'),1,8) and re.fullmatch(r'#[0-9a-fA-F]{6}',data.get('wall','')),'建筑素材尺寸、楼层或颜色无效')
-                validate_texture(data.get('texture',''),True);validate_points(data)
-                path=GAME/'content/building_templates.json'
-                template_document=read(path if path.exists() else ROOT/'Game/content/building_templates.json')
-                template_document['templates']=[t for t in template_document['templates'] if t['id']!=data['id']]+[data]
-                atomic(path,template_document)
-                return self.respond({'ok':True})
             if self.path=='/api/link':
                 require(isinstance(data.get('project'),str) and Path(data['project']).resolve()==GAME.resolve(),'项目不匹配')
                 require(isinstance(data.get('godot_executable'),str) and len(data['godot_executable'])<=1024,'Godot路径无效')
@@ -665,7 +602,9 @@ class Handler(BaseHTTPRequestHandler):
                     atomic(output,ui_authoring.serialize(data,known))
                 return self.respond({'ok':True,'scene':path})
             if self.path=='/api/customer': save_customer(data); return self.respond({'ok':True})
-            if self.path=='/api/level': return self.respond({'ok':True,**save_level(data['station'],data['definition'])})
+            if self.path=='/api/street':
+                require(isinstance(data.get('changes'),list),'缺少场景改动')
+                return self.respond(street_scene(data['station'],data['changes'],data.get('revision')))
             if self.path=='/api/upload':
                 require(ID.fullmatch(data.get('id','')),'请先填写顾客ID')
                 image=Image.open(io.BytesIO(base64.b64decode(data['data'].split(',')[-1],validate=True))).convert('RGBA')

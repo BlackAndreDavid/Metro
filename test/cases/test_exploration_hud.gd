@@ -25,7 +25,7 @@ func run() -> void:
 	home.view.update_countdown(500,1000);check(home.view.time_tint==Color("f0c96a"),"countdown turns yellow at 50 percent")
 	home.view.update_countdown(150,1000);check(home.view.time_tint==Color("ed7169"),"countdown turns red at 15 percent")
 	home.view.update_countdown(900,1000);check(home.view.time_tint==Color("82d9ad"),"countdown remains green above half")
-	check(street.shade.get_index()>street.hero_view.get_index(),"one lighting overlay covers actors, interactables and their outline")
+	check(street.shade.z_index>street.world_hero.z_index,"one lighting overlay covers actors, interactables and their outline")
 	key(KEY_B);await process_frame
 	check(home.view.pack_open and street.inspecting_pack and street.size==Vector2(1280,720),"B opens overlay without resizing world")
 	var b=home.view.get_node("BackpackButton");var at:Vector2=b.get_global_rect().get_center()
@@ -59,42 +59,36 @@ func run() -> void:
 	check(not packed.unequip_active().is_empty() and packed.save_data()==before,"full bag rejects unequip without item loss")
 	# Resume an isolated exploration for pickup and light rules.
 	home.confirm_departure();await process_frame;street=home.surface_block;street.set_process(false)
-	var slot:int=-1
-	for i in range(street.LOOT.size()):
-		if not street.LOOT[i].has("cabinet") and not home.state.ground_kind(i).is_empty():slot=i;break
-	check(slot>=0,"outdoor loose spawn expands and rolls loot")
-	if slot>=0:
-		var point:Dictionary=street.LOOT[slot];street.row=point.row;street.player_x=point.x;street.building="";street.floor_index=0
-		home.state.flashlight_on=true;street.position_changed();street.update_interaction_visuals()
-		check(not home.state.flashlight_on and street.can_take(slot),"outdoors auto switches off flashlight and permits pickup")
-		check(street.interaction_visuals.has("pickup/"+str(slot)),"loose items reuse common highlighter")
-		home.pick_up_surface_item(slot);street.update_interaction_visuals()
-		check(home.state.ground_kind(slot).is_empty() and not street.interaction_visuals["pickup/"+str(slot)].control.visible,"loose pickup transfers once and hides sprite")
-	var point:Dictionary=street.LOOT[0];street.row=point.row;street.player_x=point.x;street.building=point.building;street.floor_index=point.floor
-	home.state.flashlight_on=false;street.position_changed()
-	check(street.can_take(0) and street.interaction().get("kind")=="cabinet","darkness does not block opening/pickup")
-	var building=street.active_building();building.light_level=.8;home.state.flashlight_on=true
-	check(street.auto_manage_flashlight() and not home.state.flashlight_on,"bright interior auto switches flashlight off")
-	var door=street.interaction_visuals["enter/"+point.building].control
-	check(street.enemy_layer.get_index()>door.get_index() and street.enemy_layer.z_index==0 and street.enemy_layer.get_index()<street.hero_view.get_index(),"enemies render in front of doors without overriding overlay UI")
-	street.building="";street.move_horizontal(1,.1,false)
+	var drop = street.current_street.get_node("Middle/路边饮用水")
+	var slot:int = street.loot_slots[drop][0]
+	street.player_x=street.interaction_bounds(drop,slot).get_center().x
+	home.state.flashlight_on=true
+	street.update_interaction_visuals()
+	check(not home.state.flashlight_on and street.can_take(slot),"outdoor light switches off the flashlight and permits pickup")
+	home.pick_up_surface_item(slot)
+	street.update_interaction_visuals()
+	check(home.state.ground_kind(slot).is_empty() and not drop.visible,"loose pickup transfers once and hides sprite")
+	street.player_x=1280
+	street.move_horizontal(1,.1,false)
 	check(street.footstep_mode=="walk" and street.footstep_audio.stream.loop_mode==AudioStreamWAV.LOOP_FORWARD,"walking selects seamless rustle loop")
 	street.move_horizontal(1,.1,true);check(street.footstep_mode=="run","running selects separate impact loop")
 	street.move_horizontal(0,.1,false);check(street.footstep_mode.is_empty() and not street.footstep_audio.playing,"footsteps stop immediately while idle")
-	home.state.end_trip();home.show_cabin();home.state.station="南京东路";home.state.inventory.clear()
+	home.state.end_trip();home.show_cabin();home.state.station="四平路";home.state.inventory.clear()
 	home.confirm_departure();await process_frame
 	var second_street = home.surface_block
 	second_street.set_process(false)
-	var entry = second_street.station_nodes["南京东路"]
-	check(second_street != street and second_street.player_x == entry.position.x and second_street.row == int(entry.position.y) and not home.view.pack_open,"another station enters the same map through its own portal")
+	var entry = second_street.station_nodes["四平路"]
+	check(second_street != street and is_equal_approx(second_street.player_x,entry.arrival(second_street.current_street).x) and not home.view.pack_open,"another station enters the same map through its own portal")
 	key(KEY_B);await process_frame
 	check(home.view.pack_open and home.view.get_node("StreetFrame").size==Vector2(1280,720),"B overlay leaves shared scenery fullscreen")
 	home.view.set_pack_open(false)
 	var exit_station = second_street.station_nodes["邮电新村"]
-	second_street.row = int(exit_station.position.y)
-	second_street.player_x = exit_station.position.x
+	var postal = second_street.rooms["street_postal"]
+	second_street.change_street(postal,exit_station.arrival(postal))
+	second_street.player_x=exit_station.area_bounds(postal,"Interaction/Shape").get_center().x
 	home.state.car_power = home.state.CAR_CAPACITY
 	second_street.interact()
+	home.view.find_child("StationConfirmation",true,false).confirmed.emit()
 	check(home.screen == "cabin" and home.state.station == "邮电新村" and not home.state.trip_active,"using another portal returns to the cabin at that station")
 	home.queue_free();await process_frame
 	print("EXPLORATION_HUD: %d checks, %d failures"%[checks,failures]);if failures==0:print("EXPLORATION_HUD_OK")

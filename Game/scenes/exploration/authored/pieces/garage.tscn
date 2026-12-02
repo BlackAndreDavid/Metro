@@ -1,0 +1,54 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/garage.png" id="r2"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="r3"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/interior_exit.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/lamp.tscn" id="r6"]
+
+[node name="Garage" type="Node2D"]
+script = ExtResource("r1")
+display_name = "地库"
+walk_range = Vector2(24, 2644)
+floor_y = 375
+view_width = 1450
+camera_limits = Vector2(0, 2668)
+camera_center_y = 165
+
+[node name="Rear" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Middle" type="Node2D" parent="."]
+z_index = 1
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 4
+
+[node name="地库背景" type="Sprite2D" parent="Middle"]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(0, 0)
+
+[node name="灯光" parent="Middle" instance=ExtResource("r6")]
+position = Vector2(700, 226)
+
+[node name="汽车" parent="Middle" instance=ExtResource("r3")]
+position = Vector2(1214, 375)
+stable_id = "garage_car"
+
+[node name="饮用水" parent="Middle" instance=ExtResource("r4")]
+position = Vector2(945, 375)
+stable_id = "garage_water"
+
+[node name="地库出口" parent="Middle" instance=ExtResource("r5")]
+position = Vector2(690, 375)
+kind = 5
+title = "返回地面"
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(833, 375)
+
+[editable path="Middle/汽车"]
+[editable path="Middle/饮用水"]
+[editable path="Middle/地库出口"]

@@ -25,9 +25,11 @@ func run()->void:
 	var dock:Node=EditorInterface.get_base_control().find_child("Metro内容编辑器",true,false)
 	var authoring: Node = EditorInterface.get_base_control().find_child("Metro 场景与 UI", true, false)
 	check(is_instance_valid(authoring), "scene and UI authoring dock exists")
-	if is_instance_valid(authoring):
-		authoring.validate_streets()
-		check("4 条街道" in authoring.info.text and "4 个配对端点" in authoring.info.text, "authoring dock validates saved scene resources")
+	var streets: Node = EditorInterface.get_base_control().find_child("Metro 街道编辑", true, false)
+	check(is_instance_valid(streets), "native street dock exists")
+	if is_instance_valid(streets):
+		streets.validate_streets()
+		check("3 条街道" in streets.status.text and "3 个出站站口" in streets.status.text, "street dock validates the three authored stations")
 	var label:Label
 	var open:Button
 	var python:LineEdit=dock.get_node("PythonPath")

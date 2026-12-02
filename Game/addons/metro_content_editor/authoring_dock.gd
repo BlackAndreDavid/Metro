@@ -4,9 +4,6 @@ extends VBoxContainer
 const Presets = preload("res://scripts/ui/animation_presets.gd")
 const Rule = preload("res://scripts/ui/interaction_rule.gd")
 const Router = preload("res://scripts/ui/panel_router.gd")
-const Layout = preload("res://scripts/exploration/scene_layout.gd")
-const Content = preload("res://scripts/content/content_registry.gd")
-const Street = preload("res://scripts/exploration/street_scene.gd")
 var plugin: EditorPlugin
 var info: Label
 var presets: OptionButton
@@ -21,9 +18,6 @@ var replace_preset: CheckBox
 func setup(owner_plugin: EditorPlugin) -> void:
 	plugin = owner_plugin
 	name = "Metro 场景与 UI"
-	button("打开共享街道场景", func(): EditorInterface.open_scene_from_path(layout_path()))
-	button("校验已保存的街道和切换点", validate_streets)
-	button("把本街 JSON 对象转为可移动节点", import_existing_props)
 	button("打开车厢取景场景", func(): EditorInterface.open_scene_from_path("res://scenes/game/home_backdrop.tscn"))
 	button("打开 UI 交互示例", func(): EditorInterface.open_scene_from_path("res://scenes/ui/authoring_demo.tscn"))
 	button("添加交互规则到选中控件", add_rule)
@@ -71,63 +65,6 @@ func number(title: String, low: float, high: float, value: float, step: float) -
 	line.add_child(input)
 	return input
 
-func layout_path() -> String:
-	return Content.registry().get("shared_map", {}).get("layout", Layout.PATH)
-
-func validate_streets() -> void:
-	var source: Dictionary = Content.registry().get("shared_map", {})
-	var data := Content.read_json(source.get("level", ""))
-	var scene := ResourceLoader.load(layout_path(), "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
-	if scene == null or data.is_empty():
-		info.text = "无法读取街道场景或地图定义。"
-		return
-	var errors := Layout.apply(data, scene)
-	info.text = "已校验 %d 条街道，%d 个配对端点。" % [data.street_scenes.size(), data.scene_exits.size()] if errors.is_empty() else "\n".join(errors)
-
-func import_existing_props() -> void:
-	var street := EditorInterface.get_edited_scene_root() as Street
-	if street == null or street.legacy_row < 0:
-		info.text = "请打开一个已绑定 JSON 行号的街道子场景。"
-		return
-	var source: Dictionary = Content.registry().get("shared_map", {})
-	var data := Content.read_json(source.get("level", ""))
-	var undo := plugin.get_undo_redo()
-	var count := 0
-	for category in ["buildings", "stations", "vehicles"]:
-		var scene_name: String = {"buildings":"building", "stations":"station_entrance", "vehicles":"car"}[category]
-		var prefab := load("res://scenes/exploration/palette/" + scene_name + ".tscn") as PackedScene
-		for entry in data.get(category, []):
-			if int(entry.row) != street.legacy_row:
-				continue
-			var identity := str(entry.name) if category == "stations" else str(entry.id)
-			var exists := false
-			for child in street.find_children("*", "Sprite2D", true, false):
-				if (category == "stations" and child.get("station_name") == identity) or (category != "stations" and child.get("element_id") == identity):
-					exists = true
-					break
-			if exists:
-				continue
-			var prop = prefab.instantiate()
-			prop.name = (scene_name + "_" + identity).validate_node_name()
-			prop.element_id = identity
-			prop.preserve_legacy_style = true
-			prop.display_name = entry.get("name", str(prop.display_name))
-			prop.building_width = float(entry.get("width", 0))
-			prop.position.x = float(entry.x) + prop.building_width / 2
-			if category == "stations":
-				prop.station_name = identity
-			elif category == "buildings":
-				prop.floors = int(entry.floors)
-				var texture: String = entry.get("texture", "")
-				if not texture.is_empty() and ResourceLoader.exists(texture, "Texture2D"):
-					prop.texture = load(texture)
-			if count == 0:
-				undo.create_action("导入已有地图对象", UndoRedo.MERGE_DISABLE, street)
-			add_owned(undo, street, prop, street)
-			count += 1
-	if count > 0:
-		undo.commit_action()
-	info.text = "已导入 %d 个对象成场景节点。保存后，节点的位置优先于共享地图 JSON。" % count
 
 func refresh_presets() -> void:
 	presets.clear()
