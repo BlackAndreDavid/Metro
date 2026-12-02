@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+
+[sub_resource type="RectangleShape2D" id="InteractionRect"]
+resource_local_to_scene = true
+size = Vector2(128, 115)
+
+[node name="内部出口" type="Node2D"]
+script = ExtResource("r1")
+kind = 9
+title = "返回街道"
+
+[node name="Interaction" type="Area2D" parent="."]
+position = Vector2(0, -57)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction"]
+shape = SubResource("InteractionRect")
+
+[node name="Arrival" type="Marker2D" parent="."]
+position = Vector2(-115, 0)

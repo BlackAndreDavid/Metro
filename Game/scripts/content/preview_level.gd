@@ -14,4 +14,8 @@ func preview() -> void:
 	home.state.installed_charge = 100
 	home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false}
 	home.confirm_departure()
+	if not home.state.trip_active:
+		push_error("本站暂未开放探索：" + station)
+		quit(1)
+		return
 	home.state.trip_deadline_ms = Time.get_ticks_msec()+3600000

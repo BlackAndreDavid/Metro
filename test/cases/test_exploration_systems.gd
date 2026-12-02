@@ -58,7 +58,7 @@ func run() -> void:
 	attack.step(0.5,{"row":0,"x":240},Vector2(0,1800),416)
 	check(attack.action == "recovery" and attack.x == stopped,"rat remains stationary during two-second recovery")
 	var home = load("res://scenes/game/home.tscn").instantiate();root.add_child(home)
-	home.show_cabin();home.state.installed_charge = 100;home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false};home.confirm_departure()
+	home.show_cabin();home.state.installed_charge = 100;home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false};home.state.station = "邮电新村";home.confirm_departure()
 	await process_frame
 	var street = home.surface_block
 	var before_x: float = street.player_x
@@ -72,31 +72,35 @@ func run() -> void:
 	for code in [KEY_SHIFT,KEY_D]:
 		var release := InputEventKey.new();release.keycode = code;release.physical_keycode = code;release.pressed = false;Input.parse_input_event(release)
 	street.set_process(false)
-	check(street.hero_textures.right != null and street.enemies.size() > 0,"exploration loads supplied suit animation and placed monster")
-	var point: Dictionary = street.LOOT[0]
-	street.row = int(point.row);street.player_x = point.x;street.building = point.building;street.floor_index = int(point.floor);home.state.flashlight_on = true;street.position_changed();street.update_interaction_visuals()
-	var key: String = "cabinet/"+point.cabinet
-	check(street.interaction().get("kind") == "cabinet" and street.interaction_visuals.has(key),"building point is exposed as an interactable storage cabinet")
-	var visual = street.interaction_visuals[key].control
-	check(visual.visual.material.shader == preload("res://assets/shaders/item_outline.gdshader") and visual.hovered,"nearby cabinet reuses common outline/highlight module")
-	check(home.surface_prompt.text.is_empty() and not visual.caption.visible and street.hero_view.is_visible_in_tree(),"nearby interaction shows only its outline and keeps the hero visible indoors")
-	var expected: String = home.state.ground_kind(0);home.state.inventory.clear();street.interact();await process_frame
-	var panel = home.view.get_child(home.view.get_child_count()-1)
-	check(street.inspecting_container and panel.cabinet == point.cabinet,"cabinet opens its own contents UI")
-	panel.take_item(0)
-	check(home.state.ground_kind(0).is_empty() and home.state.inventory.size() == 1 and home.state.inventory[0].kind == expected,"cabinet loot transfers atomically without duplication")
-	panel.finish();await process_frame
+	check(street.world_hero.texture != null and street.enemies.size() > 0, "native scene supplies player art and placed enemy")
+	var building = street.current_street.get_node("Middle/建筑1")
+	street.player_x = building.area_bounds(street.current_street,"Interaction/Shape").get_center().x
+	street.interact()
+	var cabinet = building.get_node("Interior/服务站储物柜")
+	street.player_x = cabinet.area_bounds(street.current_street,"Interaction/Shape").get_center().x
+	var slot:int = street.loot_slots[cabinet][0]
+	check(street.interaction().get("piece")==cabinet and street.can_take(slot),"native cabinet has a working interaction region")
+	var expected:String=home.state.ground_kind(slot)
+	home.state.inventory.clear()
+	street.interact()
+	await process_frame
+	var panel=home.view.interaction_panels.get_children().back()
+	check(street.inspecting_container and panel.cabinet==street.LOOT[slot].cabinet,"cabinet opens its own contents UI")
+	panel.take_item(slot)
+	check(home.state.ground_kind(slot).is_empty() and home.state.supply_count(expected)>0,"cabinet loot transfers atomically")
+	panel.finish()
+	await process_frame
 	check(not street.inspecting_container,"closing cabinet restores movement")
-	street.row = street.enemies[0].row;street.building = "";street.player_x = street.enemies[0].x-50
+	var exit_node=building.get_node("Interior/出口")
+	street.player_x=exit_node.area_bounds(street.current_street,"Interaction/Shape").get_center().x
+	street.interact()
+	street.player_x=street.enemies[0].x-25
 	var rat = street.enemies[0];rat.awareness = 100;rat.alerted = true;rat.action = "chase_move";rat.timer = 3
 	var deadline: int = home.state.trip_deadline_ms
 	street.update_enemies(0.01);street.update_enemies(0.1)
 	check(home.state.trip_deadline_ms == deadline-5000 and street.motion.slow_remaining == 2,"real exploration attack deducts five seconds and applies temporary slow")
 	check(Loot.roll(home.state,{"chance":0,"choices":[{"kind":"water","weight":1}]},home.state.station,0) == "","zero-chance cabinet generates nothing")
 	check(Loot.roll(home.state,{"chance":1,"choices":[{"kind":"water","weight":1}]},home.state.station,0) == "water","weighted cabinet generation supports deterministic guaranteed item")
-	street.row = 0;street.CELL_NAMES[0] = ["偏移街道"];street.STREET_STARTS[0] = 300;street.player_x = 600
-	street.move_horizontal(1,10)
-	check(street.player_x == 836 and street.cell().x == 0 and street.camera_offset() == 300,"offset street movement, local cell indexing and camera share the same origin")
 	home.queue_free();await process_frame
 	print("EXPLORATION_SYSTEMS: %d checks, %d failures" % [checks,failures])
 	if failures == 0:print("EXPLORATION_SYSTEMS_OK")

@@ -21,7 +21,7 @@ python test/tools/run_tests.py --godot "C:\Godot\Godot_v4.7.2-stable_win64.exe"
 
 ## 用例与工具
 
-统一入口目前包含26组：导入、18组 Godot 流程、临时素材、美术工具、内容编辑器、Godot 独立编辑器启动接入和原生测试器接入。内容编辑器组还会在隔离 Game 副本中进行资源导入、Godot 关卡预览和剧情运行检查。
+统一入口目前包含28组：导入、22组 Godot 流程、临时素材、美术工具、内容编辑器、Godot 独立编辑器启动接入和原生测试器接入。内容编辑器组还会在隔离 Game 副本中进行资源导入、Godot 关卡预览和剧情运行检查。
 
 | 用例 | 覆盖内容 |
 | --- | --- |
@@ -138,3 +138,19 @@ python test/tools/check_desktop_editor.py
 使用图形显示运行 `test_preparation.gd` 时会输出 `departure-equipment.png`，并比较物品目录刷新前后的格子像素，防止原位UI中的纹理变白。
 
 `cases/test_equipment_storage.gd` 覆盖空白画布不占格、负锚点保存、拖拽抓取偏移、出发无损整理、四装备位置、大小背包切换、无背包无储物页、单件主动位及口袋、20版保存与旧版迁移、悬挂点实际安装位置、家具提示层级。图形模式额外用不透明高层遮挡物验证提示文字仍显示；截图在 `results/equipment-storage/`。家具编辑器浏览器回归验证锚点拖动、旋转缩放后保存及非法多点数据拒绝。
+
+## 场景和 UI 专项
+
+`native_neighborhood` 组从正常整备界面验收海伦路、邮电新村、四平路的出站与双向切换，并用 Godot 的场景保存机制验证贴图、碰撞、交互区、落点、怪物命中区及柜子掉落表的实例改动。还检查迁入柜子与旧存档领取位、车辆美术与编号、怪物攻击、NPC 对话和沿曲线生成的资源点。
+
+`test/tools/check_street_editor_desktop.py` 使用独立编辑器同款 Qt WebEngine 测试现场预览、右侧入口、落点保存和切站。运行前将 `METRO_EDITOR_TEST_GAME` 指向已导入的隔离 Game 副本，设置 `METRO_GODOT` 与 `METRO_TEST_RESULTS`。脚本会修改该副本的邮电新村场景。
+
+`run_tests.py` 的 `editor_authoring` 组验证街道配对、跨街状态、地库计时、障碍、小地图窗口和原生 UI 动画。需要验证独立编辑窗口时，可另运行：
+
+```powershell
+$env:METRO_EDITOR_PYTHON = (Resolve-Path .venv-editor/Scripts/python.exe).Path
+$env:METRO_BROWSER = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+node test/tools/check_ui_authoring.cjs
+```
+
+该脚本需要 Node 能加载 `playwright`；未配置 `METRO_BROWSER` 时用 Playwright 自带 Chromium。它启动临时回环服务，验证 UI 开关、组缩放、保存和导出。导出的测试场景保存在 `test/results/ui-authoring-*/`，可把其绝对路径作为 `test_editor_authoring.gd` 的 `--exported-scene=` 参数，验证 Godot 加载后的交互。

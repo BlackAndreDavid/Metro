@@ -4,18 +4,26 @@ import copy
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('content_editor',ROOT/'tools/editors/server.py')
-editor=importlib.util.module_from_spec(spec);spec.loader.exec_module(editor)
+editor=importlib.util.module_from_spec(spec)
+sys.path.insert(0,str(ROOT/'tools/editors'))
+try:
+    spec.loader.exec_module(editor)
+finally:
+    sys.path.pop(0)
 
 class ContentEditors(unittest.TestCase):
     def setUp(self):
@@ -38,31 +46,6 @@ class ContentEditors(unittest.TestCase):
             'last':dict(speaker='编辑器客户',text='本次见面结束。',choices=[])})]
         customer['stories'].append(dict(id='explore_followup',name='跨日探索后续',contexts=['exploration'],after=[dict(npc='editor_test',story='test_story',days=1)],conditions={'affection_min':10,'trust_min':11},once=True,start='hello',nodes={'hello':dict(text='昨天的消息有了后续。',effects={'affection':2,'trust':3})}))
         return customer
-    def level(self):
-        level=editor.read(self.game/'content/levels/postal.json')
-        level.update(loot_station='南京东路',stations=[{'name':'南京东路','row':2,'x':88}])
-        level['buildings'][0]['name']='编辑建筑'
-        level['npcs']=[dict(npc='editor_test',row=3,x=330)]
-        level['cell_names']=[['短街'],['中街'+str(i) for i in range(4)],['南街'+str(i) for i in range(3)],['第四街'+str(i) for i in range(2)]]
-        level['street_starts']=[0,0,0,0]
-        level['buildings']=[b for b in level['buildings'] if b['x']+b['width']<=level['segment']*len(level['cell_names'][b['row']])]
-        for building in level['buildings']:building['loot_points']=[]
-        level['buildings'][0]['loot_points']=[dict(id='test_cabinet',x=40,floor=0,chance=1,rolls=1,legacy_slot=0,choices=[dict(kind='book',weight=1)])]
-        level['buildings'][0].update(floors=3,floor_positions=[0,115,235],texture='res://assets/textures/temp/items/grow_cabinet.png',texture_binding={'x':5,'y':0,'width':120,'height':200,'rotation':15})
-        level['buildings'][0]['loot_points'].append(dict(id='test_arc',x=80,floor=1,chance=1,rolls=2,container='loose',region={'type':'arc','start':[60,0],'end':[100,0],'control':[80,40]},choices=[dict(kind='water',weight=1)]))
-        level['loot']=[]
-        level['vehicles']=[v for v in level['vehicles'] if v['x']<=level['segment']*len(level['cell_names'][v['row']])-24]
-        level['junctions']=[j for j in level['junctions'] if j['x']<=min(level['segment']*len(level['cell_names'][j['row']]),level['segment']*len(level['cell_names'][j['row']+1]))-24]
-        level['junctions'].append(dict(row=2,x=330))
-        return level
-    def shared_level(self):
-        level=self.level()
-        names=sorted(set(editor.station_map()['stations'])-{'南京东路'})
-        slots=[(row,x) for row,cells in enumerate(level['cell_names'])
-               for x in range(30,int(level['segment'])*len(cells)-24,70) if row!=2 or abs(x-88)>=35]
-        level['stations'].extend(dict(name=name,row=row,x=x) for name,(row,x) in zip(names,slots))
-        level['id']='station_fixture'
-        return level
     def test_customer_fields_branch_validation_and_stable_order(self):
         original=editor.read(self.game/'content/customers.json')['customers']
         c=self.customer();editor.save_customer(c)
@@ -76,17 +59,19 @@ class ContentEditors(unittest.TestCase):
         with self.assertRaises(ValueError):editor.save_customer(bad)
         bad=copy.deepcopy(c);bad['texture']='res://../outside.png'
         with self.assertRaises(ValueError):editor.save_customer(bad)
-    def test_shared_map_save_and_reference_validation(self):
-        editor.save_customer(self.customer())
-        result=editor.save_level('南京东路',self.shared_level())
-        self.assertEqual(result['scene'],'res://scenes/game/exploration.tscn')
-        self.assertEqual(editor.read(self.game/'content/registry.json')['shared_map'],result)
-        self.assertEqual(editor.save_level('邮电新村',self.shared_level()),result)
-        self.assertEqual(editor.read(editor.resource(result['level']))['buildings'][0]['name'],'编辑建筑')
-        bad=self.level();bad['buildings'][0]['loot_points'][0]['choices'][0]['kind']='missing'
-        with self.assertRaises(ValueError):editor.save_level('南京东路',bad)
-        bad=self.level();bad['buildings'][0]['x']=100000
-        with self.assertRaises(ValueError):editor.save_level('南京东路',bad)
+    def test_official_street_actions_use_the_saved_district(self):
+        shutil.copytree(ROOT/'Game/scenes/exploration/authored',self.game/'scenes/exploration/authored')
+        scenes=editor.native_street_scenes()
+        self.assertEqual(set(scenes),{'邮电新村','海伦路','四平路'})
+        executable=sys.executable
+        with patch.object(editor,'editor_settings',return_value={'godot_executable':executable}), patch.object(editor.subprocess,'run') as probe, patch.object(editor.subprocess,'Popen') as launch:
+            probe.return_value.stdout='4.7.2'
+            editor.godot_action({'action':'street-editor','station':'海伦路'})
+            self.assertEqual(launch.call_args.args[0][-2:],['--editor',scenes['海伦路']])
+            editor.godot_action({'action':'preview','station':'四平路'})
+            self.assertNotIn('--draft-map',launch.call_args.args[0])
+            with self.assertRaises(ValueError):
+                editor.godot_action({'action':'preview','station':'南京东路'})
     def test_social_schema_new_ids_npcs_and_godot_interface(self):
         customer=self.customer();editor.save_customer(customer)
         duplicate=copy.deepcopy(customer);duplicate['_create']=True
@@ -95,40 +80,22 @@ class ContentEditors(unittest.TestCase):
         with self.assertRaises(ValueError):editor.save_customer(bad)
         bad=copy.deepcopy(customer);bad['stories'][0]['nodes']['thanks']['effects']['trust']=101
         with self.assertRaises(ValueError):editor.save_customer(bad)
-        level=self.level();editor.validate_level('南京东路',level)
-        level['npcs'][0]['npc']='missing'
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',level)
         godot=os.environ.get('METRO_GODOT')
         if godot:
             editor.atomic(self.game/'content/editor-settings.local.json',{'godot_executable':godot})
             self.assertIn('4.7',editor.godot_action({'action':'probe'})['version'])
 
-    def test_ragged_streets_validate_each_row_and_junction_overlap(self):
-        editor.save_customer(self.customer());level=self.level();editor.validate_level('南京东路',level)
-        self.assertEqual([len(r) for r in level['cell_names']],[1,4,3,2])
-        bad=copy.deepcopy(level);bad['vehicles'].append(dict(id='outside',row=0,x=700,color='#677378'))
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
-        bad=copy.deepcopy(level);bad['junctions'].append(dict(row=0,x=700))
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
-        bad=copy.deepcopy(level);bad['buildings'][0]['width']=500
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
+    def test_station_map_geometry(self):
         geometry=editor.station_map()
         self.assertEqual(set(geometry['stations']),set(editor.read(self.game/'content/stations.json')))
         self.assertEqual(geometry['stations']['邮电新村']['position'],[794,235])
 
-    def test_building_and_meeting_models_preserve_instances_and_answers(self):
+    def test_meeting_model_preserves_turns_and_answers(self):
         node=shutil.which('node')
         if not node:self.skipTest('Node.js required for editor model checks')
         source=(ROOT/'tools/editors/models.js').read_text()
         checks="""
 const check=(ok,message)=>{if(!ok)throw Error(message)};
-const level={segment:560,cell_names:[['short'],['a','b','c']],buildings:[],loot:[]};
-const template={id:'shop',name:'shop',width:200,floors:1,wall:'#736163'};
-const model=new BuildingDefinition(template),first=model.instantiate(level,0,500,20);level.buildings.push(first);
-const second=model.instantiate(level,1,900,20);check(first.id!==second.id,'unique building instances');
-check(first.x+first.width<=560&&template.id==='shop','row bounds and immutable template');
-level.loot.push({building:first.id,x:first.x+20,row:0});BuildingDefinition.move(level,first,1,900);
-check(level.loot[0].x===920&&level.loot[0].row===1,'contained loot follows building');
 const story={start:'a',nodes:{a:{text:'question',next:'end',choices:[{text:'answer',next:'end',effects:{trust:3}}]},end:{text:'end',choices:[]}}};
 const conversation=new MeetingDialogue(story),speech=conversation.appendSpeech('a','NPC');
 check(story.nodes.a.next===speech&&story.nodes.a.choices.length===0,'continuous speech inserted before answers');
@@ -157,7 +124,7 @@ console.log('EDITOR_MODELS_OK');
         plain={**item,'tags':[]};plain.pop('storage');editor.validate_item(plain)
         for dimensions in [{'width':1,'height':16},{'width':16,'height':1}]:editor.validate_storage(dimensions)
 
-    def test_item_enemy_catalogues_and_offset_weighted_buildings(self):
+    def test_item_and_enemy_catalogues(self):
         item=copy.deepcopy(editor.catalog('items','items')[0]);item.update(id='editor_part',name='编辑零件',texture='res://assets/textures/temp/items/scrap_metal.png',price=17.25,width=2,height=1,category='materials',rarity=1)
         editor.validate_item(item);editor.upsert_catalog('items','items',item)
         self.assertIn('editor_part',editor.item_ids())
@@ -167,25 +134,6 @@ console.log('EDITOR_MODELS_OK');
         editor.validate_enemy(enemy);editor.upsert_catalog('enemies','enemies',enemy)
         bad=copy.deepcopy(enemy);bad['movement']['patrol_min']=4;bad['movement']['patrol_max']=2
         with self.assertRaises(ValueError):editor.validate_enemy(bad)
-        editor.save_customer(self.customer());level=self.level();level['street_starts'][0]=300
-        for key in ['buildings','vehicles','stations']:
-            for entry in level[key]:
-                if entry['row']==0:entry['x']+=300
-        level['junctions']=[j for j in level['junctions'] if j['row']!=0]
-        level['monsters']=[dict(id='placed_rat',enemy='editor_rat',row=0,x=400)]
-        level['buildings'][0]['loot_points'][0]['choices']=[dict(kind='editor_part',weight=9),dict(kind='water',weight=1)]
-        editor.validate_level('南京东路',level)
-        bad=copy.deepcopy(level);bad['monsters'][0]['x']=330
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
-        bad=copy.deepcopy(level);bad['buildings'][0]['loot_points'][0]['choices'][0]['weight']=-1
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
-        self.assertEqual(editor.migrate_level(level)['street_starts'][0],300)
-        old=copy.deepcopy(level)
-        for building in old['buildings']:building['loot_points']=[]
-        old['loot']=[dict(x=650,row=0,building='',floor=0,kind='water')]
-        migrated=editor.migrate_level(old)
-        self.assertEqual(migrated['loot'],[]);self.assertEqual(migrated['buildings'][0]['loot_points'][0]['legacy_slot'],0)
-
     def test_http_api_requires_token_and_writes_validated_content(self):
         editor.Handler.token='test-token'
         server=editor.ThreadingHTTPServer(('127.0.0.1',0),editor.Handler)
@@ -193,11 +141,7 @@ console.log('EDITOR_MODELS_OK');
         url=f'http://127.0.0.1:{server.server_port}'
         try:
             with urllib.request.urlopen(url+'/api/project') as response:
-                project=json.load(response);self.assertEqual(project['token'],'test-token');self.assertEqual(len(project['station_map']['stations']),74);self.assertGreater(len(project['building_templates']),0)
-            template={'id':'test_shop','name':'新商店','width':160,'floors':1,'wall':'#736163'}
-            request=urllib.request.Request(url+'/api/building-template',data=json.dumps(template).encode(),headers={'Content-Type':'application/json','X-Editor-Token':'test-token'})
-            with urllib.request.urlopen(request) as response:self.assertTrue(json.load(response)['ok'])
-            self.assertEqual(editor.read(self.game/'content/building_templates.json')['templates'][-1],template)
+                project=json.load(response);self.assertEqual(project['token'],'test-token');self.assertEqual(len(project['station_map']['stations']),74);self.assertIn("native_streets",project)
             request=urllib.request.Request(url+'/api/customer',data=json.dumps(self.customer()).encode(),headers={'Content-Type':'application/json'})
             with self.assertRaises(urllib.error.HTTPError):urllib.request.urlopen(request)
             request.add_header('X-Editor-Token','test-token')
@@ -233,20 +177,12 @@ console.log('EDITOR_MODELS_OK');
         twice=editor.save_item({**renamed,'id':'computer_again','_original_id':'renamed_computer','runtime_id':'forged'})
         self.assertEqual(twice['runtime_id'],old);self.assertIn('renamed_computer',twice['aliases'])
 
-    def test_item_mask_and_building_geometry_validation(self):
+    def test_item_mask_validation(self):
         item=copy.deepcopy(editor.catalog('items','items')[0]);item.update(width=2,height=2,cells=[[0,0],[0,1],[1,1]],texture_binding={'x':-.2,'y':.4,'width':3,'height':1,'rotation':35})
         editor.validate_item(item)
         for cells in [[],[[0,0],[0,0]],[[2,0]],[[0,'bad']]]:
             bad=copy.deepcopy(item);bad['cells']=cells
             with self.assertRaises(ValueError):editor.validate_item(bad)
-        geometry={'width':240,'floors':3,'floor_positions':[0,90,230],'loot_points':[{'id':'arc','x':120,'floor':1,'chance':1,'rolls':2,'choices':[{'kind':'water','weight':1}],'region':{'type':'arc','start':[20,0],'end':[210,0],'control':[120,80]}}]}
-        editor.validate_points(geometry)
-        for floors in [[0,90],[0,90,80],[0,2,230]]:
-            bad=copy.deepcopy(geometry);bad['floor_positions']=floors
-            with self.assertRaises(ValueError):editor.validate_points(bad)
-        bad=copy.deepcopy(geometry);bad['loot_points'][0]['region']['control']=[241,20]
-        with self.assertRaises(ValueError):editor.validate_points(bad)
-
     def test_furniture_definitions_and_distance_validation(self):
         definitions=editor.catalog('furniture','furniture')
         for definition in definitions:editor.validate_furniture(copy.deepcopy(definition))
@@ -350,16 +286,7 @@ console.log('EDITOR_MODELS_OK');
         self.assertIn('NETWORK_CONTRACT_OK',result.stdout)
         self.assertNotIn('SCRIPT ERROR',result.stderr)
 
-    def test_loose_outdoor_points_and_active_effect_validation(self):
-        level=self.level();level['npcs']=[]
-        level['spawn_points']=[dict(id='street_drop',row=2,x=400,container='loose',chance=1,rolls=1,choices=[dict(kind='water',weight=1)])]
-        editor.validate_level('南京东路',level)
-        bad=copy.deepcopy(level);bad['spawn_points'][0]['x']=-1
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
-        bad=copy.deepcopy(level);bad['spawn_points'][0]['choices'][0]['weight']=0
-        with self.assertRaises(ValueError):editor.validate_level('南京东路',bad)
-        point=level['buildings'][0]['loot_points'][0];point.update(container='loose',outside=True)
-        editor.validate_level('南京东路',level)
+    def test_active_effect_validation(self):
         item=editor.read(self.game/'content/items.json')['items'][0];item['active_use']={'action':'unknown','amount':25}
         with self.assertRaises(ValueError):editor.validate_item(item)
 
@@ -368,6 +295,9 @@ console.log('EDITOR_MODELS_OK');
         if not godot:self.skipTest('METRO_GODOT required for runtime integration')
         # Copy source only: never mutate the user's live content or caches.
         shutil.copytree(ROOT/'Game',self.game,dirs_exist_ok=True,ignore=lambda folder,names: {name for name in names if name in {'.godot','__pycache__'} or (Path(folder)==ROOT/'Game' and name in {'runtime','build','saves'})})
+        project=self.game/'project.godot'
+        config=project.read_text(encoding='utf-8')
+        project.write_text(re.sub(r'(?m)^enabled=PackedStringArray\([^\n]*\)$','enabled=PackedStringArray()',config),encoding='utf-8')
         data=editor.read(self.game/'content/customers.json')
         for customer in data['customers']:customer['weight']=0
         editor.atomic(self.game/'content/customers.json',data)
@@ -377,14 +307,49 @@ console.log('EDITOR_MODELS_OK');
         editor.save_item(storage)
         water=next(i for i in editor.catalog('items','items') if i['id']=='water')
         editor.save_item({**water,'id':'drinking_water','_original_id':'water'})
-        editor.save_customer(self.customer());editor.save_level('南京东路',self.shared_level())
+        editor.save_customer(self.customer())
         output=Path(os.environ['METRO_TEST_RESULTS'])
         env=os.environ.copy()
         for name,folder in [('XDG_CONFIG_HOME','config'),('XDG_DATA_HOME','data'),('XDG_CACHE_HOME','cache')]:
             path=Path(self.temp.name)/folder;path.mkdir(exist_ok=True);env[name]=str(path)
-        for name,args in [('editor_content_import',['--editor','--import']),('editor_level_preview',['--script','res://scripts/content/preview_level.gd','--quit-after','3','--','--preview-station=南京东路']),('editor_content_runtime',['--script',str(ROOT/'test/cases/test_content_runtime.gd'),'--','--save-file='+str(output/'editor_runtime_home.json')])]:
-            result=subprocess.run([godot,'--headless','--path',str(self.game)]+args,env=env,capture_output=True,text=True,timeout=100)
-            log=result.stdout+result.stderr;(output/(name+'.log')).write_text(log)
+        command=[godot,'--headless','--path',str(self.game)]
+        imported=subprocess.run(command+['--editor','--import'],env=env,capture_output=True,encoding='utf-8',errors='replace',timeout=100)
+        (output/'editor_content_import.log').write_text(imported.stdout+imported.stderr,encoding='utf-8')
+        self.assertEqual(imported.returncode,0,imported.stdout+imported.stderr)
+        self.assertNotIn('SCRIPT ERROR:',imported.stdout+imported.stderr)
+        with patch.object(editor,'godot_executable',return_value=godot):
+            scene=editor.street_scene('邮电新村')
+            def node(state,path): return next(node for node in state['nodes'] if node['path']==path)
+            self.assertEqual(node(scene,'Middle/地库/Middle/维修铺储物柜')['kind'],'CABINET')
+            art='Middle/建筑1/Exterior/外立面'
+            self.assertTrue(node(scene,art)['fields']['texture'].endswith('building_outside.png'))
+            cabinet='Middle/建筑1/Interior/服务站储物柜'
+            landing='Middle/地铁站/Arrival'
+            change=[
+                dict(op='set',path=landing,field='position',value=[76,0]),
+                dict(op='set',path=cabinet,field='loot_weights',value={'book':9}),
+                dict(op='set',path=cabinet+'/Interaction/Shape',field='shape_size',value=[168,110]),
+                dict(op='add',path='Middle',piece='npc',position=[2060,874]),
+            ]
+            updated=editor.street_scene('邮电新村',change,scene['revision'])
+            self.assertNotEqual(updated['revision'],scene['revision'])
+            with self.assertRaisesRegex(ValueError,'其他编辑器'):
+                editor.street_scene('邮电新村',change,scene['revision'])
+            reopened=editor.street_scene('邮电新村')
+            self.assertEqual(node(reopened,landing)['fields']['position'],[76,0])
+            self.assertEqual(node(reopened,cabinet+'/Interaction/Shape')['fields']['shape_size'],[168,110])
+            self.assertEqual(node(reopened,'Middle/建筑1/Interior/宿舍储物柜/Interaction/Shape')['fields']['shape_size'],[108,110])
+            self.assertEqual(node(reopened,art)['fields']['texture'],node(scene,art)['fields']['texture'])
+            npc=node(reopened,'Middle/剧情NPC')
+            self.assertEqual(npc['fields']['position'],[2060,874])
+            updated=editor.street_scene('邮电新村',[dict(op='set',path=npc['path'],field='customer_id',value='editor_test')],reopened['revision'])
+            self.assertEqual(node(editor.street_scene('邮电新村'),npc['path'])['fields']['customer_id'],'editor_test')
+            with self.assertRaises(ValueError):
+                editor.street_scene('邮电新村',[dict(op='set',path=cabinet+'/Interaction/Shape',field='shape_size',value=[-5,110])],updated['revision'])
+            self.assertEqual(editor.street_scene('邮电新村')['revision'],updated['revision'])
+        for name,args in [('editor_level_preview' ,['--script','res://scripts/content/preview_level.gd','--quit-after','3','--','--preview-station=邮电新村']),('editor_content_runtime',['--script',str(ROOT/'test/cases/test_content_runtime.gd'),'--','--save-file='+str(output/'editor_runtime_home.json')])]:
+            result=subprocess.run([godot,'--headless','--path',str(self.game)]+args,env=env,capture_output=True,encoding='utf-8',errors='replace',timeout=100)
+            log=result.stdout+result.stderr;(output/(name+'.log')).write_text(log,encoding='utf-8')
             self.assertEqual(result.returncode,0,log);self.assertNotIn('SCRIPT ERROR:',log);self.assertNotIn('ERROR:',log)
             if name.endswith('runtime'):self.assertIn('CONTENT_RUNTIME_OK',log)
 

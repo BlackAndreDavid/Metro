@@ -3,15 +3,13 @@ extends "res://scripts/ui/ui_builder.gd"
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const CargoGrid = preload("res://scripts/cargo_grid.gd")
-const SurfaceBlock = preload("res://scripts/surface_block.gd")
-const SurfaceMinimap = preload("res://scripts/surface_minimap.gd")
+const SurfaceBlock = preload("res://scripts/exploration/authored_surface.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
 const EXPLORATION = preload("res://scenes/game/exploration.tscn")
-const SharedMap = preload("res://scripts/exploration/shared_map.gd")
+const STREET_DISTRICT = preload("res://scenes/exploration/authored/street_district.tres")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
 
-const LOOT_SPOTS := [Vector2(114, 348), Vector2(266, 380), Vector2(400, 335), Vector2(563, 397), Vector2(681, 335), Vector2(710, 455)]
 const RADIATION := ["", "低", "中", "高"]
 
 var state := State.new()
@@ -29,7 +27,6 @@ var save_path: String
 var pointer_position := Vector2.ZERO
 var surface_block: SurfaceBlock
 var surface_pack: Control
-var surface_location: Label
 var surface_prompt: Label
 var flashlight_button: Button
 var battery_panel: Control
@@ -95,6 +92,11 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if screen == "surface" and is_instance_valid(surface_block) and surface_block.inspecting_container:
+		if event.keycode == KEY_ESCAPE:
+			view.close_cabinet()
+			get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_F11:
 		var window := get_window()
@@ -659,40 +661,24 @@ func choose_gear(key: String, enabled: bool) -> void:
 	show_gear()
 
 func confirm_departure() -> void:
-	var previous_debt := state.debt
-	var level := SharedMap.level(state.world_seed, state.day)
-	var portals := SharedMap.stations(level)
-	if not portals.has(state.station):
-		report("本站未配置探索出入口。")
+	if not STREET_DISTRICT.has_station(state.station):
+		report("本站暂未开放探索。")
 		return
-	var station := SharedMap.station_node(state.station, portals[state.station], level)
-	var loot_station: String = level.get("loot_station", state.station)
-	var problem := state.depart(loadout, station.radiation, loot_station)
-	station.free()
-	if problem.is_empty():
-		if not level.is_empty():
-			var points: Array = level.get("loot",[])
-			while state.trip_loot.size() < points.size():
-				state.trip_loot.append(["copper","book","tools","aaa"][state.station_roll(loot_station,"editor-loot/%d" % state.trip_loot.size(),3)])
-			for i in range(points.size()):
-				if points[i].has("choices"):
-					state.trip_loot[i] = preload("res://scripts/exploration/loot_table.gd").roll(state,points[i],loot_station,i)
-				elif not points[i].get("kind","").is_empty(): state.trip_loot[i] = points[i].kind
-		var debt_note := added_debt_note(previous_debt)
-		show_surface("防护服已租用" + debt_note if not debt_note.is_empty() else "")
-	else:
-		report(problem)
+	var previous := state.debt
+	var issue := state.depart(loadout, Rail.station_info(state.station).radiation)
+	if not issue.is_empty():
+		report(issue)
+		return
+	var note := added_debt_note(previous)
+	show_surface("防护服已租用" + note if not note.is_empty() else "")
+
+func open_exploration_page(scene: PackedScene) -> void:
+	begin_page("surface", scene)
+	view.configure(self)
 
 func show_surface(message: String = "") -> void:
-	if SurfaceBlock.supports(state.station):
-		show_exploration_block(message)
-	else:
-		show_legacy_surface(message)
-
-func show_exploration_block(message: String) -> void:
 	if not is_instance_valid(surface_block):
-		begin_page("surface", EXPLORATION)
-		view.configure(self)
+		open_exploration_page(EXPLORATION)
 	selection = {}
 	update_trip_clock()
 	update_surface_pack(true)
@@ -727,7 +713,7 @@ func show_vehicle(vehicle_id: String) -> void:
 	var frame := Panel.new()
 	frame.name = "VehicleParts"
 	frame.add_theme_stylebox_override("panel", style(DARK, AMBER))
-	put(view, frame, Rect2(170, 278, 489, 298))
+	put(view.get_node("InteractionLayer/Panels"), frame, Rect2(170, 278, 489, 298))
 	vehicle_panel = frame
 	label(frame, "废弃汽车", Rect2(19, 12, 230, 31), 22)
 	var equipped: bool = state.gear.wrench_equipped
@@ -754,20 +740,14 @@ func take_vehicle_part(vehicle_id: String, kind: String) -> void:
 	if not problem.is_empty():
 		report(problem)
 		return
-	show_exploration_block("")
+	show_surface()
 	show_vehicle(vehicle_id)
 	report("已拆下%s，放入背包。" % state.item_name(kind))
 
 func update_surface_position() -> void:
-	var cell: Vector2i = surface_block.cell()
-	var title: String = surface_block.CELL_NAMES[cell.y][cell.x]
-	var location: Dictionary = surface_block.active_building()
-	if not location.is_empty():
-		title = "%s · %d 楼" % [location.name, surface_block.floor_index + 1]
-	if is_instance_valid(surface_location): surface_location.text = title
 	var target: Dictionary = surface_block.interaction()
-	surface_prompt.text = "" if target.is_empty() or surface_block.has_visual_target(target) else "[ E ]  " + target.caption
-	if not location.is_empty() and not state.flashlight_on and target.is_empty():
+	surface_prompt.text = "" if target.is_empty() else "[ E ]  " + target.caption
+	if not surface_block.is_bright() and not state.flashlight_on and target.is_empty():
 		surface_prompt.text = "[ 1 ]  打开手电筒"
 	if selection.get("source") == "ground" and not surface_block.can_take(selection.id):
 		clear_selection()
@@ -788,37 +768,6 @@ func extract_from_block(destination: String) -> void:
 	if cost > 0:
 		message = "已从%s站撤离 · 车厢接应耗电 %d 度" % [destination, cost]
 	show_cabin(message)
-
-func show_legacy_surface(message: String) -> void:
-	var was_open: bool = screen == "surface" and view != null and view.has_method("toggle_pack") and view.pack_open
-	begin_page("surface",EXPLORATION)
-	view.configure_legacy(self)
-	action(view,"返回车厢",Rect2(24,24,121,41),return_to_cabin)
-	update_trip_clock()
-	var landscape := SurfaceScenery.new()
-	landscape.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(view.get_node("StreetFrame"), landscape, Rect2(0,0,1280,720))
-	for id in range(LOOT_SPOTS.size()):
-		var kind := state.ground_kind(id)
-		if kind.is_empty():
-			continue
-		var name := state.item_name(kind)
-		var dims := state.footprint(kind)
-		var anchor: Vector2 = LOOT_SPOTS[id]
-		var tint := state.rarity_color(kind)
-		var prop := plate(landscape, Rect2(anchor - Vector2(14, -7), Vector2(28, 15)), tint, Color("211d29"))
-		plate(prop, Rect2(5, 3, 14, 3), tint.lightened(0.4))
-		var hotspot := action(landscape, name, Rect2(anchor - Vector2(68, 34), Vector2(136, 34)), pick_up_surface_item.bind(id))
-		hotspot.tooltip_text = "%s · %d × %d 格" % [state.rarity_name(kind), dims.x, dims.y]
-		hotspot.add_theme_font_size_override("font_size", 14)
-		hotspot.add_theme_color_override("font_color", tint)
-		hotspot.set_drag_forwarding(ground_drag.bind(hotspot, id), Callable(), Callable())
-		var sprite_hit := invisible_action(landscape, prop.get_rect().grow(4), pick_up_surface_item.bind(id))
-		sprite_hit.tooltip_text = "%s · %s" % [name, hotspot.tooltip_text]
-		sprite_hit.set_drag_forwarding(ground_drag.bind(sprite_hit, id), Callable(), Callable())
-	update_surface_pack(true)
-	view.set_pack_open(was_open)
-	report(message)
 
 func update_surface_pack(walking: bool) -> void:
 	if state.backpack_item.is_empty() and view.has_method("set_pack_open") and view.pack_open:view.set_pack_open(false)
@@ -894,19 +843,6 @@ func refresh_surface_light() -> void:
 		surface_block.queue_redraw()
 		update_surface_position()
 
-func ground_drag(_at: Vector2, node: Control, id: int) -> Variant:
-	select_cargo("ground", id)
-	if selection.get("source") != "ground" or selection.get("id") != id:
-		return null
-	node.set_drag_preview(drag_preview())
-	return selection
-
-func return_to_cabin() -> void:
-	if check_trip_timeout():
-		return
-	state.end_trip()
-	show_cabin("已返回 %s。" % state.station)
-
 func update_trip_clock() -> void:
 	if not is_instance_valid(time_label):return
 	if is_instance_valid(view) and view.has_method("update_countdown"):view.update_countdown(state.remaining_ms(),state.trip_limit()*1000)
@@ -924,31 +860,6 @@ func check_trip_timeout() -> bool:
 	var debt_text := " · 尚欠 %s 度" % str(state.debt) if state.debt > 0.0 else ""
 	show_cabin("外出超时 · 携带物品全部丢失 · 防护服赔偿 %d 度%s" % [fee, debt_text])
 	return true
-
-class SurfaceScenery extends Control:
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("50465b"))
-		draw_rect(Rect2(0, 0, 777, 133), Color("70657c"))
-		draw_rect(Rect2(0, 124, 777, 98), Color("8c7681"))
-		draw_rect(Rect2(0, 208, 777, 90), Color("a38b89"))
-		draw_rect(Rect2(583, 36, 85, 85), Color("bea19a"))
-		for skyline in [Rect2(18, 158, 94, 153), Rect2(146, 201, 60, 105), Rect2(371, 157, 96, 141), Rect2(476, 184, 42, 106), Rect2(627, 178, 122, 128)]:
-			draw_rect(skyline, Color("716274"))
-		draw_rect(Rect2(0, 295, 777, 229), Color("433b4c"))
-		draw_rect(Rect2(0, 302, 777, 17), Color("514555"))
-		for ruin in [Rect2(19, 110, 151, 205), Rect2(326, 163, 157, 155), Rect2(614, 123, 134, 190)]:
-			draw_rect(ruin, Color("524656"))
-			draw_rect(Rect2(ruin.position, Vector2(ruin.size.x, 13)), Color("665767"))
-			for col in range(3):
-				for floor_index in range(3):
-					var window_at: Vector2 = ruin.position + Vector2(17 + col * 39, 36 + floor_index * 38)
-					draw_rect(Rect2(window_at, Vector2(21, 26)), Color("312d41"))
-		for slab in [Rect2(32, 326, 134, 10), Rect2(198, 402, 109, 8), Rect2(343, 358, 106, 10), Rect2(483, 429, 145, 11), Rect2(651, 365, 81, 8)]:
-			draw_rect(slab, Color("695664"))
-		for i in range(124):
-			var p := Vector2((i * 97) % 775, 316 + (i * 73) % 206)
-			draw_rect(Rect2(p, Vector2(3 + i % 7, 2)), Color("584959") if i % 2 == 0 else Color("383445"))
-		draw_rect(Rect2(Vector2.ZERO, size), Color("81708b"), false, 2.0)
 
 func return_to_menu() -> void:
 	var dialog := ConfirmationDialog.new()

@@ -97,6 +97,7 @@ func show_news() -> void:
 func show_map() -> void:
 	Rail.reload_network()
 	begin_page("map")
+	view.get_node("Title").text = Rail.map_text("title")
 	label(view, "中心城区", Rect2(321, 30, 200, 45), 18, MUTED)
 	action(view, "当日新闻", Rect2(1014, 28, 102, 38), show_news)
 	action(view, "返回", Rect2(1132, 28, 108, 38), exit)
@@ -110,8 +111,8 @@ func show_map() -> void:
 		label(paper, str(line[0]), Rect2(legend_x, 16, 19, 18), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		label(paper, "号线", Rect2(legend_x + 26, 15, 38, 20), 13, Rail.INK)
 		legend_x += 72
-	label(paper, "●  当前站     ▱  换乘站", Rect2(604, 15, 235, 20), 13, Rail.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	label(paper, "站点示意依据申通地铁 D202501 版线路图", Rect2(19, 554, 810, 22), 12, Color("625b65"))
+	label(paper, Rail.map_text("legend_text"), Rect2(604, 15, 235, 20), 13, Rail.INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	label(paper, Rail.map_text("credit_text"), Rect2(19, 554, 810, 22), 12, Color("625b65"))
 	var detail := plate(view, Rect2(923, 89, 317, 585), DARK, BORDER)
 	detail.name = "StationDetails"
 	label(detail, "当前站 · %s" % state.station, Rect2(20, 15, 280, 29), 15, MINT)

@@ -78,7 +78,8 @@ func run() -> void:
 	root.push_input(mouse_button(point, true))
 	root.push_input(mouse_button(point, false))
 	await process_frame
-	check(home.map_scene.active and home.map_scene.screen == "news", "computer GUI click opens news")
+	check(home.map_scene.active and home.map_scene.screen == "map", "computer GUI click opens the network map")
+	home.map_scene.show_news()
 	home.show_map()
 	check(home.map_scene.screen == "map", "news close reveals map")
 	home.map_scene.select_station("四平路")
@@ -87,6 +88,7 @@ func run() -> void:
 	home.use_hotspot("gear")
 	check(home.view.scene_file_path == "res://scenes/game/exploration_setup.tscn", "separate departure setup scene")
 	home.state.installed_charge = 100
+	home.state.station = "邮电新村"
 	home.confirm_departure()
 	await process_frame
 	check(home.state.trip_active and home.screen == "surface", "departure enters exploration")
@@ -118,7 +120,7 @@ func run() -> void:
 	panel.close()
 	check(not paused, "settings resumes gameplay")
 	check(absi(home.state.remaining_ms() - remaining) < 80, "settings time excluded from trip deadline")
-	home.return_to_cabin()
+	home.extract_from_block(home.state.station)
 	check(home.screen == "cabin" and not home.state.trip_active, "return from exploration")
 	home.queue_free()
 	await process_frame

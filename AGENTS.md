@@ -8,6 +8,7 @@
 - 检查Git分支、工作区及远端差异；默认工作分支为 `Metro-function`。用户明确指定其他分支时按该次要求执行。
 - 不重做已完成的历史需求，不覆盖协作者未提交的修改、素材绑定、占位或内容参数。
 - 游戏工程为 `Game/project.godot`；工具在 `tools/`，测试在 `test/`。本机虚拟环境和连接路径不进入版本库。
+- 新收到的小组需求统一放入 `docs/requirements/`，保留原件并更新[需求索引](docs/requirements/README.md)。
 
 ## 收工与交接
 

@@ -25,6 +25,10 @@ python tools/editors/server.py
 
 完整操作、跨日事件示例、地图预览和常见问题统一见 **[编辑器操作 README](tools/editors/README.md)**。
 
+原生街道搭建、线路通断、UI 布局与动画预设见 [场景地图和 UI 使用指南](tools/editors/README.md#场景地图和-ui-使用指南)。
+
+小组原始需求和相关素材索引见 [需求归档](docs/requirements/README.md)。
+
 ## 文件与说明索引
 
 | 路径 | 内容 | 说明 |

@@ -4,6 +4,13 @@ extends Control
 @export_range(0.0, 1.0) var drag_sensitivity := 0.35
 @export_range(0.0, 1.0) var background_parallax := 0.25
 @export_range(1.0, 1000.0) var return_speed := 320.0
+@export_group("自定义车厢取景")
+@export var custom_camera := false
+@export var frame_size := Vector2(960, 720)
+@export var initial_camera_offset := Vector2.ZERO
+@export var pan_min := Vector2(-320, -32)
+@export var pan_max := Vector2(320, 32)
+@export var return_to_carriage_center := true
 const HIGHLIGHTABLE = preload("res://scenes/items/highlightable_item.tscn")
 const FURNITURE = preload("res://scenes/items/furniture.tscn")
 const Catalog = preload("res://scripts/items/furniture_catalog.gd")
@@ -26,6 +33,12 @@ var camera_locked := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	if custom_camera:
+		var frame := frame_size.clamp(Vector2(320, 240), get_parent_area_size().max(Vector2(320, 240)))
+		anchor_right = 0.0
+		anchor_bottom = 0.0
+		offset_right = frame.x
+		offset_bottom = frame.y
 	_apply_offset()
 
 func bind_hotspot(button: Button, callback: Callable) -> void:
@@ -69,7 +82,9 @@ func _input(event: InputEvent) -> void:
 
 func pan_by(delta: Vector2) -> void:
 	var limit := size * minf(max_offset_ratio, 0.1)
-	offset = focus_anchor + (offset + delta - focus_anchor).clamp(-limit, limit)
+	var low := pan_min.min(pan_max) if custom_camera else -limit
+	var high := pan_min.max(pan_max) if custom_camera else limit
+	offset = focus_anchor + (offset + delta - focus_anchor).clamp(low, high)
 	_apply_offset()
 
 func _apply_offset() -> void:
@@ -85,7 +100,7 @@ func _notification(what: int) -> void:
 		choose_nearest_carriage()
 
 func _process(delta: float) -> void:
-	if not camera_locked and not dragging and not offset.is_equal_approx(return_target):
+	if (not custom_camera or return_to_carriage_center) and not camera_locked and not dragging and not offset.is_equal_approx(return_target):
 		offset = offset.move_toward(return_target, return_speed * delta)
 		_apply_offset()
 
@@ -127,6 +142,9 @@ func configure_world(home: Control) -> void:
 	focus_anchor = target_for_carriage(focused_carriage)
 	return_target = focus_anchor
 	offset = focus_anchor
+	if custom_camera:
+		offset += initial_camera_offset.clamp(pan_min.min(pan_max), pan_min.max(pan_max))
+		return_target = offset
 	for index in range(1, train_count):
 		var extra := TextureRect.new()
 		extra.name = "Carriage%d" % (index + 1)

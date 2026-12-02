@@ -33,7 +33,11 @@ func configure(home: Control, message: String) -> void:
 	home.status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	home.report(message)
 	var rent: int=home.state.suit_rent(home.loadout.heavy)
-	home.action(panel,"确认出发 · %d 度" % rent,Rect2(834,536,278,46),home.confirm_departure,true)
+	var available: bool = home.STREET_DISTRICT.has_station(home.state.station)
+	var depart: Button = home.action(panel, "确认出发 · %d 度" % rent if available else "本站暂未开放探索",
+		Rect2(834,536,278,46), home.confirm_departure, available)
+	depart.name = "ConfirmDeparture"
+	depart.disabled = not available
 	equipped_backpack_id=int(home.state.backpack_item.get("id",-1))
 	set_bag_open(not home.state.backpack_item.is_empty())
 

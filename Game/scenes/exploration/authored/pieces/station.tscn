@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://beef6fldfb40b"]
+
+[ext_resource type="Script" uid="uid://b4bw00p3d8ix6" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" uid="uid://dqb2bbwc4xi1m" path="res://assets/textures/authored/street/station.png" id="r2"]
+
+[sub_resource type="RectangleShape2D" id="InteractionRect"]
+resource_local_to_scene = true
+size = Vector2(556, 145)
+
+[node name="地铁站" type="Node2D" unique_id=1514791898]
+script = ExtResource("r1")
+kind = 2
+title = "地铁站"
+station_picture = ExtResource("r2")
+
+[node name="Art" type="Sprite2D" parent="." unique_id=1708566423]
+position = Vector2(-500, -223)
+texture = ExtResource("r2")
+centered = false
+
+[node name="Interaction" type="Area2D" parent="." unique_id=702156295]
+position = Vector2(0, -72.5)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction" unique_id=1899976320]
+position = Vector2(-223, 0)
+shape = SubResource("InteractionRect")
+
+[node name="Arrival" type="Marker2D" parent="." unique_id=1700315433]
+position = Vector2(36, 0)
