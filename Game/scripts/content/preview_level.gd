@@ -13,5 +13,5 @@ func preview() -> void:
 	home.state.station = station
 	home.state.installed_charge = 100
 	home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false}
-	home.confirm_departure()
+	home.preview_shared_map()
 	home.state.trip_deadline_ms = Time.get_ticks_msec()+3600000

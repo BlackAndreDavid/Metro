@@ -59,13 +59,12 @@ func configure(home: Control, message: String) -> void:
 	home.action(panel,"整理仓库",Rect2(68,552,150,38),home.sort_cargo.bind("preparation"))
 	home.status=home.label(panel,"",Rect2(68,642,380,54),15,home.AMBER)
 	home.status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	home.report(message)
 	var rent: int=home.state.suit_rent(home.loadout.heavy)
-	var authored: bool = home.STREET_DISTRICT.has_station(home.state.station)
-	var depart: Button = home.action(panel,"确认出发 · %d 度" % rent,Rect2(485,636,310,50),home.confirm_departure.bind(authored),true)
+	var can_depart: bool = home.STREET_DISTRICT.has_station(home.state.station)
+	var depart: Button = home.action(panel,"确认出发 · %d 度" % rent,Rect2(485,636,310,50),home.confirm_departure,true)
 	depart.name = "ConfirmDeparture"
-	if authored:
-		home.action(panel,"原街道出发 · %d 度" % rent,Rect2(229,552,215,38),home.confirm_departure.bind(false))
+	depart.disabled = not can_depart
+	home.report(message if can_depart else home.NO_AUTHORED_STREET)
 	equipped_backpack_id=int(home.state.backpack_item.get("id",-1))
 	set_bag_open(not home.state.backpack_item.is_empty())
 

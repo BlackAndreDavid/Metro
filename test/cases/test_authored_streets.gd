@@ -53,7 +53,17 @@ func run() -> void:
 	door.pressed.emit()
 	check(home.screen == "gear" and home.view.has_node("CabinArtwork"), "the PSD door opens the normal preparation page with the same backdrop")
 	var confirm: Button = home.view.content_panel.get_node("ConfirmDeparture")
-	confirm.pressed.emit()
+	var old_departure := false
+	for button in home.view.content_panel.find_children("*", "Button", true, false):
+		if button.text.begins_with("原街道出发"):
+			old_departure = true
+	check(not confirm.disabled and not old_departure, "authored station offers only the normal departure button")
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = confirm.get_global_rect().get_center()
+		event.pressed = pressed
+		root.push_input(event, true)
 	await process_frame
 	var native := home.surface_block as Native
 	check(native != null, "normal departure flow can enter the new street district")
@@ -185,9 +195,14 @@ func run() -> void:
 	home.state.station = "南京东路"
 	home.use_hotspot("gear")
 	confirm = home.view.content_panel.get_node("ConfirmDeparture")
-	confirm.pressed.emit()
-	check(home.screen == "surface" and home.surface_block != null and not home.surface_block is Native,
-		"stations without a PSD portal still depart from their own shared-map entrance")
+	check(confirm.disabled and home.status.text == home.NO_AUTHORED_STREET, "stations without an authored entrance explain why departure is unavailable")
+	var account: float = home.state.account
+	var debt: float = home.state.debt
+	var inventory: Array = home.state.inventory.duplicate(true)
+	home.confirm_departure()
+	check(home.screen == "gear" and home.surface_block == null and not home.state.trip_active
+		and home.state.account == account and home.state.debt == debt and home.state.inventory == inventory,
+		"direct departure from an unconfigured station keeps inventory, fees and expedition unchanged")
 	var availability := Rail.LINE_AVAILABILITY
 	var previous := availability.disconnected_lines
 	availability.disconnected_lines = PackedInt32Array([10])

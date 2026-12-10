@@ -91,20 +91,6 @@ func set_pack_open(value: bool) -> void:
 func refresh_active() -> void:
 	$LoadoutBar.refresh()
 
-func configure_legacy(home: Control) -> void:
-	controller = home
-	home.surface_location = null
-	home.time_label = $Timer
-	setup_clock()
-	home.status = $Status
-	$BackpackButton.pressed.connect(toggle_pack)
-	$LoadoutBar.configure(home)
-	$StreetFrame/SurfaceBlock.hide()
-	$Minimap.hide()
-	$InteractionPrompt.hide()
-	$Stamina.hide()
-	$StaminaLabel.hide()
-
 func setup_clock() -> void:
 	if time_fill!=null:return
 	var background:=StyleBoxFlat.new();background.bg_color=Color("b8b8b8");background.border_color=Color("777777");background.set_border_width_all(2);background.set_corner_radius_all(3)

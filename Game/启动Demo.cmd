@@ -1,10 +1,10 @@
 @echo off
 setlocal
-if not defined GODOT_EXE set "GODOT_EXE=E:\FileProgramsE\Godot\Godot_v4.7.2-stable_win64.exe"
+if not defined GODOT_EXE for /f "delims=" %%I in ('where.exe Godot_v4.7.2-stable_win64.exe 2^>nul') do if not defined GODOT_EXE set "GODOT_EXE=%%I"
+if not defined GODOT_EXE for /f "delims=" %%I in ('where.exe godot.exe 2^>nul') do if not defined GODOT_EXE set "GODOT_EXE=%%I"
 if not exist "%GODOT_EXE%" (
-  echo Godot 4.7.2 was not found at:
-  echo %GODOT_EXE%
-  echo Please update GODOT_EXE in this file to your existing Godot path.
+  echo Godot 4.7.2 was not found. Set GODOT_EXE to its full executable path
+  echo or add the Godot directory to PATH.
   pause
   exit /b 1
 )

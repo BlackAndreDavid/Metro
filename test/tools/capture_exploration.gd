@@ -8,7 +8,7 @@ func run() -> void:
 	if output.is_empty() or DisplayServer.get_name() == "headless":quit(1);return
 	DirAccess.make_dir_recursive_absolute(output);root.size = Vector2i(1280,720)
 	var home = load("res://scenes/game/home.tscn").instantiate();root.add_child(home);home.show_cabin();home.state.installed_charge = 100
-	home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false};home.confirm_departure();await process_frame
+	home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false};home.preview_shared_map();await process_frame
 	var street = home.surface_block;street.set_process(false)
 	home.state.inventory.clear();home.state.add_supply("meds","bag");home.state.equip_active(home.state.inventory[0].id);home.view.refresh_active()
 	for i in range(5):street.move_horizontal(1,0.1,true)

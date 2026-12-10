@@ -14,12 +14,15 @@ func run() -> void:
 	root.size=Vector2i(1280,720)
 	var home=load("res://scenes/game/home.tscn").instantiate();root.add_child(home)
 	home.show_cabin();home.state.installed_charge=100
-	home.loadout={"light":true,"heavy":false,"wide":false,"crowbar":false,"wrench":false};home.confirm_departure()
+	home.loadout={"light":true,"heavy":false,"wide":false,"crowbar":false,"wrench":false};home.preview_shared_map()
 	await process_frame
 	var street=home.surface_block;street.set_process(false)
 	check(street.size==Vector2(1280,720) and not home.view.get_node("PackAnchor").visible,"full screen world, backpack collapsed")
 	check(not home.view.has_node("Location") and not home.view.has_node("Departure") and home.view.get_node("Stamina").position.y<160,"removed station/electric info; stamina below timer")
 	check(home.view.get_node("Timer").z_index>home.view.get_node("StreetFrame").z_index and not home.time_label.text.is_empty(),"countdown remains above the full-screen world")
+	var settings_rect: Rect2 = home.get_node("SettingsButton").get_global_rect()
+	var minimap_rect: Rect2 = home.view.get_node("Minimap").get_global_rect()
+	check(minimap_rect.position.y > settings_rect.end.y, "street minimap sits below the settings button")
 	check(home.view.get_node("LoadoutBar").position.x>800 and home.view.get_node("LoadoutBar").position.y>500,"equipment and active slots are at bottom right")
 	check(home.view.get_node("BackpackButton").get_global_rect().position.x<50 and battery_center(home.view.get_node("BackpackButton")).y>600,"backpack control is at bottom left")
 	home.view.update_countdown(500,1000);check(home.view.time_tint==Color("f0c96a"),"countdown turns yellow at 50 percent")
@@ -64,7 +67,7 @@ func run() -> void:
 	check(not packed.equip_active(packed.inventory[0].id).is_empty() and packed.save_data()==before,"full bag rejects swap atomically")
 	check(not packed.unequip_active().is_empty() and packed.save_data()==before,"full bag rejects unequip without item loss")
 	# Resume an isolated exploration for pickup and light rules.
-	home.confirm_departure();await process_frame;street=home.surface_block;street.set_process(false)
+	home.preview_shared_map();await process_frame;street=home.surface_block;street.set_process(false)
 	var slot:int=-1
 	for i in range(street.LOOT.size()):
 		if not street.LOOT[i].has("cabinet") and not home.state.ground_kind(i).is_empty():slot=i;break
@@ -88,7 +91,7 @@ func run() -> void:
 	street.move_horizontal(1,.1,true);check(street.footstep_mode=="run","running selects separate impact loop")
 	street.move_horizontal(0,.1,false);check(street.footstep_mode.is_empty() and not street.footstep_audio.playing,"footsteps stop immediately while idle")
 	home.state.end_trip();home.show_cabin();home.state.station="南京东路";home.state.inventory.clear()
-	home.confirm_departure();await process_frame
+	home.preview_shared_map();await process_frame
 	var second_street = home.surface_block
 	second_street.set_process(false)
 	var entry = second_street.station_nodes["南京东路"]

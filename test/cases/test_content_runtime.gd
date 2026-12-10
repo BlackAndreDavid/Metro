@@ -100,7 +100,7 @@ func run() -> void:
 	home.state.station = "南京东路"
 	home.use_hotspot("gear")
 	home.state.installed_charge = 100
-	home.confirm_departure()
+	home.preview_shared_map()
 	await process_frame
 	check(home.screen == "surface" and home.view.scene_file_path == Content.registry().shared_map.scene, "shared exploration scene selected")
 	check(home.surface_block.BUILDINGS[0].name == "编辑建筑" and home.surface_block.station_nodes.size() == Rail.STATIONS.size() and home.surface_block.player_x == 88, "shared buildings and station entry loaded")

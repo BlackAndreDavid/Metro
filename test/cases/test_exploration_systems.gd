@@ -58,7 +58,7 @@ func run() -> void:
 	attack.step(0.5,{"row":0,"x":240},Vector2(0,1800),416)
 	check(attack.action == "recovery" and attack.x == stopped,"rat remains stationary during two-second recovery")
 	var home = load("res://scenes/game/home.tscn").instantiate();root.add_child(home)
-	home.show_cabin();home.state.installed_charge = 100;home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false};home.confirm_departure()
+	home.show_cabin();home.state.installed_charge = 100;home.loadout = {"light":true,"heavy":true,"wide":false,"crowbar":false,"wrench":false};home.preview_shared_map()
 	await process_frame
 	var street = home.surface_block
 	var before_x: float = street.player_x

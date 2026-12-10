@@ -19,7 +19,6 @@ texture = ExtResource("4")
 offset = Vector2(0, -56.5)
 
 [node name="Minimap" parent="." index="5"]
-offset_top = 61.0
 offset_bottom = 229.0
 
 [node name="InteractionPrompt" parent="." index="6"]
