@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=9 format=3]
+[ext_resource type="Script" path="res://scripts/exploration/street_district.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_1.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_2.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_3.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_siping_road.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_tongji_university.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_wujiaochang.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_sichuan_north_road.tscn" id="8"]
+
+[resource]
+script = ExtResource("1")
+streets = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])

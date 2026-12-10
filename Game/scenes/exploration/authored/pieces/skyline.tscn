@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/skyline.png" id="r2"]
+
+[node name="背景楼房" type="Node2D"]
+script = ExtResource("r1")
+kind = 0
+title = ""
+
+[node name="Art" type="Sprite2D" parent="."]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(0, 0)

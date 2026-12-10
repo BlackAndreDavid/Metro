@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/obstacle.png" id="r2"]
+
+[sub_resource type="RectangleShape2D" id="BodyRect"]
+size = Vector2(140, 115)
+
+[node name="障碍物" type="Node2D"]
+script = ExtResource("r1")
+kind = 8
+title = "障碍物"
+
+[node name="Art" type="Sprite2D" parent="."]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(0, -275)
+
+[node name="Body" type="StaticBody2D" parent="."]
+position = Vector2(70.0, -57.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Body"]
+shape = SubResource("BodyRect")
+
+[node name="Arrival" type="Marker2D" parent="."]
+position = Vector2(36, 0)

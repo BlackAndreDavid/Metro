@@ -1,0 +1,410 @@
+extends "res://scripts/surface_block.gd"
+## Adapts authored Godot rooms to the existing Home and expedition state.
+
+signal station_confirmation_requested(station: String, message: String, picture: Texture2D)
+
+const Street = preload("res://scripts/exploration/street_map.gd")
+const Piece = preload("res://scripts/exploration/street_piece.gd")
+const District = preload("res://scripts/exploration/street_district.gd")
+@export var district: District
+
+var rooms: Dictionary = {}
+var passages: Dictionary = {}
+var map_positions: Dictionary = {}
+var garage_entries: Dictionary = {}
+var room_keys: Dictionary = {}
+var loot_slots: Dictionary = {}
+var loot_pieces: Array[Piece] = []
+var current_street: Street
+var inside: Piece
+var active_garage: Street
+var entered_garage: Piece
+var camera_x := 0.0
+var camera_y := 0.0
+var camera_width := 1.0
+var room_pieces: Dictionary = {}
+var warnings: PackedStringArray = []
+@onready var world: Node2D = $AuthoredRooms
+@onready var world_hero: Sprite2D = $AuthoredRooms/Explorer
+
+func setup(owner_state: RefCounted, ui_font: Font) -> void:
+	state = owner_state
+	font = ui_font
+	shade = ColorRect.new()
+	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	shade.z_index = 6
+	lighting = ShaderMaterial.new()
+	lighting.shader = InteriorLight
+	shade.material = lighting
+	add_child(shade)
+	LOOT.clear()
+	STATIONS.clear()
+	state.trip_loot.clear()
+	state.trip_loot_keys.clear()
+	for scene in district.streets:
+		if scene != null:
+			register_street(scene)
+	if rooms.is_empty():
+		push_error("The street district must contain at least one valid street.")
+		return
+	validate_pairs()
+	setup_sound()
+	var start: Street = rooms.values()[0]
+	var at := start.spawn()
+	for street: Street in rooms.values():
+		for piece: Piece in room_pieces[street]:
+			if piece.kind == Piece.Kind.STATION and piece.station_name == state.station:
+				start = street
+				at = piece.arrival(street)
+				break
+	change_street(start, at)
+	for warning in warnings:
+		push_warning(warning)
+
+func setup_sound() -> void:
+	footstep_audio = AudioStreamPlayer.new()
+	add_child(footstep_audio)
+	for mode in ["walk", "run"]:
+		var stream := load("res://assets/audio/footsteps/" + mode + "_loop.wav").duplicate() as AudioStreamWAV
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+		footstep_streams[mode] = stream
+
+func register_street(scene: PackedScene) -> void:
+	var instance := scene.instantiate()
+	var street := instance as Street
+	if street == null:
+		warnings.append("街道目录有一个场景未绑定街道脚本。")
+		if instance != null:
+			instance.free()
+		return
+	var id := street.identity()
+	if rooms.has(id):
+		warnings.append("街道 ID 重复：" + id)
+		street.free()
+		return
+	rooms[id] = street
+	if map_positions.has(street.minimap_cell):
+		warnings.append("小地图格重复：" + street.display_name)
+	map_positions[street.minimap_cell] = street
+	world.add_child(street, true)
+	street.hide()
+	register_area(street, id)
+	for piece: Piece in room_pieces[street]:
+		if piece.kind == Piece.Kind.STATION and SharedMap.Rail.STATIONS.has(piece.station_name):
+			station_nodes[piece.station_name] = piece
+		if piece.kind == Piece.Kind.LINK:
+			if piece.pair_id.is_empty():
+				warnings.append("切换点缺少编号：" + piece.label_text())
+			else:
+				if not passages.has(piece.pair_id): passages[piece.pair_id] = []
+				passages[piece.pair_id].append([street, piece])
+		if piece.kind == Piece.Kind.GARAGE_ENTRY:
+			var garage := piece.get_node_or_null(piece.garage_path) as Street
+			if garage == null or not street.is_ancestor_of(garage):
+				warnings.append("地库入口需要连接所在街道下的地库节点：" + piece.label_text())
+				continue
+			garage_entries[piece] = garage
+			if not room_pieces.has(garage):
+				var garage_id := garage.street_id if not garage.street_id.is_empty() else str(street.get_path_to(garage))
+				register_area(garage, id + "/garage/" + garage_id)
+
+func register_area(room: Street, key: String) -> void:
+	room_keys[room] = key
+	var found: Array[Piece] = []
+	find_pieces(room, found)
+	room_pieces[room] = found
+	for piece in found:
+		if piece.kind != Piece.Kind.PICKUP: continue
+		var id := key + "/" + piece_key(room, piece)
+		var available: bool = state.station_roll(id, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
+		loot_slots[piece] = LOOT.size()
+		loot_pieces.append(piece)
+		LOOT.append({"id": id})
+		state.trip_loot_keys.append("street-loot/" + id)
+		state.trip_loot.append(piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
+
+func find_pieces(node: Node, found: Array[Piece]) -> void:
+	for child in node.get_children():
+		if child is Street: continue
+		if child is Piece:
+			found.append(child)
+		find_pieces(child, found)
+
+func piece_key(room: Street, piece: Piece) -> String:
+	return piece.stable_id if not piece.stable_id.is_empty() else str(room.get_path_to(piece))
+
+func validate_pairs() -> void:
+	for pair_id in passages:
+		if passages[pair_id].size() != 2:
+			warnings.append("街道连接 %s 应有两端，目前为 %d 端。" % [pair_id, passages[pair_id].size()])
+			continue
+		for endpoint in passages[pair_id]:
+			if destination(endpoint[1]).is_empty():
+				warnings.append("街道连接 %s 的目标与另一端不符。" % pair_id)
+
+func destination(piece: Piece) -> Array:
+	var pair: Array = passages.get(piece.pair_id, [])
+	if pair.size() != 2:
+		return []
+	var other: Array = pair[1] if pair[0][1] == piece else pair[0]
+	if not piece.other_street_id.is_empty() and piece.other_street_id != other[0].identity():
+		return []
+	return other
+
+func change_street(room: Street, at: Vector2) -> void:
+	if is_instance_valid(current_street): current_street.hide()
+	current_street = room
+	visited[room.minimap_cell] = true
+	inside = null
+	room.show()
+	place_player(at.x)
+	CELL_NAMES = [[room.display_name]]
+	camera_x = camera_bound(player_x)
+	camera_y = room.camera_center_y
+	camera_width = room.view_width
+	refresh_scene()
+	moved.emit()
+
+func active_area() -> Street:
+	return active_garage if active_garage != null else current_street
+
+func street_position(area: Street, point: Vector2) -> Vector2:
+	return current_street.to_local(area.to_global(point))
+
+func street_range(area: Street, limits: Vector2) -> Vector2:
+	var left := street_position(area, Vector2(limits.x, area.floor_y)).x
+	var right := street_position(area, Vector2(limits.y, area.floor_y)).x
+	return Vector2(minf(left, right), maxf(left, right))
+
+func floor_in_street() -> float:
+	var area := active_area()
+	return street_position(area, Vector2(0, area.floor_y)).y
+
+func place_player(x: float) -> void:
+	var area := active_area()
+	var limits := street_range(area, area.walk_range)
+	player_x = unblocked_arrival(clampf(x, limits.x, limits.y))
+
+func _process(delta: float) -> void:
+	if state == null or not state.trip_active or not is_instance_valid(current_street): return
+	var blocked := inspecting_vehicle or interacting_npc or inspecting_container or inspecting_pack or get_viewport().gui_is_dragging()
+	var left := Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
+	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
+	var axis := 0.0 if blocked else float(right) - float(left)
+	move_horizontal(axis, delta, not blocked and Input.is_physical_key_pressed(KEY_SHIFT))
+	var area := active_area()
+	var excess := player_x - camera_x
+	var wanted := camera_bound(camera_x + signf(excess) * maxf(0, absf(excess) - area.camera_dead_zone))
+	var weight := 1.0 - exp(-area.camera_response * delta)
+	if area.camera_ease != null:
+		weight = 1.0 - exp(-area.camera_response * delta * maxf(0.05, area.camera_ease.sample(clampf(absf(excess) / maxf(1.0, area.view_width / 2.0), 0, 1))))
+	camera_x = lerpf(camera_x, wanted, weight)
+	camera_y = lerpf(camera_y, street_position(area, Vector2(0, area.camera_center_y)).y, weight)
+	camera_width = lerpf(camera_width, area.view_width, weight)
+	refresh_scene()
+	motion_updated.emit(motion.stamina, motion.running, motion.slow_remaining)
+
+func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
+	if not is_instance_valid(current_street): return
+	var velocity := motion.step(delta, axis, sprint)
+	var area := active_area()
+	var limits := street_range(area, area.walk_range)
+	if inside != null:
+		limits = inside.interior_walk + Vector2.ONE * inside.arrival(current_street, ".").x
+	var target := clampf(player_x + velocity * delta * 1.65, limits.x, limits.y)
+	for bounds in barrier_bounds():
+		if target > player_x and player_x <= bounds.x and target > bounds.x:
+			target = bounds.x
+		elif target < player_x and player_x >= bounds.y and target < bounds.y:
+			target = bounds.y
+	motion.moving = not is_equal_approx(player_x, target)
+	player_x = target
+	if not is_zero_approx(axis): facing = signf(axis)
+	update_footsteps()
+	if motion.moving: moved.emit()
+
+func barrier_bounds() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var floor_y := floor_in_street()
+	for piece: Piece in room_pieces[active_area()]:
+		if not belongs_here(piece): continue
+		var bound := piece.area_bounds(current_street, "Body/Shape")
+		if bound.has_area() and bound.position.y < floor_y and bound.end.y > floor_y - 85:
+			result.append(Vector2(bound.position.x - 8, bound.end.x + 8))
+	return result
+
+func unblocked_arrival(at: float) -> float:
+	for bounds in barrier_bounds():
+		if at > bounds.x and at < bounds.y:
+			at = bounds.x if at - bounds.x < bounds.y - at else bounds.y
+	return at
+
+func camera_bound(x: float) -> float:
+	var area := active_area()
+	var limits := street_range(area, area.camera_limits)
+	var half := area.view_width / 2.0
+	return (limits.x + limits.y) / 2.0 if limits.y - limits.x < half * 2.0 else clampf(x, limits.x + half, limits.y - half)
+
+func refresh_scene() -> void:
+	if not is_instance_valid(current_street) or not is_instance_valid(world_hero): return
+	var zoom := maxf(0.01, size.x / camera_width)
+	world.scale = Vector2.ONE * zoom
+	world.position = size / 2.0 - Vector2(camera_x, camera_y) * zoom
+	apply_parallax(current_street)
+	if active_garage != null: apply_parallax(active_garage)
+	world_hero.position = Vector2(player_x, floor_in_street())
+	world_hero.flip_h = facing < 0
+	for slot in range(loot_pieces.size()):
+		loot_pieces[slot].visible = not state.ground_kind(slot).is_empty()
+	update_lighting()
+	auto_manage_flashlight()
+
+func apply_parallax(area: Street) -> void:
+	var local_x := area.to_local(current_street.to_global(Vector2(camera_x, camera_y))).x
+	set_parallax_layer(area, "Rear", local_x, area.rear_scroll, area.rear_offset)
+	set_parallax_layer(area, "Middle", local_x, area.middle_scroll, area.middle_offset)
+	set_parallax_layer(area, "Front", local_x, area.front_scroll, area.front_offset)
+
+func set_parallax_layer(area: Street, layer_name: String, x: float, scroll: float, offset: Vector2) -> void:
+	var layer := area.get_node_or_null(layer_name) as Node2D
+	if layer != null:
+		layer.position = offset + Vector2((x - area.camera_limits.x) * (1.0 - scroll), 0.0)
+
+func belongs_here(piece: Piece) -> bool:
+	if inside != null:
+		return inside.get_node("Interior").is_ancestor_of(piece)
+	var area := active_area()
+	var ancestor := piece.get_parent()
+	while ancestor != area and ancestor != null:
+		if ancestor is Street or (ancestor is Piece and ancestor.kind == Piece.Kind.BUILDING): return false
+		ancestor = ancestor.get_parent()
+	return ancestor == area
+
+func can_take(slot: int) -> bool:
+	return slot >= 0 and slot < loot_pieces.size() and in_reach(loot_pieces[slot])
+
+func in_reach(piece: Piece) -> bool:
+	return is_instance_valid(current_street) and piece.is_visible_in_tree() and belongs_here(piece) and piece.area_bounds(current_street, "Interaction/Shape").has_point(Vector2(player_x, floor_in_street() - 45.0))
+
+func interaction() -> Dictionary:
+	if not is_instance_valid(current_street) or interacting_npc or inspecting_pack or inspecting_container or inspecting_vehicle: return {}
+	var result := {}
+	var distance := INF
+	for piece: Piece in room_pieces[active_area()]:
+		if not in_reach(piece): continue
+		var caption := piece.label_text()
+		match piece.kind:
+			Piece.Kind.LINK:
+				var other := destination(piece)
+				caption = "前往 " + other[0].display_name if not other.is_empty() else "出口尚未连接"
+			Piece.Kind.STATION: caption = "从 %s 撤离" % piece.station_name
+			Piece.Kind.BUILDING: caption = "进入 " + caption
+			Piece.Kind.PICKUP:
+				if state.ground_kind(loot_slots[piece]).is_empty(): continue
+				caption = "拾取 " + state.item_name(piece.item_kind)
+			Piece.Kind.VEHICLE: caption = "检查汽车"
+			Piece.Kind.GARAGE_ENTRY:
+				if not garage_entries.has(piece): caption = "地库入口尚未连接"
+			Piece.Kind.GARAGE_EXIT, Piece.Kind.INTERIOR_EXIT: pass
+			_: continue
+		var proximity := absf(player_x - piece.area_bounds(current_street, "Interaction/Shape").get_center().x)
+		if proximity < distance:
+			distance = proximity
+			result = {"piece": piece, "caption": caption}
+	return result
+
+func interact() -> void:
+	var selected := interaction()
+	if selected.is_empty(): return
+	var piece: Piece = selected.piece
+	match piece.kind:
+		Piece.Kind.LINK:
+			var other := destination(piece)
+			if not other.is_empty(): change_street(other[0], other[1].arrival(other[0]))
+		Piece.Kind.STATION:
+			station_confirmation_requested.emit(piece.station_name, piece.station_message, piece.station_picture)
+		Piece.Kind.PICKUP: pickup_requested.emit(loot_slots[piece])
+		Piece.Kind.VEHICLE: vehicle_requested.emit(vehicle_key(piece))
+		Piece.Kind.BUILDING:
+			inside = piece
+			inside.show_interior(true)
+			player_x = inside.arrival(current_street).x
+		Piece.Kind.INTERIOR_EXIT:
+			player_x = inside.arrival(current_street, "Outside").x
+			inside.show_interior(false)
+			inside = null
+		Piece.Kind.GARAGE_ENTRY:
+			var garage: Street = garage_entries.get(piece)
+			if garage != null:
+				entered_garage = piece
+				active_garage = garage
+				state.enter_trip_shelter()
+				place_player(street_position(garage, garage.spawn()).x)
+		Piece.Kind.GARAGE_EXIT:
+			if active_garage != null:
+				var landing := entered_garage.arrival(current_street)
+				var exit_marker := piece.get_node_or_null(piece.exit_landing) as Marker2D
+				if exit_marker != null and current_street.is_ancestor_of(exit_marker):
+					landing = current_street.to_local(exit_marker.global_position)
+				active_garage = null
+				entered_garage = null
+				state.leave_trip_shelter()
+				place_player(landing.x)
+	refresh_scene()
+	moved.emit()
+
+func vehicle_key(piece: Piece) -> String:
+	var area := active_area()
+	return "street/" + str(room_keys[area]) + "/" + piece_key(area, piece)
+
+func nearby_vehicle() -> String:
+	for piece: Piece in room_pieces.get(active_area(), []):
+		if piece.kind == Piece.Kind.VEHICLE and in_reach(piece): return vehicle_key(piece)
+	return ""
+
+func cell() -> Vector2i:
+	return Vector2i.ZERO
+
+func active_building() -> Dictionary:
+	return {"name": inside.label_text()} if inside != null else {}
+
+func is_bright() -> bool:
+	return not is_instance_valid(current_street) or (inside.room_light if inside != null else active_area().daylight)
+
+func update_lighting() -> void:
+	if not is_instance_valid(shade): return
+	shade.visible = not is_bright()
+	if not shade.visible: return
+	shade.size = size
+	lighting.set_shader_parameter("interior_size", shade.size)
+	lighting.set_shader_parameter("lamp_position", world.position + (world_hero.position + Vector2(16.0 * facing, -72.0)) * world.scale)
+	lighting.set_shader_parameter("facing", facing)
+	lighting.set_shader_parameter("lamp_on", state.flashlight_on)
+	lighting.set_shader_parameter("ambient_light", 0.42)
+
+func update_interaction_visuals() -> void:
+	refresh_scene()
+	moved.emit()
+
+func has_visual_target(_target: Dictionary) -> bool:
+	return false
+
+func minimap_window() -> Dictionary:
+	if not is_instance_valid(current_street): return {"cells": {}, "links": []}
+	var center := current_street.minimap_cell
+	var cells := {}
+	for point in map_positions:
+		var local: Vector2i = point - center
+		if absi(local.x) <= 1 and absi(local.y) <= 1:
+			cells[local] = {"name": map_positions[point].display_name, "visited": visited.has(point), "current": local == Vector2i.ZERO}
+	var links := []
+	for pair in passages.values():
+		if pair.size() != 2 or destination(pair[0][1]).is_empty() or destination(pair[1][1]).is_empty(): continue
+		var from: Vector2i = pair[0][0].minimap_cell - center
+		var to: Vector2i = pair[1][0].minimap_cell - center
+		if cells.has(from) and cells.has(to): links.append([from, to])
+	return {"cells": cells, "links": links}
+
+func _draw() -> void:
+	pass

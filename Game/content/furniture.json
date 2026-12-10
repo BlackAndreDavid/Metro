@@ -1,0 +1,812 @@
+{
+  "version": 1,
+  "furniture": [
+    {
+      "id": "bed",
+      "name": "床",
+      "enabled": true,
+      "texture": "res://assets/textures/Bed.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 8,
+      "height": 2,
+      "placement_type": "floor",
+      "interaction": "rest",
+      "function_text": "睡觉",
+      "storage": null,
+      "item_id": "",
+      "effects": [],
+      "distance_rules": [],
+      "default_placement": {
+        "car": 0,
+        "x": 27,
+        "y": 10
+      },
+      "default_owned": true,
+      "texture_binding": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 8,
+        "height": 2,
+        "rotation": 0
+      },
+      "build_cost": {
+        "steel_plate": 1,
+        "bolts": 2
+      },
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "steel_plate": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "occupancy_grid": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "computer",
+      "name": "电脑",
+      "enabled": true,
+      "texture": "res://assets/textures/LapTop.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 3,
+      "height": 2,
+      "placement_type": "floor",
+      "interaction": "news",
+      "function_text": "使用电脑",
+      "storage": null,
+      "item_id": "computer",
+      "effects": [],
+      "distance_rules": [],
+      "default_placement": {
+        "car": 0,
+        "x": 22,
+        "y": 10
+      },
+      "default_owned": true,
+      "initial_placed": false,
+      "texture_binding": {
+        "x": 0.22222222222222232,
+        "y": 0.0,
+        "width": 2.5555555555555554,
+        "height": 2.0,
+        "rotation": 0
+      },
+      "build_cost": {},
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "circuit": 1,
+        "copper": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "occupancy_grid": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "locker",
+      "name": "柜子",
+      "enabled": true,
+      "texture": "res://assets/textures/Locker.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 3,
+      "height": 12,
+      "placement_type": "floor",
+      "interaction": "locker",
+      "function_text": "整理物品",
+      "storage": {
+        "width": 8,
+        "height": 5
+      },
+      "item_id": "",
+      "effects": [],
+      "distance_rules": [],
+      "default_placement": {
+        "car": 0,
+        "x": 0,
+        "y": 0
+      },
+      "default_owned": true,
+      "texture_binding": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 3,
+        "height": 12,
+        "rotation": 0
+      },
+      "build_cost": {
+        "steel_plate": 1,
+        "bolts": 2
+      },
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "steel_plate": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "occupancy_grid": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "id": "door",
+      "name": "门",
+      "enabled": true,
+      "texture": "res://assets/textures/Door.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 8,
+      "height": 12,
+      "placement_type": "floor",
+      "interaction": "gear",
+      "function_text": "出站探索",
+      "storage": null,
+      "item_id": "",
+      "effects": [],
+      "distance_rules": [],
+      "default_placement": {
+        "car": 0,
+        "x": 9,
+        "y": 0
+      },
+      "default_owned": true,
+      "texture_binding": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 8,
+        "height": 12,
+        "rotation": 0
+      },
+      "build_cost": {
+        "steel_plate": 2,
+        "bolts": 2
+      },
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "steel_plate": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "occupancy_grid": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "deleted": false,
+      "id": "screen",
+      "name": "屏幕",
+      "enabled": true,
+      "texture": "res://assets/textures/Screen.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 4,
+      "height": 3,
+      "placement_type": "hanging",
+      "interaction": "none",
+      "function_text": "当天信息",
+      "storage": null,
+      "item_id": "",
+      "effects": [],
+      "distance_rules": [],
+      "default_placement": {
+        "car": 0,
+        "x": 0,
+        "y": 0,
+        "mount": 0
+      },
+      "default_owned": true,
+      "texture_binding": {
+        "x": 0.020819673585890985,
+        "y": 0.02411995857834781,
+        "width": 4,
+        "height": 3,
+        "rotation": 0
+      },
+      "build_cost": {
+        "steel_plate": 1,
+        "bolts": 2
+      },
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "steel_plate": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "reference_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "occupancy_grid": [],
+      "hanging_anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "deleted": false,
+      "id": "preparation",
+      "name": "预备仓库",
+      "enabled": true,
+      "texture": "res://assets/textures/PreparationWarehouse.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 3,
+      "height": 2,
+      "placement_type": "floor",
+      "interaction": "storage",
+      "function_text": "打开预备仓库",
+      "storage": {
+        "width": 6,
+        "height": 4
+      },
+      "item_id": "",
+      "effects": [],
+      "distance_rules": [
+        {
+          "target_type": "furniture",
+          "target": "door",
+          "relation": "require",
+          "distance": 6
+        }
+      ],
+      "default_placement": {
+        "car": 0,
+        "x": 17,
+        "y": 8
+      },
+      "default_owned": true,
+      "texture_binding": {
+        "x": -0.09033941883266183,
+        "y": 0.017180773721099607,
+        "width": 3.133290468008593,
+        "height": 2.2715807731678814,
+        "rotation": 0
+      },
+      "build_cost": {
+        "steel_plate": 1,
+        "bolts": 2
+      },
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "steel_plate": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "reference_cells": [],
+      "occupancy_grid": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "deleted": false,
+      "id": "window",
+      "name": "窗户",
+      "enabled": true,
+      "texture": "res://assets/textures/Window.png",
+      "animation": {
+        "frames": 1,
+        "columns": 1,
+        "fps": 6
+      },
+      "width": 15,
+      "height": 11,
+      "placement_type": "floor",
+      "interaction": "trade",
+      "function_text": "交易",
+      "storage": null,
+      "item_id": "",
+      "effects": [],
+      "distance_rules": [],
+      "default_placement": {
+        "car": 0,
+        "x": 20,
+        "y": 0
+      },
+      "default_owned": true,
+      "texture_binding": {
+        "x": 0.015289092798339343,
+        "y": 0.037803177933433574,
+        "width": 14.982990088815235,
+        "height": 10.801919315508295,
+        "rotation": 0
+      },
+      "build_cost": {
+        "steel_plate": 2,
+        "bolts": 2
+      },
+      "dismantle_cost": {
+        "tools": 1
+      },
+      "salvage": {
+        "steel_plate": 1
+      },
+      "known": true,
+      "required_technology": {},
+      "reference_cells": [],
+      "occupancy_grid": [
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ]
+    }
+  ]
+}

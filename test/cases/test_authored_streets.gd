@@ -1,0 +1,200 @@
+extends SceneTree
+
+const Native = preload("res://scripts/exploration/authored_surface.gd")
+const Street = preload("res://scripts/exploration/street_map.gd")
+const Rail = preload("res://scripts/cabin_map.gd")
+var failures := 0
+var checks := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(condition: bool, description: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error(description)
+
+func press_e() -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_E
+		event.physical_keycode = KEY_E
+		event.pressed = pressed
+		root.push_input(event)
+
+func run() -> void:
+	root.size = Vector2i(1280, 720)
+	var home = load("res://scenes/game/home.tscn").instantiate()
+	root.add_child(home)
+	if home.screen == "rules": home.dismiss_rules()
+	await process_frame
+	var cabin = home.view.get_node_or_null("CabinArtwork")
+	check(home.screen == "cabin" and cabin != null and cabin.is_visible_in_tree() and not home.home_backdrop.visible,
+		"opening a single-carriage save shows the PSD cabin by default")
+	if cabin == null:
+		quit(1)
+		return
+	var door: Button = cabin.get_node("Art/门/Hit")
+	var before := door.get_global_rect().position
+	cabin.pan_by(1500)
+	cabin._process(1.0)
+	check(cabin.target_x == cabin.travel_edges.y - cabin.view_width / 2 and door.get_global_rect().position.x < before.x,
+		"authored cabin can pan to the right edge, with interaction rect attached")
+	var neutral := door.get_global_rect().position
+	cabin.pan_by(-1500)
+	cabin._process(1.0)
+	check(cabin.target_x == cabin.travel_edges.x + cabin.view_width / 2 and door.get_global_rect().position.x > neutral.x,
+		"authored cabin can reach the left edge")
+	home.state.installed_charge = 100
+	home.state.station = "邮电新村"
+	home.state.car_power = 300
+	home.state.inventory.clear()
+	door.pressed.emit()
+	check(home.screen == "gear" and home.view.has_node("CabinArtwork"), "the PSD door opens the normal preparation page with the same backdrop")
+	var confirm: Button = home.view.content_panel.get_node("ConfirmDeparture")
+	confirm.pressed.emit()
+	await process_frame
+	var native := home.surface_block as Native
+	check(native != null, "normal departure flow can enter the new street district")
+	if native == null:
+		quit(1)
+		return
+	native.set_process(false)
+	var street_one := native.current_street
+	var id_one := street_one.identity()
+	check(native.rooms.size() == 7 and native.warnings.is_empty(), "the three connected streets and four station copies have valid IDs and exits")
+	check(native.camera_x == native.camera_bound(native.player_x), "first camera snaps to authored arrival")
+	var road_item = street_one.get_node("Middle/路边饮用水")
+	native.player_x = road_item.position.x
+	var slot: int = native.loot_slots[road_item]
+	press_e()
+	check(home.state.ground_kind(slot).is_empty() and not road_item.visible and home.state.inventory.size() == 1,
+		"pickup uses active game's bag and stays collected")
+	var east = street_one.get_node("Middle/东口")
+	native.player_x = east.position.x
+	native.move_horizontal(1.0, 0.03)
+	check(native.current_street == street_one, "walking into an exit leaves the room until E")
+	var deadline: int = home.state.trip_deadline_ms
+	press_e()
+	var street_two := native.current_street
+	check(street_two != street_one and home.state.trip_deadline_ms == deadline and home.state.inventory.size() == 1,
+		"E changes street without resetting the expedition or bag")
+	native.player_x = street_two.get_node("Middle/西口").position.x
+	street_one.display_name = "已重命名主街"
+	press_e()
+	check(native.current_street == street_one and native.current_street.identity() == id_one and not road_item.visible,
+		"renaming does not break the paired exit or revive loot")
+	native.player_x = 3760.0
+	native.move_horizontal(1.0, 0.8, true)
+	check(native.player_x < 3867.0 and native.player_x > 3760.0, "sprinting cannot cross the obstacle collision")
+	var building = street_one.get_node("Middle/建筑1")
+	native.player_x = building.position.x
+	press_e()
+	check(native.inside == building and building.get_node("Interior").visible and not building.get_node("Exterior").visible,
+		"E enters building and shows the authored cutaway")
+	var interior_item = building.get_node("Interior/饮用水")
+	native.player_x = building.position.x + interior_item.position.x
+	press_e()
+	check(not interior_item.visible and home.state.inventory.size() == 2, "building interior has working loot")
+	native.player_x = building.position.x
+	press_e()
+	check(native.inside == null and building.get_node("Exterior").visible, "interior exit restores the outside facade")
+	var garage_entry = street_one.get_node("Middle/地库入口")
+	var garage := street_one.get_node("Middle/地库") as Street
+	var map_count := native.world.get_child_count()
+	var above_y := native.camera_y
+	native.player_x = garage_entry.position.x
+	press_e()
+	var paused_time: int = home.state.remaining_ms()
+	home.state.trip_deadline_ms = Time.get_ticks_msec() - 5000
+	check(native.active_garage == garage and native.current_street == street_one and street_one.visible and native.world.get_child_count() == map_count,
+		"the garage remains a child of the visible street without replacing or adding a map")
+	check(paused_time > 0 and home.state.remaining_ms() == paused_time, "garage pauses radiation time")
+	native._process(0.1)
+	check(native.camera_y > above_y and native.camera_y < garage.position.y + garage.camera_center_y,
+		"the camera pans smoothly down within the street")
+	native.player_x = street_one.to_local(garage.get_node("Middle/汽车").global_position).x
+	press_e()
+	var vehicle_panel: Control = home.vehicle_panel
+	var panel_layer := vehicle_panel.get_canvas_layer_node() if vehicle_panel != null else null
+	check(panel_layer != null and panel_layer.layer > 0,
+		"the garage vehicle panel opens in a canvas above the scenery")
+	if vehicle_panel != null: vehicle_panel.get_node("Close").pressed.emit()
+	check(home.vehicle_panel == null and not native.inspecting_vehicle, "closing the vehicle panel restores movement")
+	var exit = garage.get_node("Middle/地库出口")
+	var exit_area: Area2D = exit.get_node("Interaction")
+	native.player_x = street_one.to_local(exit_area.global_position).x
+	exit_area.position.x -= 180.0
+	check(not native.in_reach(exit), "the old exit position stops triggering after moving the interaction area")
+	native.player_x = street_one.to_local(exit_area.global_position).x
+	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
+	press_e()
+	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100,
+		"garage exit returns to street and resets the radiation limit")
+	for x in range(-2, 3):
+		for y in range(-2, 3):
+			var cell := Vector2i(x, y)
+			if native.map_positions.has(cell): continue
+			var extra := Street.new()
+			extra.display_name = str(cell)
+			native.add_child(extra)
+			extra.hide()
+			native.map_positions[cell] = extra
+	var mini := native.minimap_window()
+	check(mini.cells.size() == 9 and mini.cells[Vector2i.ZERO].current and not mini.cells.has(Vector2i(2, 0)),
+		"minimap with more than nine rooms shows a current-centered 3×3 window")
+	native.player_x = east.position.x
+	press_e()
+	check(native.minimap_window().cells[Vector2i.ZERO].name == street_two.display_name, "minimap recenters after the room changes")
+	var station = street_two.get_node("Middle/地铁站")
+	native.player_x = station.position.x
+	press_e()
+	var dialog := home.view.get_node_or_null("StationConfirmation") as ConfirmationDialog
+	check(dialog != null and dialog.title.contains(station.station_name), "station target comes from its scene instance")
+	var target: String = station.station_name
+	if dialog != null: dialog.confirmed.emit()
+	check(home.screen == "cabin" and home.state.station == target,
+		"station confirmation returns to the selected station (%s, %s, %s)" % [home.screen, home.state.station, home.status.text if is_instance_valid(home.status) else ""])
+	var station_scenes := {
+		"四平路": "street_siping_road.tscn",
+		"同济大学": "street_tongji_university.tscn",
+		"五角场": "street_wujiaochang.tscn",
+		"四川北路": "street_sichuan_north_road.tscn",
+	}
+	for station_name: String in station_scenes:
+		home.state.station = station_name
+		home.use_hotspot("gear")
+		if Rail.station_info(station_name).radiation >= 3: home.choose_gear("heavy", true)
+		confirm = home.view.content_panel.get_node("ConfirmDeparture")
+		confirm.pressed.emit()
+		var station_surface := home.surface_block as Native
+		var opens_copy: bool = station_surface != null and station_surface.current_street.scene_file_path.get_file() == station_scenes[station_name]
+		var message: String = home.status.text if is_instance_valid(home.status) else home.screen
+		check(opens_copy, "%s depart button selects its copied scene (%s)" % [station_name, message])
+		if not opens_copy:
+			quit(1)
+			return
+		var station_piece = station_surface.current_street.get_node("Middle/地铁站")
+		station_surface.player_x = station_piece.area_bounds(station_surface.current_street, "Interaction/Shape").get_center().x
+		press_e()
+		dialog = home.view.get_node_or_null("StationConfirmation") as ConfirmationDialog
+		if dialog != null: dialog.confirmed.emit()
+		check(dialog != null and home.screen == "cabin" and home.state.station == station_name,
+			"%s station interaction returns to that station's cabin" % station_name)
+	home.state.station = "南京东路"
+	home.use_hotspot("gear")
+	confirm = home.view.content_panel.get_node("ConfirmDeparture")
+	confirm.pressed.emit()
+	check(home.screen == "surface" and home.surface_block != null and not home.surface_block is Native,
+		"stations without a PSD portal still depart from their own shared-map entrance")
+	var availability := Rail.LINE_AVAILABILITY
+	var previous := availability.disconnected_lines
+	availability.disconnected_lines = PackedInt32Array([10])
+	check(Rail.route("国权路", "同济大学").is_empty() and not Rail.line_connected(10), "disconnected line is excluded from routing")
+	availability.disconnected_lines = previous
+	check(Rail.route("国权路", "同济大学").size() == 2, "reconnecting restores route")
+	home.queue_free()
+	await process_frame
+	print("AUTHORED_STREETS: %d checks, %d failures" % [checks, failures])
+	quit(1 if failures else 0)

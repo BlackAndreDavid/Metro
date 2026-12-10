@@ -1,0 +1,28 @@
+.godot/
+/美术参考/
+/*.docx
+/.agents/
+/.codex/
+/.aws/
+.env
+.env.*
+Thumbs.db
+.DS_Store
+
+__pycache__/
+*.pyc
+
+# Machine-specific editor integration settings
+Game/content/editor-settings.local.json
+
+# Bidirectional Godot/editor paths are specific to each collaborator
+/tools/editors/.projects.local.json
+
+# Per-machine Python environments
+.venv-editor/
+.venv/
+
+# Local tester associations
+Game/content/tester-settings.local.json
+/tools/tester/.projects.local.json
+/tools/bin/

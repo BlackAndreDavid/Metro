@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "customers": [
+    {
+      "id": "scavenger",
+      "name": "拾荒老人",
+      "texture": "res://assets/textures/customers/scavenger.png",
+      "base_budget": 120,
+      "weight": 1,
+      "enabled": true,
+      "buy_categories": [
+        "supplies",
+        "power",
+        "materials"
+      ],
+      "sell_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "stories": [
+        {
+          "id": "first_meeting",
+          "name": "拾荒老人的问候",
+          "priority": 10,
+          "once": true,
+          "conditions": {
+            "day_min": 2
+          },
+          "start": "greeting",
+          "nodes": {
+            "greeting": {
+              "speaker": "拾荒老人",
+              "text": "破烂可能不值钱，但是消息可没法随便找。想听听吗？",
+              "choices": [
+                {
+                  "text": "愿闻其详",
+                  "next": "rumour",
+                  "conditions": {},
+                  "effects": {
+                    "affection": 0,
+                    "trust": 0
+                  }
+                },
+                {
+                  "text": "先做生意吧",
+                  "next": "trade",
+                  "conditions": {},
+                  "effects": {
+                    "affection": 0,
+                    "trust": 0
+                  }
+                }
+              ],
+              "set_flags": [],
+              "next": "",
+              "effects": {
+                "affection": 0,
+                "trust": 0
+              }
+            },
+            "rumour": {
+              "speaker": "拾荒老人",
+              "text": "现在核乌云还没完全散开，记得准备好照明，再到地表探索。",
+              "set_flags": [
+                "scavenger_greeting_done"
+              ],
+              "choices": [],
+              "next": "node_1",
+              "effects": {
+                "affection": 0,
+                "trust": 0
+              }
+            },
+            "trade": {
+              "speaker": "拾荒老人",
+              "text": "好，先看看今天的货。",
+              "set_flags": [
+                "scavenger_greeting_done"
+              ],
+              "choices": []
+            },
+            "node_1": {
+              "speaker": "拾荒老人",
+              "text": "但是注意光亮可能会吸引怪物，如果遇到了要及时关灯，找地方藏起来或者赶快跑！",
+              "choices": [],
+              "next": "",
+              "set_flags": [],
+              "effects": {
+                "affection": 0,
+                "trust": 0
+              }
+            }
+          },
+          "contexts": [
+            "trade"
+          ]
+        }
+      ],
+      "faction": "none",
+      "trade_enabled": true
+    },
+    {
+      "id": "mechanic",
+      "name": "维修工",
+      "texture": "res://assets/textures/customers/mechanic.png",
+      "base_budget": 160,
+      "weight": 1.0,
+      "enabled": true,
+      "buy_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "sell_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "stories": []
+    },
+    {
+      "id": "commuter",
+      "name": "通勤旅客",
+      "texture": "res://assets/textures/customers/commuter.png",
+      "base_budget": 100,
+      "weight": 1.0,
+      "enabled": true,
+      "buy_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "sell_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "stories": []
+    },
+    {
+      "id": "medic",
+      "name": "医护人员",
+      "texture": "res://assets/textures/customers/medic.png",
+      "base_budget": 180,
+      "weight": 1.0,
+      "enabled": true,
+      "buy_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "sell_categories": [
+        "supplies",
+        "power",
+        "materials",
+        "documents"
+      ],
+      "stories": []
+    }
+  ]
+}

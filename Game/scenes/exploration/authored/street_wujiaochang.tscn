@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://dhcon2mq826cu" path="res://assets/textures/authored/street/link_front.png" id="6_xrg8r"]
+[ext_resource type="Script" uid="uid://dtuiomap7j5ds" path="res://scripts/exploration/street_map.gd" id="r1"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/sky.tscn" id="r2"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/skyline.tscn" id="r3"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/ground.tscn" id="r4"]
+[ext_resource type="PackedScene" uid="uid://beef6fldfb40b" path="res://scenes/exploration/authored/pieces/station.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/fence.tscn" id="r6"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/tree_1.tscn" id="r7"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/tree_2.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage.tscn" id="r9"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage_entry.tscn" id="r10"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/building_1.tscn" id="r11"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/traffic_light.tscn" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="r13"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="r14"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/divider.tscn" id="r15"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r16"]
+
+[node name="WujiaochangStreet" type="Node2D" unique_id=1074195218]
+script = ExtResource("r1")
+display_name = "五角场站"
+street_id = "street_wujiaochang"
+minimap_cell = Vector2i(12, 0)
+walk_range = Vector2(24, 4223)
+view_width = 1660.0
+camera_limits = Vector2(0, 4247)
+camera_center_y = 560.0
+
+[node name="Rear" type="Node2D" parent="." unique_id=1733649166]
+
+[node name="天空底色" type="Polygon2D" parent="Rear" unique_id=1455623477]
+polygon = PackedVector2Array(-1900, -900, 6047, -900, 6047, 874, -1900, 874)
+
+[node name="背景" parent="Rear" unique_id=453214968 instance=ExtResource("r2")]
+position = Vector2(0, 298)
+
+[node name="背景楼房" parent="Rear" unique_id=1166715192 instance=ExtResource("r3")]
+position = Vector2(142, 26)
+
+[node name="Middle" type="Node2D" parent="." unique_id=1971731216]
+z_index = 1
+
+[node name="路面底色" type="Polygon2D" parent="Middle" unique_id=2041009310]
+color = Color(0, 0, 0, 1)
+polygon = PackedVector2Array(0, 874, 4247, 874, 4247, 2100, 0, 2100)
+
+[node name="街道路面" parent="Middle" unique_id=562168827 instance=ExtResource("r4")]
+position = Vector2(0, 874)
+
+[node name="地库" parent="Middle" unique_id=1461520276 instance=ExtResource("r9")]
+position = Vector2(932, 982)
+street_id = "garage"
+floor_y = 375.0
+view_width = 1450.0
+camera_center_y = 165.0
+
+[node name="饮用水" parent="Middle/地库/Middle" index="3"]
+position = Vector2(1602, 399)
+
+[node name="地库出口" parent="Middle/地库/Middle" index="4"]
+position = Vector2(692, 434)
+
+[node name="Shape" parent="Middle/地库/Middle/地库出口/Interaction" index="0"]
+scale = Vector2(1.96, 1)
+
+[node name="出口标记" type="Sprite2D" parent="Middle/地库/Middle" index="5" unique_id=330954815]
+position = Vector2(692, 400)
+scale = Vector2(0.48, 0.48)
+texture = ExtResource("6_xrg8r")
+
+[node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("r5")]
+position = Vector2(535, 874)
+station_name = "五角场"
+
+[node name="地库入口" parent="Middle" unique_id=1523362501 instance=ExtResource("r10")]
+position = Vector2(1763, 874)
+stable_id = "garage"
+garage_path = NodePath("../地库")
+
+[node name="Shape" parent="Middle/地库入口/Interaction" index="0"]
+position = Vector2(-2.0000002, 0)
+scale = Vector2(3.28, 0.9970342)
+
+[node name="建筑1" parent="Middle" unique_id=98662665 instance=ExtResource("r11")]
+position = Vector2(2878, 874)
+stable_id = "main_building"
+
+[node name="护栏" parent="Middle" unique_id=564433327 instance=ExtResource("r6")]
+position = Vector2(661, 874)
+
+[node name="护栏2" parent="Middle" unique_id=413589946 instance=ExtResource("r6")]
+position = Vector2(1963, 877)
+
+[node name="护栏3" parent="Middle" unique_id=374217534 instance=ExtResource("r6")]
+position = Vector2(3069, 874)
+
+[node name="树3" parent="Middle" unique_id=445782977 instance=ExtResource("r7")]
+position = Vector2(1888, 874)
+
+[node name="树1" parent="Middle" unique_id=1533763545 instance=ExtResource("r7")]
+position = Vector2(540, 872)
+
+[node name="树2" parent="Middle" unique_id=242329198 instance=ExtResource("r8")]
+position = Vector2(1033, 872)
+
+[node name="树4" parent="Middle" unique_id=854559407 instance=ExtResource("r8")]
+position = Vector2(2518, 872)
+
+[node name="树5" parent="Middle" unique_id=1535962203 instance=ExtResource("r8")]
+position = Vector2(3147, 872)
+
+[node name="红绿灯" parent="Middle" unique_id=532557208 instance=ExtResource("r12")]
+position = Vector2(3529, 874)
+
+[node name="东口" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
+position = Vector2(3650, 874)
+visible = false
+kind = 0
+title = "东口"
+
+[node name="障碍物" parent="Middle" unique_id=990238010 instance=ExtResource("r14")]
+position = Vector2(3867, 874)
+scale = Vector2(1, 0.99387234)
+
+[node name="路边饮用水" parent="Middle" unique_id=906836499 instance=ExtResource("r16")]
+position = Vector2(910, 874)
+stable_id = "road_water"
+
+[node name="Front" type="Node2D" parent="." unique_id=689836704]
+z_index = 4
+
+[node name="前景路中隔" parent="Front" unique_id=1149847757 instance=ExtResource("r15")]
+position = Vector2(503, 885)
+
+[node name="前景路中隔2" parent="Front" unique_id=133125476 instance=ExtResource("r15")]
+position = Vector2(933, 891)
+
+[node name="前景路中隔3" parent="Front" unique_id=426419931 instance=ExtResource("r15")]
+position = Vector2(248, 891)
+
+[node name="前景路中隔4" parent="Front" unique_id=200647196 instance=ExtResource("r15")]
+position = Vector2(1829, 908)
+
+[node name="前景路中隔5" parent="Front" unique_id=1059503417 instance=ExtResource("r15")]
+position = Vector2(1547, 902)
+
+[node name="Spawn" type="Marker2D" parent="." unique_id=1718096536]
+position = Vector2(650, 874)
+
+[editable path="Middle/地库"]
+[editable path="Middle/地库/Middle/汽车"]
+[editable path="Middle/地库/Middle/饮用水"]
+[editable path="Middle/地库/Middle/地库出口"]
+[editable path="Middle/地库入口"]

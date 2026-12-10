@@ -1,0 +1,58 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/building_outside.png" id="r2"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/building_door.png" id="r3"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/building_inside.png" id="r4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/interior_exit.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r6"]
+
+[sub_resource type="RectangleShape2D" id="InteractionRect"]
+size = Vector2(138, 120)
+
+[node name="建筑1" type="Node2D"]
+script = ExtResource("r1")
+kind = 3
+title = "建筑1"
+interior_walk = Vector2(-430, 565)
+
+[node name="Exterior" type="Node2D" parent="."]
+
+[node name="外立面" type="Sprite2D" parent="Exterior"]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(-482, -847)
+
+[node name="门" type="Sprite2D" parent="Exterior"]
+texture = ExtResource("r3")
+centered = false
+position = Vector2(-145, -213)
+
+[node name="Interior" type="Node2D" parent="."]
+visible = false
+
+[node name="内侧" type="Sprite2D" parent="Interior"]
+texture = ExtResource("r4")
+centered = false
+position = Vector2(-482, -847)
+
+[node name="出口" parent="Interior" instance=ExtResource("r5")]
+position = Vector2(0, 0)
+
+[node name="饮用水" parent="Interior" instance=ExtResource("r6")]
+position = Vector2(270, 0)
+stable_id = "inside_water"
+
+[node name="Interaction" type="Area2D" parent="."]
+position = Vector2(0, -58)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction"]
+shape = SubResource("InteractionRect")
+
+[node name="Arrival" type="Marker2D" parent="."]
+position = Vector2(125, 0)
+
+[node name="Outside" type="Marker2D" parent="."]
+position = Vector2(-110, 0)

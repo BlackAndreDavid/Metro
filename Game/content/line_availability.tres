@@ -1,0 +1,7 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/map/line_availability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+disconnected_lines = PackedInt32Array()

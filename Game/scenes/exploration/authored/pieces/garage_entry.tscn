@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/garage_entry.png" id="r2"]
+
+[sub_resource type="RectangleShape2D" id="InteractionRect"]
+size = Vector2(180, 160)
+
+[node name="地库入口" type="Node2D"]
+script = ExtResource("r1")
+kind = 4
+title = "地库入口"
+
+[node name="Art" type="Sprite2D" parent="."]
+texture = ExtResource("r2")
+centered = false
+position = Vector2(-368, -268)
+
+[node name="Interaction" type="Area2D" parent="."]
+position = Vector2(0, -80.0)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction"]
+shape = SubResource("InteractionRect")
+
+[node name="Arrival" type="Marker2D" parent="."]
+position = Vector2(36, 0)
