@@ -223,6 +223,12 @@ position = Vector2(2518, 872)
 [node name="树5" parent="Middle" unique_id=1535962203 instance=ExtResource("r8")]
 position = Vector2(3147, 872)
 
+[node name="前往街道 2" parent="Middle" instance=ExtResource("r13")]
+position = Vector2(2800, 874)
+title = "前往街道 2"
+pair_id = "postal_street_two"
+other_street_id = "street_two"
+
 [node name="红绿灯" parent="Middle" unique_id=532557208 instance=ExtResource("r12")]
 position = Vector2(3529, 874)
 

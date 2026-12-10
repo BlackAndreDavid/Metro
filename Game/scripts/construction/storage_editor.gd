@@ -17,14 +17,20 @@ func configure(owner_ui: Control, furniture_kind: String, show_bag: bool = true)
 	owner_mode=owner_ui;state=owner_ui.state;font=owner_ui.font;kind=furniture_kind;target=state.storage_container(kind);show_backpack=show_bag;z_index=110
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_STOP if show_backpack else Control.MOUSE_FILTER_IGNORE
 	if show_backpack:
-		var veil:=ColorRect.new();veil.color=Color("100e1cdd");veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(veil)
+		preload("res://scripts/ui/metro_artwork.gd").add_to(self)
 	panel=Panel.new();panel.name="StorageDock";panel.position=Vector2(130,84) if show_backpack else Vector2(0,78);panel.size=Vector2(1020,550) if show_backpack else Vector2(336,550);panel.mouse_filter=Control.MOUSE_FILTER_STOP;add_child(panel)
-	var title:=Label.new();title.text=state.Furniture.DEFINITIONS[kind].display_name+" · 储物格";title.position=Vector2(24,20);panel.add_child(title)
+	var panel_style:=StyleBoxFlat.new();panel_style.bg_color=Color("303034ed");panel_style.border_color=Color("aaa5ad");panel_style.set_border_width_all(1);panel.add_theme_stylebox_override("panel",panel_style)
+	var title:=Label.new();title.text=state.Furniture.DEFINITIONS[kind].display_name+" · 储物格";title.position=Vector2(24,20);title.add_theme_font_size_override("font_size",24 if show_backpack else 18);panel.add_child(title)
 	var close:=Button.new();close.text="关闭";close.position=Vector2(920 if show_backpack else 264,16);panel.add_child(close);close.pressed.connect(queue_free)
+	if show_backpack:
+		for section in [[state.Furniture.DEFINITIONS[kind].display_name,24,550], ["背包" if not state.backpack_item.is_empty() else "背包 · 未装备",614,378]]:
+			var backdrop:=Panel.new();backdrop.position=Vector2(section[1],70);backdrop.size=Vector2(section[2],380);backdrop.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			var section_style:=StyleBoxFlat.new();section_style.bg_color=Color("414047ba");section_style.border_color=Color("928b98");section_style.set_border_width_all(1);backdrop.add_theme_stylebox_override("panel",section_style);panel.add_child(backdrop)
+			var heading:=Label.new();heading.text=section[0];heading.position=Vector2(section[1]+12,80);heading.add_theme_font_size_override("font_size",18);panel.add_child(heading)
 	if not show_backpack:
 		var take:=Button.new();take.name="TakeSelected";take.text="取出选中到背包";take.position=Vector2(16,440);panel.add_child(take);take.pressed.connect(take_selected_to_bag)
 		var take_all:=Button.new();take_all.name="TakeAll";take_all.text="全部取出";take_all.position=Vector2(208,440);panel.add_child(take_all);take_all.pressed.connect(take_all_to_bag)
-	grid_layer=Control.new();grid_layer.position=Vector2(24,126) if show_backpack else Vector2(16,155);panel.add_child(grid_layer);rebuild_grids()
+	grid_layer=Control.new();grid_layer.position=Vector2(36,126) if show_backpack else Vector2(16,155);panel.add_child(grid_layer);rebuild_grids()
 	message=Label.new();message.position=Vector2(24 if show_backpack else 16,492);message.size=Vector2(970 if show_backpack else 304,45);message.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;message.text="家具长按0.5秒后拖入格子收纳；格内物品可拖回车厢摆放。R旋转 · F镜像" if not show_backpack else "拖拽在家具与背包之间转移 · R/滚轮旋转 · F镜像 · Shift+点击快速转移";panel.add_child(message)
 
 func rebuild_grids() -> void:
@@ -35,9 +41,11 @@ func rebuild_grids() -> void:
 		var grid=preload("res://scripts/cargo_grid.gd").new();grid_layer.add_child(grid)
 		grid.position=Vector2(0 if container==target else 590,0)
 		var dimensions: Vector2i=state.grid_size(container)
-		var cell_size:=mini(38,mini((540 if show_backpack else 304)/dimensions.x,(270 if not show_backpack else 350)/dimensions.y))
+		var available_width := (526 if container == target else 354) if show_backpack else 304
+		var available_height := 312 if show_backpack else 270
+		var cell_size := maxi(1, mini(available_width / maxi(1, dimensions.x), available_height / maxi(1, dimensions.y)))
 		grid.setup(self,container,cell_size)
-		if not show_backpack:grid.position.x=(304-grid.size.x)/2
+		grid.position.x += (available_width-grid.size.x)/2
 		grids.append(grid)
 
 func _input(event: InputEvent) -> void:

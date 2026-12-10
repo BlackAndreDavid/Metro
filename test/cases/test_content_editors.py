@@ -62,7 +62,7 @@ class ContentEditors(unittest.TestCase):
     def test_official_street_actions_use_the_saved_district(self):
         shutil.copytree(ROOT/'Game/scenes/exploration/authored',self.game/'scenes/exploration/authored')
         scenes=editor.native_street_scenes()
-        self.assertEqual(set(scenes),{'邮电新村','海伦路','四平路'})
+        self.assertEqual(set(scenes),{'邮电新村','海伦路','四平路','同济大学','五角场','四川北路'})
         executable=sys.executable
         with patch.object(editor,'editor_settings',return_value={'godot_executable':executable}), patch.object(editor.subprocess,'run') as probe, patch.object(editor.subprocess,'Popen') as launch:
             probe.return_value.stdout='4.7.2'

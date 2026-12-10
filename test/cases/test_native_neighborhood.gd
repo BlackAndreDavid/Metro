@@ -17,9 +17,9 @@ func run() -> void:
 	var scenes := District.station_scenes()
 	var names := scenes.keys()
 	names.sort()
-	var expected := ["四平路", "海伦路", "邮电新村"]
+	var expected := ["四平路", "海伦路", "邮电新村", "同济大学", "五角场", "四川北路"]
 	expected.sort()
-	check(names == expected and District.issues().is_empty(), "district contains only the three neighboring stations with valid IDs and pairs")
+	check(names == expected and District.issues().is_empty(), "district contains six stations with valid IDs and pairs")
 	for name in names:
 		var room: Node2D = scenes[name].instantiate()
 		for path in ["Rear/背景", "Middle/街道路面", "Middle/建筑1/Exterior/外立面",
@@ -35,11 +35,11 @@ func run() -> void:
 	home.loadout = {"light":true,"heavy":true,"crowbar":false,"wrench":false}
 	home.state.installed_charge = 100
 	home.state.collected["邮电新村"] = [0]
-	home.state.station = "五角场"
+	home.state.station = "南京东路"
 	home.show_gear()
 	check(home.view.find_child("ConfirmDeparture", true, false).disabled, "unbuilt station has a disabled player departure button")
 	home.confirm_departure()
-	check(not home.state.trip_active, "direct native departure rejects an unbuilt station")
+	check(not home.state.trip_active and home.state.debt == 0, "direct native departure rejects an unbuilt station without charging")
 	for name in names:
 		home.state.station = name
 		home.show_gear()
@@ -51,7 +51,7 @@ func run() -> void:
 		if native == null:
 			continue
 		native.set_process(false)
-		check(native.rooms.size() == 3 and native.passages.size() == 2 and native.warnings.is_empty(), "exactly three rooms and two bidirectional links")
+		check(native.rooms.size() == 8 and native.passages.size() == 4 and native.warnings.is_empty(), "eight rooms and four valid bidirectional links")
 		if name == "邮电新村":
 			verify_neighborhood(native, home.state)
 			await verify_migrated_content(native, home)
@@ -113,7 +113,7 @@ func verify_saved_overrides(scene: PackedScene) -> void:
 func verify_neighborhood(native: Native, state: RefCounted) -> void:
 	var postal = native.current_street
 	var deadline: int = state.trip_deadline_ms
-	for pair in ["postal_hailun", "postal_siping"]:
+	for pair in ["postal_hailun", "postal_siping", "postal_street_two"]:
 		var link: Piece = native.passages[pair][0][1]
 		var other: Array = native.destination(link)
 		check(link.name == StringName("前往" + other[0].display_name) and other[1].name == StringName("前往" + postal.display_name), "existing endpoints are named for their destination")
@@ -121,11 +121,22 @@ func verify_neighborhood(native: Native, state: RefCounted) -> void:
 		native.player_x = link.area_bounds(postal, "Interaction/Shape").get_center().x
 		native.interact()
 		check(native.current_street == other[0] and is_equal_approx(native.player_x, destination.x), "crossing uses the opposite native marker")
+		if pair == "postal_street_two":
+			var side_street: Node2D = native.current_street
+			var link_to_third: Piece = side_street.get_node("Middle/前往街道 3")
+			var third_end: Array = native.destination(link_to_third)
+			native.player_x = link_to_third.area_bounds(side_street, "Interaction/Shape").get_center().x
+			native.interact()
+			check(native.current_street == third_end[0] and native.current_street.identity() == "street_three", "second street links to the third street")
+			var third_back: Piece = third_end[1]
+			native.player_x = third_back.area_bounds(native.current_street, "Interaction/Shape").get_center().x
+			native.interact()
+			check(native.current_street == side_street, "third street return preserves the trip")
 		var back: Piece = other[1]
 		native.player_x = back.area_bounds(native.current_street, "Interaction/Shape").get_center().x
 		native.interact()
 		check(native.current_street == postal and state.trip_deadline_ms == deadline, "returning keeps the same expedition timer")
-	check(native.minimap_window().cells.size() == 3 and native.minimap_window().links.size() == 2, "postal minimap includes both adjacent stations")
+	check(native.minimap_window().cells.size() == 4 and native.minimap_window().links.size() == 3, "postal minimap includes the three reachable neighboring rooms")
 	var obstacle: Piece = postal.get_node("Middle/障碍物")
 	var bound := obstacle.area_bounds(postal, "Body/Shape")
 	native.player_x = bound.position.x - 80.0

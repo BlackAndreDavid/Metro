@@ -25,6 +25,7 @@ func mouse_button(at: Vector2, pressed: bool) -> InputEventMouseButton:
 func run() -> void:
 	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
 	root.add_child(home)
 	await process_frame
 	home.state.place_furniture("computer", home.state.Furniture.default_placement("computer"))
@@ -78,8 +79,9 @@ func run() -> void:
 	root.push_input(mouse_button(point, true))
 	root.push_input(mouse_button(point, false))
 	await process_frame
-	check(home.map_scene.active and home.map_scene.screen == "map", "computer GUI click opens the network map")
-	home.map_scene.show_news()
+	check(home.screen == "computer", "computer GUI click opens desktop")
+	home.show_news()
+	check(home.map_scene.active and home.map_scene.screen == "news", "desktop news opens actual news")
 	home.show_map()
 	check(home.map_scene.screen == "map", "news close reveals map")
 	home.map_scene.select_station("四平路")
@@ -92,7 +94,7 @@ func run() -> void:
 	home.confirm_departure()
 	await process_frame
 	check(home.state.trip_active and home.screen == "surface", "departure enters exploration")
-	check(home.view.scene_file_path == "res://scenes/game/exploration.tscn", "shared exploration scene")
+	check(home.view.scene_file_path == "res://scenes/game/exploration.tscn", "authored exploration scene")
 	check(home.surface_block == home.view.get_node("StreetFrame/SurfaceBlock"), "editable street node")
 	check(home.surface_pack.get_parent() == home.view.get_node("PackAnchor"), "pack anchored by scene")
 	var street = home.surface_block

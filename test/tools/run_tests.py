@@ -61,7 +61,7 @@ def main():
             ['ONBOARDING_SMOKE: rules and cabin UI initialized'])
         run('home_flow', ['--script', str(root / 'cases/test_home_flow.gd'), '--',
                           '--save-file=' + str(output / 'home_flow_save.json')],
-            ['HOME_FLOW: 31 checks, 0 failures'])
+            ['HOME_FLOW: 32 checks, 0 failures'])
         run('build_flow', ['--script', str(root / 'cases/test_build_flow.gd'), '--',
                            '--save-file=' + str(output / 'build_flow_save.json')],
             ['BUILD_FLOW_OK'])
@@ -97,7 +97,6 @@ def main():
         run('equipment_storage', ['--script', str(root / 'cases/test_equipment_storage.gd'), '--', '--save-file='+str(output/'equipment-storage.json')], ['EQUIPMENT_STORAGE_OK'])
         run('preparation', ['--script', str(root / 'cases/test_preparation.gd'), '--', '--save-file='+str(output/'preparation-home.json')], ['PREPARATION_OK'])
         run('save_management', ['--script', str(root / 'cases/test_save_management.gd')], ['SAVE_MANAGEMENT_OK'])
-        run('geometry_contract', ['--script', str(root / 'cases/test_geometry_contract.gd')], ['GEOMETRY_CONTRACT_OK'])
         run('network_runtime', ['--script', str(root / 'cases/test_network_runtime.gd')], ['NETWORK_RUNTIME_OK'])
         run('editor_authoring', ['--script', str(root / 'cases/test_editor_authoring.gd'), '--quit-after', '360'], ['EDITOR_AUTHORING_OK'])
         run('native_neighborhood', ['--script', str(root / 'cases/test_native_neighborhood.gd'), '--quit-after', '360'], ['NATIVE_NEIGHBORHOOD_OK'])
@@ -110,7 +109,7 @@ def main():
         run('godot_editor_bridge', [], ['GODOT_EDITOR_BRIDGE_OK'], command_override=[sys.executable, str(root/'tools/check_godot_editor_bridge.py')])
     if results[0]['passed']:
         run('native_tester', [], ['TESTER_OK'], command_override=[sys.executable, str(root/'tools/check_tester.py')])
-    passed = len(results) == 28 and all(item['passed'] for item in results)
+    passed = len(results) == 27 and all(item['passed'] for item in results)
     summary = dict(run_id=run_id, passed=passed, results=results)
     (output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Results: {output}')

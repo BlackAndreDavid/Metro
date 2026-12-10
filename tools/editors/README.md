@@ -17,7 +17,7 @@
 1. 打开上表的街道文件，或在 **Metro 街道编辑** 里选择站点打开。编辑 `Rear / Middle / Front` 的贴图和层级。可复用部件位于 `scenes/exploration/authored/pieces/`。
 2. 选中实例下的 `Art` 或建筑的 `Exterior / Interior` 调整贴图。选 `Body/Shape` 调阻挡范围，选 `Interaction/Shape` 调按 E 的范围，选 `Arrival / Outside / Spawn` 调落点。停靠面板的“定位”按钮会直接选中这些原生节点。需要编辑未展开的实例时，在场景树右键启用“可编辑子节点”。独立保存部件场景会影响引用它的实例；在街道里改实例则只影响该处。
 3. 在建筑根节点开启 `Preview Interior` 看剖面。地库是 `Middle/地库`，其入口通过 `Garage Path` 指定目标。地库退出默认回到入口的 `Arrival`，也可用出口的 `Exit Landing` 指定同街落点。
-4. 保存街道后，从面板点 **保存当前场景并隔离试玩**，或者在正常游戏中从本站的整备页确认出发。正常探索目前只开放这三站。完整地铁线路仍用于行车，线路通断仍在独立编辑器的线路地图处维护。
+4. 保存街道后，从面板点 **保存当前场景并隔离试玩**，或者在正常游戏中从已登记站点的整备页确认出发。开放站点见[游戏出站说明](../../Game/README.md#出站探索)。完整地铁线路仍用于行车，线路通断在独立编辑器的线路地图处维护。
 5. 新开放一站时，另存一张街道，给根节点设置唯一 ID 和小地图坐标，设置站口的 `station_name`，把场景加入 [street_district.tres](../../Game/scenes/exploration/authored/street_district.tres) 的 `Streets`。需要与邻街连通时，为两个切换点设置相同的 `Pair Id`，并把**对端切换点的 `Arrival`** 摆在落地位置。保存后用面板校验和刷新站点列表。
 
 #### 正式街景的可复用物件

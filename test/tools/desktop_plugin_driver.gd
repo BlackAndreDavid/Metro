@@ -29,7 +29,7 @@ func run()->void:
 	check(is_instance_valid(streets), "native street dock exists")
 	if is_instance_valid(streets):
 		streets.validate_streets()
-		check("3 条街道" in streets.status.text and "3 个出站站口" in streets.status.text, "street dock validates the three authored stations")
+		check("8 条街道" in streets.status.text and "6 个出站站口" in streets.status.text, "street dock validates the eight rooms and six authored stations")
 	var label:Label
 	var open:Button
 	var python:LineEdit=dock.get_node("PythonPath")

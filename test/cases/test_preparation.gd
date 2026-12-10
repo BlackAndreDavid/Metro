@@ -68,6 +68,15 @@ func run()->void:
 	var home=load("res://scenes/game/home.tscn").instantiate();root.add_child(home);await process_frame
 	home.show_cabin();home.state.Furniture.DEFINITIONS.preparation.perform(home);await process_frame
 	check(home.screen=="cabin" and home.find_child("StorageDock",true,false)!=null,"preparation furniture opens ordinary storage instead of departure")
+	var storage_editor: Control
+	for child in home.get_children():
+		if child.get_script()==load("res://scripts/construction/storage_editor.gd"):storage_editor=child
+	if is_instance_valid(storage_editor) and storage_editor.grids.size()==2:
+		var warehouse_grid: Control=storage_editor.grids[0]
+		var bag_grid: Control=storage_editor.grids[1]
+		check(warehouse_grid.cell_size>=60 and bag_grid.cell_size>=60,"storage grids scale up to use the available panel space")
+		check(not warehouse_grid.get_global_rect().intersects(bag_grid.get_global_rect()) and storage_editor.panel.get_global_rect().encloses(warehouse_grid.get_global_rect()) and storage_editor.panel.get_global_rect().encloses(bag_grid.get_global_rect()),"both storage grids fit without overlap")
+	else:check(false,"storage view contains warehouse and equipped backpack grids")
 	for child in home.get_children():
 		if child.get_script()==load("res://scripts/construction/storage_editor.gd"):child.queue_free()
 	await process_frame

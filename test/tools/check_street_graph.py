@@ -22,29 +22,29 @@ def main():
         def change(action, **fields):
             return editor.street_graph({"action": action, "revision": listing()["revision"], **fields})
 
-        assert "同济大学" not in listing()["stations"]
-        created = change("create", station="同济大学", near="邮电新村")
-        assert "同济大学" in created["stations"], created
+        assert "国权路" not in listing()["stations"]
+        created = change("create", station="国权路", near="邮电新村")
+        assert "国权路" in created["stations"], created
         assert created["revision"] == listing()["revision"]
-        assert any(node["title"] == "同济大学" for node in editor.street_scene("同济大学")["nodes"] if node.get("kind") == "STATION")
-        connected = change("connect", **{"from": "同济大学", "to": "邮电新村"})
-        link = next(entry for entry in connected["connections"] if {end["station"] for end in entry["ends"]} == {"同济大学", "邮电新村"})
+        assert any(node["title"] == "国权路" for node in editor.street_scene("国权路")["nodes"] if node.get("kind") == "STATION")
+        connected = change("connect", **{"from": "国权路", "to": "邮电新村"})
+        link = next(entry for entry in connected["connections"] if {end["station"] for end in entry["ends"]} == {"国权路", "邮电新村"})
         try:
-            change("connect", **{"from": "同济大学", "to": "邮电新村"})
+            change("connect", **{"from": "国权路", "to": "邮电新村"})
         except ValueError as error:
             assert "已经有连接" in str(error)
         else:
             raise AssertionError("Duplicate connection was accepted")
         change("edit", id=link["id"], ends={
-            "同济大学": {"x": 2700, "prompt": "走向邮电新村"},
-            "邮电新村": {"x": 3100, "prompt": "返回同济大学"},
+            "国权路": {"x": 2700, "prompt": "走向邮电新村"},
+            "邮电新村": {"x": 3100, "prompt": "返回国权路"},
         })
         art_files = set()
         for end in link["ends"]:
             station = end["station"]
             document = editor.street_scene(station)
             nodes = {node["path"]: node for node in document["nodes"]}
-            destination = "邮电新村" if station == "同济大学" else "同济大学"
+            destination = "邮电新村" if station == "国权路" else "国权路"
             assert nodes[end["path"]]["name"] == "前往" + destination
             art_files.add(nodes[end["path"] + "/Art"]["fields"]["texture"].rsplit("/", 1)[-1])
         assert art_files == {"link_front.png", "link_back.png"}

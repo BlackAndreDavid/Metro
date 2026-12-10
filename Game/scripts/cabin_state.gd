@@ -679,6 +679,8 @@ func end_trip() -> void:
 	trip_loot_collection_slots.clear()
 	flashlight_on = false
 	trip_deadline_ms = 0
+	sheltered_ms = -1
+	trip_loot_keys.clear()
 	gear.clear()
 	trip_loot.clear()
 	trip_loot_station = ""

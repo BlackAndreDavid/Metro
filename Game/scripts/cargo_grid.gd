@@ -89,14 +89,14 @@ func _draw() -> void:
 	if host == null:
 		return
 	var bounds: Vector2i = host.state.grid_size(container)
-	draw_rect(Rect2(Vector2.ZERO, size), Color("141420"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("303033"))
 	for y in range(bounds.y):
 		for x in range(bounds.x):
 			var origin := Vector2(x * cell_size, y * cell_size)
 			var square := Rect2(origin + Vector2.ONE, Vector2.ONE * (cell_size - 2))
-			draw_rect(square, Color("242437"))
-			draw_rect(square, Color("3d3c53"), false)
-			draw_rect(Rect2(origin + Vector2(5, 5), Vector2(2, 2)), Color("51506a"))
+			draw_rect(square, Color("535159"))
+			draw_rect(square, Color("aaa5ad"), false)
+			draw_rect(Rect2(origin + Vector2(5, 5), Vector2(2, 2)), Color("55555a"))
 	for entry in host.state.entries(container):
 		var box: Rect2i = host.state.item_rect(entry)
 		var rect := Rect2(box.position * cell_size, box.size * cell_size).grow(-3)
@@ -108,7 +108,11 @@ func _draw() -> void:
 			draw_rect(occupied,tint if active else tint.darkened(0.22),false,2)
 		var short_name: String = {"copper": "铜线", "tools": "工具", "book": "手册", "meds": "医疗", "circuit": "电路", "powercore": "电源", "relic": "相机", "aaa": "电池", "water": "饮水", "ration": "口粮", "car_battery": "车电池"}.get(entry.kind, host.state.item_name(entry.kind))
 		var title: String = host.state.item_name(entry.kind) if box.size.x >= 2 else short_name
-		draw_string(host.font, rect.position + Vector2(5, rect.size.y-5), title, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x-10, 12, Color("f0ebdf"))
+		# Keep short names readable in narrow item footprints; the tooltip retains the full name.
+		var title_size := 12
+		while title_size > 8 and host.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > rect.size.x - 6:
+			title_size -= 1
+		draw_string(host.font, rect.position + Vector2(3, rect.size.y-5), title, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x-6, title_size, Color("f0ebdf"))
 		if host.state.ITEM_DEFINITIONS.has(entry.kind) and host.state.ITEM_DEFINITIONS[entry.kind].texture != null:
 			var texture: Texture2D = host.state.ITEM_DEFINITIONS[entry.kind].texture
 			drawn_textures.append(texture)

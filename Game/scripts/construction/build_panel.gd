@@ -11,7 +11,7 @@ const LOCKED:=Color("8c899b")
 func configure(owner_mode: Control) -> void:
 	state=owner_mode.state;theme=owner_mode.theme;z_index=100
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mouse_filter=Control.MOUSE_FILTER_STOP
-	var veil:=ColorRect.new();veil.color=Color("100e1cdd");veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(veil)
+	var veil:=ColorRect.new();veil.color=Color("151517dd");veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(veil)
 	var panel:=PanelContainer.new();panel.position=Vector2(184,82);panel.size=Vector2(912,556);add_child(panel)
 	var margin:=MarginContainer.new();for side in ["left","top","right","bottom"]:margin.add_theme_constant_override("margin_"+side,16)
 	panel.add_child(margin)
@@ -40,7 +40,7 @@ func refresh() -> void:
 	for option in options:
 		var definition: Resource=state.Furniture.DEFINITIONS[option.id]
 		var row:=PanelContainer.new();row.name=option.id;row.set_meta("ready",option.ready);rows.add_child(row)
-		var background:=StyleBoxFlat.new();background.bg_color=Color("263d37") if option.ready else Color("292835");background.border_color=READY.darkened(.4) if option.ready else LOCKED.darkened(.55);background.set_border_width_all(1)
+		var background:=StyleBoxFlat.new();background.bg_color=Color("263d37") if option.ready else Color("303032");background.border_color=READY.darkened(.4) if option.ready else LOCKED.darkened(.55);background.set_border_width_all(1)
 		for side in ["left","right","top","bottom"]:background.set("content_margin_"+side,10.0)
 		row.add_theme_stylebox_override("panel",background)
 		var line:=HBoxContainer.new();line.add_theme_constant_override("separation",14);row.add_child(line)

@@ -2,7 +2,7 @@
 
 ## 正式探索
 
-车厢整备调用 `Home.confirm_departure()`。只有 [street_district.tres](scenes/exploration/authored/street_district.tres) 登记的站点可以出站。目前开放海伦路、邮电新村和四平路。线路数据提供辐射和跨站接应费用，站口的 `Arrival` 提供实际出站落点。同一连接的两端使用同一个 `Pair Id`，切街时落在对端的 `Arrival`，并保留本次探索的计时、拾取记录和敌人状态。
+车厢整备调用 `Home.confirm_departure()`。只有 [street_district.tres](scenes/exploration/authored/street_district.tres) 登记的站点可以出站。目前开放海伦路、邮电新村、四平路、同济大学、五角场和四川北路。线路数据提供辐射和跨站接应费用，站口的 `Arrival` 提供实际出站落点。同一连接的两端使用同一个 `Pair Id`，切街时落在对端的 `Arrival`，并保留本次探索的计时、拾取记录和敌人状态。
 
 | 模块 | 职责 |
 | --- | --- |

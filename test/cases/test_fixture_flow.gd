@@ -39,6 +39,7 @@ func run() -> void:
 	check(state.furniture_layout.computer.x == 23, "save snapshot does not alias nested placement")
 	root.size = Vector2i(1280,720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
 	root.add_child(home)
 	home.show_cabin()
 	await process_frame

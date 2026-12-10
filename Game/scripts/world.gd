@@ -2,15 +2,14 @@ extends Node2D
 ## Original procedural scenery: no reference-game images are embedded.
 
 var host
-var font: SystemFont
+var font: Font
 var elapsed: float = 0.0
 var grit: Array[Vector3] = []
 var glow_texture: GradientTexture2D
 
 func setup(owner_node) -> void:
 	host = owner_node
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
+	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
 	glow_texture = GradientTexture2D.new()
 	glow_texture.width = 192
 	glow_texture.height = 192

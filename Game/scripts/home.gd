@@ -6,14 +6,16 @@ const CargoGrid = preload("res://scripts/cargo_grid.gd")
 const SurfaceBlock = preload("res://scripts/exploration/authored_surface.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
+const CABIN_ARTWORK = preload("res://scenes/exploration/authored/cabin_artwork.tscn")
 const EXPLORATION = preload("res://scenes/game/exploration.tscn")
 const STREET_DISTRICT = preload("res://scenes/exploration/authored/street_district.tres")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
 
 const RADIATION := ["", "低", "中", "高"]
+const NO_AUTHORED_STREET := "本站暂无可探索的街景。"
 
 var state := State.new()
-var font: SystemFont
+var font: Font
 var view: Control
 var screen := ""
 var selection: Dictionary = {}
@@ -38,13 +40,13 @@ var settings_panel: CanvasLayer
 var settings_opened_ms := 0
 var settings_was_paused := false
 var focused_carriage := 0
+var use_authored_cabin := true
 const Construction = preload("res://scripts/construction/construction_mode.gd")
 const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
 var construction: Construction
 
 func _ready() -> void:
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
+	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
 	var ui_theme := Theme.new()
 	ui_theme.default_font = font
 	theme = ui_theme
@@ -148,6 +150,27 @@ func cabin_art() -> void:
 	home_backdrop.z_index=0 if screen=="cabin" else -10
 	home_backdrop.interaction_enabled = screen == "cabin"
 	home_backdrop.configure_world(self)
+	if use_authored_cabin and state.carriage_count == 1:
+		home_backdrop.hide()
+		var cabin := CABIN_ARTWORK.instantiate()
+		cabin.z_index = home_backdrop.z_index
+		view.add_child(cabin)
+		view.move_child(cabin, 0)
+		if screen == "cabin":
+			cabin.configure(self)
+		else:
+			cabin.mouse_filter = MOUSE_FILTER_IGNORE
+			cabin.process_mode = Node.PROCESS_MODE_DISABLED
+	if screen == "cabin" and view.get_node_or_null("CabinVignette") == null:
+		var vignette := ColorRect.new()
+		vignette.name = "CabinVignette"
+		vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://assets/ui/vignette.gdshader")
+		vignette.material = material
+		view.add_child(vignette)
+		view.move_child(vignette, 1)
 
 func begin_page(kind: String, scene: PackedScene = null) -> void:
 	home_backdrop = null
@@ -188,7 +211,7 @@ func car_power_text() -> String:
 	return "%s / %d 度" % [energy_text(state.car_power), State.CAR_CAPACITY]
 
 func power(parent: Control, at: Vector2, title: String, value: String, tint: Color) -> void:
-	plate(parent, Rect2(at, Vector2(232, 64)), Color("242135"), BORDER)
+	plate(parent, Rect2(at, Vector2(232, 64)), Color("29292c"), BORDER)
 	plate(parent, Rect2(at, Vector2(3, 64)), tint)
 	label(parent, title, Rect2(at + Vector2(15, 0), Vector2(75, 64)), 15, MUTED)
 	label(parent, value, Rect2(at + Vector2(84, 0), Vector2(133, 64)), 20, tint, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -222,7 +245,7 @@ func show_cabin(message: String = "") -> void:
 	if state.debt > 0:
 		label(view, "欠费 %s 度" % energy_text(state.debt), Rect2(964, 82, 268, 32), 16, AMBER)
 	if not message.is_empty():
-		plate(view, Rect2(208, 647, 864, 38), Color("211f31e8"), BORDER)
+		plate(view, Rect2(208, 647, 864, 38), Color("252527e8"), BORDER)
 		label(view, message, Rect2(222, 647, 836, 38), 16, MINT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	construction.refresh_ui()
@@ -241,7 +264,7 @@ func show_skills(message: String = "") -> void:
 	for branch in range(4):
 		var x := 24 + branch * 226
 		var active := branch == 0
-		plate(panel, Rect2(x, 124, 218, 44), Color("3e334c") if active else Color("292738"), AMBER if active else BORDER)
+		plate(panel, Rect2(x, 124, 218, 44), Color("454548") if active else Color("303032"), AMBER if active else BORDER)
 		if active:
 			label(panel, "汽修  ·  %d 级" % state.auto_repair_level, Rect2(x, 124, 218, 44), 19, AMBER, HORIZONTAL_ALIGNMENT_CENTER)
 		for index in range(AutoRepair.COURSES.size()):
@@ -251,7 +274,7 @@ func show_skills(message: String = "") -> void:
 			var available := active and level == state.auto_repair_level + 1
 			var edge := MINT if learned else AMBER if available else BORDER
 			plate(panel, Rect2(x + 108, y - 13, 2, 13), edge)
-			plate(panel, Rect2(x, y, 218, 78), Color("322a40") if active else Color("292738"), edge)
+			plate(panel, Rect2(x, y, 218, 78), Color("363638") if active else Color("303032"), edge)
 			if not active:
 				continue
 			var course: Dictionary = AutoRepair.COURSES[index]
@@ -287,14 +310,15 @@ func use_hotspot(kind: String) -> void:
 			state.sync_carried_tools()
 			show_gear()
 		"news":
-			show_news()
+			show_computer()
 
 func modal(title: String, bounds: Rect2, on_close: Callable = Callable()) -> Panel:
 	cabin_art()
-	overlay(view, Color("0d0b16ae"))
+	overlay(view, Color("111113ae"))
 	var frame := plate(view, bounds, DARK, BORDER)
 	label(frame, title, Rect2(24, 13, bounds.size.x - 130, 44), 28)
-	action(frame, "关闭", Rect2(bounds.size.x - 88, 18, 64, 34), on_close if on_close.is_valid() else show_cabin.bind(""))
+	var close_x := bounds.size.x - (192.0 if screen == "gear" and bounds.size.x >= 1280.0 else 88.0)
+	action(frame, "关闭", Rect2(close_x, 18, 64, 34), on_close if on_close.is_valid() else show_cabin.bind(""))
 	plate(frame, Rect2(24, 66, bounds.size.x - 48, 1), BORDER)
 	return frame
 
@@ -447,7 +471,7 @@ func sleep_and_save() -> void:
 func show_game_over() -> void:
 	begin_page("game_over")
 	cabin_art()
-	overlay(view, Color("0d0b16c9"))
+	overlay(view, Color("111113c9"))
 	var panel := plate(view, Rect2(340, 205, 600, 310), DARK, BORDER)
 	label(panel, "游戏结束", Rect2(28, 23, 544, 52), 34)
 	wrapped(panel, state.game_over_reason, Rect2(28, 91, 544, 81), 22, AMBER)
@@ -524,6 +548,28 @@ func show_news() -> void:
 	ensure_map_scene()
 	map_scene.enter("", true)
 
+func show_computer() -> void:
+	begin_page("computer")
+	var desktop := TextureRect.new()
+	desktop.texture = preload("res://assets/textures/ui/pasocol_desktop.png")
+	desktop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	desktop.stretch_mode = TextureRect.STRETCH_SCALE
+	desktop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	put(view, desktop, Rect2(0, 0, 1280, 720))
+	label(view, "今日新闻", Rect2(52, 151, 116, 30), 18, Color("f5f3f4"), HORIZONTAL_ALIGNMENT_CENTER)
+	label(view, "线路导航", Rect2(221, 151, 116, 30), 18, Color("f5f3f4"), HORIZONTAL_ALIGNMENT_CENTER)
+	var news_button := invisible_action(view, Rect2(72, 78, 74, 74), show_news)
+	news_button.tooltip_text = "查看当日新闻"
+	var map_button := invisible_action(view, Rect2(242, 78, 74, 74), show_map)
+	map_button.tooltip_text = "打开地铁线路图"
+	for entry in [["待办 · 未开放", 52, 274], ["邮件 · 未开放", 221, 274], ["联系人 · 未开放", 52, 640], ["交易平台 · 未开放", 221, 640]]:
+		label(view, entry[0], Rect2(entry[1], entry[2], 125, 29), 15, Color("dedce0"), HORIZONTAL_ALIGNMENT_CENTER)
+	label(view, "车厢终端", Rect2(450, 116, 540, 55), 32, Color("28232e"))
+	label(view, "%s   ·   %s" % [state.date_text(), state.station], Rect2(450, 170, 540, 36), 20, Color("383039"))
+	label(view, "个人账户  %s 度    车厢电量  %s 度" % [energy_text(state.account), energy_text(state.car_power)], Rect2(450, 210, 610, 36), 18, Color("383039"))
+	label(view, "选择左侧已开放的应用，查看新闻或规划行程。", Rect2(450, 258, 610, 50), 17, Color("443d48"), HORIZONTAL_ALIGNMENT_LEFT, true)
+	action(view, "返回车厢", Rect2(990, 28, 150, 42), show_cabin)
+
 func show_map() -> void:
 	ensure_map_scene()
 	if map_scene.active: map_scene.show_map()
@@ -543,9 +589,15 @@ func cargo_title(target: String) -> String:
 func show_locker(message: String = "") -> void:
 	begin_page("locker")
 	var panel := modal("柜子与背包", Rect2(130, 113, 1020, 495))
+	preload("res://scripts/ui/metro_artwork.gd").add_to(panel)
+	panel.add_theme_stylebox_override("panel", style(Color("28282cde"), Color("aaa5ad")))
+	plate(panel, Rect2(26, 83, 428, 318), Color("37363ab8"), Color("928b98"))
+	plate(panel, Rect2(502, 83, 478, 318), Color("37363ab8"), Color("928b98"))
 	label(panel, cargo_title("bag"), Rect2(40, 91, 350, 34), 21)
 	label(panel, cargo_title("locker"), Rect2(516, 91, 450, 34), 21)
-	add_grid(panel, "bag", Vector2(40, 139), 52)
+	var bag_size := state.grid_size("bag")
+	var bag_cell := maxi(1, mini(400 / maxi(1, bag_size.x), 260 / maxi(1, bag_size.y)))
+	add_grid(panel, "bag", Vector2(40, 139), bag_cell)
 	add_grid(panel, "locker", Vector2(516, 139), mini(52,mini(416/state.grid_size("locker").x,260/state.grid_size("locker").y)))
 	action(panel,"一键放置所选",Rect2(40,48,180,32),quick_place_selected)
 	action(panel,"整理背包",Rect2(230,48,140,32),sort_cargo.bind("bag"))
@@ -601,7 +653,7 @@ func drag_preview() -> Control:
 	ghost.size = Vector2(152, 36)
 	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tint := state.rarity_color(entry.kind)
-	ghost.add_theme_stylebox_override("panel", style(Color("322d45ee"), tint))
+	ghost.add_theme_stylebox_override("panel", style(Color("38383bee"), tint))
 	label(ghost, state.item_name(entry.kind), Rect2(8, 0, 134, 36), 15, tint)
 	return ghost
 
@@ -662,7 +714,7 @@ func choose_gear(key: String, enabled: bool) -> void:
 
 func confirm_departure() -> void:
 	if not STREET_DISTRICT.has_station(state.station):
-		report("本站暂未开放探索。")
+		report(NO_AUTHORED_STREET)
 		return
 	var previous := state.debt
 	var issue := state.depart(loadout, Rail.station_info(state.station).radiation)
@@ -713,13 +765,14 @@ func show_vehicle(vehicle_id: String) -> void:
 	var frame := Panel.new()
 	frame.name = "VehicleParts"
 	frame.add_theme_stylebox_override("panel", style(DARK, AMBER))
-	put(view.get_node("InteractionLayer/Panels"), frame, Rect2(170, 278, 489, 298))
+	put(view.interaction_panels, frame, Rect2(170, 278, 489, 298))
 	vehicle_panel = frame
 	label(frame, "废弃汽车", Rect2(19, 12, 230, 31), 22)
 	var equipped: bool = state.gear.wrench_equipped
 	var caption := "汽修 %d 级 · 扳手已装备" % state.auto_repair_level if equipped else "汽修 %d 级 · 需要装备扳手" % state.auto_repair_level
 	label(frame, caption, Rect2(20, 43, 350, 23), 15, MINT if equipped else AMBER)
-	action(frame, "关闭", Rect2(406, 14, 64, 34), close_vehicle)
+	var close_button := action(frame, "关闭", Rect2(406, 14, 64, 34), close_vehicle)
+	close_button.name = "Close"
 	var y := 72
 	for course in AutoRepair.COURSES:
 		for kind in course.parts:
@@ -790,19 +843,18 @@ func update_surface_pack(walking: bool) -> void:
 	surface_pack = sidebar
 	var bag_title:=label(sidebar, cargo_title("bag"), Rect2(24,17,354,33),22);bag_title.name="BackpackTitle"
 	if not state.backpack_item.is_empty():
-		var scroll:=ScrollContainer.new();scroll.name="StorageScroll";scroll.position=Vector2(24,60);scroll.size=Vector2(356,250);sidebar.add_child(scroll)
+		var scroll:=ScrollContainer.new();scroll.name="StorageScroll";scroll.position=Vector2(24,60);scroll.size=Vector2(356,205);sidebar.add_child(scroll)
 		add_grid(scroll,"bag",Vector2.ZERO,48)
 		grids[-1].custom_minimum_size=grids[-1].size
 	else:label(sidebar,"未装备背包 · 仅可使用装备格",Rect2(24,60,354,60),17,MUTED)
 	if view.has_node("LoadoutBar") and is_instance_valid(view.get_node("LoadoutBar").battery_grid):grids.append(view.get_node("LoadoutBar").battery_grid)
-	plate(sidebar,Rect2(24,317,356,1),BORDER)
-	action(sidebar,"一键拾取附近",Rect2(24,330,168,34),quick_pickup_nearby).focus_mode=Control.FOCUS_NONE
-	action(sidebar,"一键整理背包",Rect2(202,330,178,34),sort_cargo.bind("bag")).focus_mode=Control.FOCUS_NONE
-	action(sidebar,"一键放置所选",Rect2(24,374,356,34),quick_place_selected).focus_mode=Control.FOCUS_NONE
-	wrapped(sidebar,"装备与主动道具已合并至左上角。\n拖拽调整背包、口袋和主动位。
-七号电池放入主动位后按空格更换电池。",Rect2(24,420,356,56),14,MUTED)
+	plate(sidebar,Rect2(24,270,356,1),BORDER)
+	action(sidebar,"一键拾取附近",Rect2(24,280,168,34),quick_pickup_nearby).focus_mode=Control.FOCUS_NONE
+	action(sidebar,"一键整理背包",Rect2(202,280,178,34),sort_cargo.bind("bag")).focus_mode=Control.FOCUS_NONE
+	action(sidebar,"一键放置所选",Rect2(24,322,356,34),quick_place_selected).focus_mode=Control.FOCUS_NONE
+	wrapped(sidebar,"装备栏位于右下角，可拖拽调整物品。\n七号电池放入主动位后按空格更换。",Rect2(24,365,356,52),14,MUTED)
 	var instructions := "B 背包 · 空格 主动 · R 旋转 · F 镜像 · 1 照明" if walking else "点击拾取或拖入背包 · R 旋转 · F 镜像 · 1 照明"
-	label(sidebar, instructions, Rect2(24, 488 if walking else 483, 356, 26), 14, MUTED)
+	label(sidebar, instructions, Rect2(24, 416, 356, 22), 14, MUTED)
 	refresh_equipment()
 	if view.has_method("refresh_active"): view.refresh_active()
 
@@ -846,6 +898,10 @@ func refresh_surface_light() -> void:
 func update_trip_clock() -> void:
 	if not is_instance_valid(time_label):return
 	if is_instance_valid(view) and view.has_method("update_countdown"):view.update_countdown(state.remaining_ms(),state.trip_limit()*1000)
+	if state.sheltered_ms >= 0:
+		time_label.text = "地库 · 辐射暂停"
+		time_label.add_theme_color_override("font_color", MINT)
+		return
 	var seconds := ceili(state.remaining_ms() / 1000.0)
 	var caption := "探索 %02d:%02d" % [seconds/60,seconds%60]
 	if time_label.text == caption:

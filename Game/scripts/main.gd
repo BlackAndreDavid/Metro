@@ -31,7 +31,7 @@ var drop_serial: int = 0
 var notices: Array[String] = []
 var notice_time: float = 0.0
 var save_path: String
-var font: SystemFont
+var font: Font
 var hud_labels: Dictionary = {}
 var hud_bars: Dictionary = {}
 var interaction_label: Label
@@ -63,8 +63,7 @@ var ladders: Array[Rect2] = [
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
-	font = SystemFont.new()
-	font.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
+	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
 	var game_directory: String = OS.get_executable_path().get_base_dir() if OS.has_feature("template") else ProjectSettings.globalize_path("res://")
 	save_path = game_directory.path_join("saves/slot_1.json")
 	for argument in OS.get_cmdline_user_args():

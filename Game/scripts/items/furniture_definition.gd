@@ -21,7 +21,7 @@ func perform(home: Control) -> void:
 	elif action == "storage":
 		home.show_furniture_storage(id)
 	elif action == "map":
-		home.show_map()
+		home.show_computer()
 	else:
 		home.use_hotspot(action)
 
