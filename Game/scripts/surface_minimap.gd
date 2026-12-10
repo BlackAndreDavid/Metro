@@ -3,9 +3,10 @@ extends Control
 const Block = preload("res://scripts/surface_block.gd")
 const CELL_SIZE := Vector2(28, 28)
 const SPACING := Vector2(76, 48)
-const CURRENT_COLOR := Color("f0cc91")
-const VISITED_COLOR := Color("b9b3cb")
-const UNVISITED_COLOR := Color("51495f")
+const PANEL := preload("res://assets/textures/ui/exploration_minimap_panel.png")
+const CURRENT_COLOR := Color("891bff")
+const VISITED_COLOR := Color("8e9194")
+const UNVISITED_COLOR := Color("a6a6a6")
 
 var street: Block
 var font: Font
@@ -43,13 +44,13 @@ func center(point: Vector2i) -> Vector2:
 func _draw() -> void:
 	if street == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), Color("211f31ed"))
-	draw_rect(Rect2(Vector2.ZERO, size), Color("72617a"), false)
+	draw_texture_rect(PANEL, Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("777777"), false)
 	if street.has_method("minimap_window"):
 		draw_authored_window(street.call("minimap_window"))
 		return
 	for link in links:
-		draw_line(center(link[0]), center(link[1]), Color("897991"), 5.0)
+		draw_line(center(link[0]), center(link[1]), Color("f1f1f1"), 5.0)
 	for row in range(street.CELL_NAMES.size()):
 		for column in range(street.CELL_NAMES[row].size()):
 			var point := Vector2i(column, row)
@@ -67,16 +68,16 @@ func _draw() -> void:
 		var point := Vector2i(street.street_column(portal.position.x, int(portal.position.y)), int(portal.position.y))
 		var at := center(point)
 		var label_y := at.y + 28.0 if point.y == Block.SOUTH else at.y - 18.0
-		var ink := Color("f2eadd") if point == current else VISITED_COLOR
+		var ink := Color("31343b")
 		draw_string(font, Vector2(at.x - 38, label_y), portal.station_name, HORIZONTAL_ALIGNMENT_CENTER, 76, 13, ink)
 
 func draw_authored_window(window: Dictionary) -> void:
 	var gap := (size - Vector2(42, 40)) / 3.0
 	for link in window.links:
-		draw_line(size / 2.0 + Vector2(link[0]) * gap, size / 2.0 + Vector2(link[1]) * gap, Color("897991"), 3.0, true)
+		draw_line(size / 2.0 + Vector2(link[0]) * gap, size / 2.0 + Vector2(link[1]) * gap, Color("f1f1f1"), 3.0, true)
 	for point in window.cells:
 		var cell: Dictionary = window.cells[point]
 		var at := size / 2.0 + Vector2(point) * gap
 		var fill := CURRENT_COLOR if cell.current else VISITED_COLOR if cell.visited else UNVISITED_COLOR
 		draw_rect(Rect2(at - Vector2(13, 11), Vector2(26, 22)), fill)
-		draw_string(font, at + Vector2(-gap.x / 2.0, 24), cell.name, HORIZONTAL_ALIGNMENT_CENTER, gap.x, 11, Color("f2eadd"))
+		draw_string(font, at + Vector2(-gap.x / 2.0, 24), cell.name, HORIZONTAL_ALIGNMENT_CENTER, gap.x, 11, Color("303036"))

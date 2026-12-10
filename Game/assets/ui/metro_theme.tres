@@ -1,0 +1,86 @@
+[gd_resource type="Theme" load_steps=8 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="font_regular"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="font_bold"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.22, 0.22, 0.24, 0.97)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.68, 0.68, 0.71, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 12.0
+content_margin_top = 9.0
+content_margin_right = 12.0
+content_margin_bottom = 9.0
+
+[sub_resource type="StyleBoxFlat" id="normal"]
+bg_color = Color(0.33, 0.33, 0.35, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.65, 0.68, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.48, 0.38, 0.50, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.88, 0.70, 0.92, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="pressed"]
+bg_color = Color(0.59, 0.39, 0.62, 1)
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="input"]
+bg_color = Color(0.14, 0.14, 0.16, 1)
+border_width_bottom = 1
+border_color = Color(0.79, 0.61, 0.83, 1)
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+
+[resource]
+default_font = ExtResource("font_regular")
+default_font_size = 17
+Button/colors/font_color = Color(0.95, 0.95, 0.96, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(0.59, 0.59, 0.61, 1)
+Button/fonts/font = ExtResource("font_bold")
+Button/styles/normal = SubResource("normal")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("pressed")
+Button/styles/disabled = SubResource("panel")
+Panel/styles/panel = SubResource("panel")
+PanelContainer/styles/panel = SubResource("panel")
+LineEdit/styles/normal = SubResource("input")
+LineEdit/styles/focus = SubResource("hover")
+Label/colors/font_color = Color(0.96, 0.96, 0.97, 1)

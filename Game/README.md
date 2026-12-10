@@ -13,7 +13,9 @@ Windows 启动入口：
 | `启动Demo.cmd` | 直接运行游戏；保留原启动器文件名 | `../test/results/logs/play.log` |
 | `打开编辑器.cmd` | 以 `--editor --path` 打开本目录，用于编辑场景、脚本和 F5 试玩 | `../test/results/logs/editor.log` |
 
-两个脚本默认使用 `Z:\soft\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe`。路径不同时，修改各脚本内的默认路径；其中“打开编辑器.cmd”也支持已有的 `GODOT_EXE` 环境变量。脚本不会下载引擎。`project.godot` 是工程配置，未关联 Godot 时不能当作可执行程序运行。
+`启动Demo.cmd` 默认使用本机 `E:\FileProgramsE\Godot\Godot_v4.7.2-stable_win64.exe`；`打开编辑器.cmd` 保留旧环境的 `Z:\soft\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe` 默认路径。两个脚本均支持通过 `GODOT_EXE` 环境变量指定已有 Godot 4.7.2；环境变量未设置时才使用各自默认路径。路径不存在时需自行指定，脚本不会下载引擎。`project.godot` 是工程配置，未关联 Godot 时不能当作可执行程序运行。
+
+本 UI 副本配置 3840×2160 窗口输出覆盖，保留 1280×720 逻辑坐标并按画布缩放；实际全屏分辨率取决于显示器，画质与交互仍需在目标设备上验收。UI 来源、修改范围和测试边界见 [UI 首版交接](../HANDOFF.md#2026-12-10-ui-首版副本交接)。
 
 ## Home 车厢
 

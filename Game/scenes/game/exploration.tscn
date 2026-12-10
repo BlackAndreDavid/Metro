@@ -1,10 +1,19 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 [ext_resource type="Script" path="res://scripts/exploration.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/surface_block.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/surface_minimap.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/exploration/active_slot.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/exploration/loadout_bar.gd" id="5"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/player.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/exploration_loadout_panel.png" id="7"]
+[sub_resource type="StyleBoxTexture" id="HudPanel"]
+texture = ExtResource("7")
+modulate_color = Color(0.38, 0.38, 0.4, 0.92)
+content_margin_left = 8.0
+content_margin_right = 8.0
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+
 [sub_resource type="StyleBoxFlat" id="Frame"]
 bg_color = Color(0.13, 0.12, 0.19, 1)
 border_width_left = 1
@@ -79,10 +88,10 @@ player_texture = ExtResource("6")
 z_index = 10
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -264.0
+offset_left = -206.0
 offset_top = 20.0
 offset_right = -24.0
-offset_bottom = 188.0
+offset_bottom = 202.0
 mouse_filter = 2
 script = ExtResource("3")
 
@@ -97,13 +106,13 @@ theme_override_font_sizes/font_size = 17
 [node name="PackAnchor" type="Panel" parent="."]
 z_index = 15
 visible = false
-anchor_left = 1.0
-anchor_right = 1.0
+anchor_left = 0.0
+anchor_right = 0.0
 anchor_bottom = 1.0
-offset_left = -532.0
-offset_top = 188.0
-offset_right = -124.0
-offset_bottom = -8.0
+offset_left = 24.0
+offset_top = 150.0
+offset_right = 432.0
+offset_bottom = -130.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("Frame")
 
@@ -117,41 +126,46 @@ theme_override_font_sizes/font_size = 16
 
 [node name="StaminaLabel" type="Label" parent="."]
 offset_left = 24.0
-offset_top = 654.0
+offset_top = 92.0
 offset_right = 330.0
-offset_bottom = 680.0
+offset_bottom = 118.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 14
 text = "体力 100 / 100 · Shift跑步"
 
 [node name="Stamina" type="ProgressBar" parent="."]
 offset_left = 24.0
-offset_top = 686.0
+offset_top = 120.0
 offset_right = 260.0
-offset_bottom = 700.0
+offset_bottom = 134.0
 mouse_filter = 2
 value = 100.0
 show_percentage = false
 
 [node name="BackpackButton" type="Button" parent="."]
 z_index = 30
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -116.0
-offset_top = -22.0
-offset_right = 0.0
-offset_bottom = 22.0
+anchor_left = 0.0
+anchor_right = 0.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -74.0
+offset_right = 180.0
+offset_bottom = -24.0
 focus_mode = 0
 text = "背包 [B]"
 
 [node name="LoadoutBar" type="PanelContainer" parent="."]
 z_index = 20
-offset_left = 24.0
-offset_top = 88.0
-offset_right = 832.0
-offset_bottom = 164.0
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -120.0
+offset_right = -24.0
+offset_bottom = -24.0
+theme_override_styles/panel = SubResource("HudPanel")
 script = ExtResource("5")
 
 [node name="InteractionLayer" type="CanvasLayer" parent="."]

@@ -26,8 +26,8 @@ const OTHER_TRANSFERS := {
 }
 
 const ORIGIN := Vector2(12, 9)
-const INK := Color("292a36")
-const PAPER := Color("faf9f3")
+const INK := Color("f7f7f1")
+const PAPER := Color("484a4e")
 const CLOSED_LINE := Color("9a969f")
 
 var current: String
@@ -40,9 +40,7 @@ var map_textures: Dictionary = {}
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		reload_network()
-		var preview_font := SystemFont.new()
-		preview_font.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
-		font = preview_font
+		font = load("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") as Font
 		layout_captions()
 		queue_redraw()
 
@@ -186,7 +184,6 @@ func plot(points: Array, color: Color, width: float) -> void:
 func _draw() -> void:
 	if font == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
 	draw_map_textures()
 	for line in LINES:
 		plot(line[2], line_color(line), 4.0)
@@ -223,8 +220,8 @@ func _draw() -> void:
 		var edge := center.clamp(label_rect.position, label_rect.end)
 		if center.distance_to(edge) > 24.0:
 			draw_line(center.move_toward(edge, 6.0), edge, Color("837a86"), 1.0, true)
-		draw_rect(label_rect.grow_individual(2, 0, 2, 0), Color(PAPER, 0.94))
-		draw_string(font, caption + Vector2(0, 13), station, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK if in_route else Color("464350"))
+		draw_rect(label_rect.grow_individual(2, 0, 2, 0), Color(PAPER, 0.65))
+		draw_string(font, caption + Vector2(0, 13), station, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, INK if in_route else Color("f5f5ed"))
 
 func draw_capsule(center: Vector2, tint: Color, radius: float) -> void:
 	var offset := Vector2(4, 0)

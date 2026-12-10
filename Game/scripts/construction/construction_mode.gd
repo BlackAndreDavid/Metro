@@ -70,8 +70,7 @@ func configure(owner_home: Control) -> void:
 	owner_home.tree_exiting.connect(queue_free)
 
 func _setup_theme() -> void:
-	var ui_font := SystemFont.new()
-	ui_font.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "sans-serif"])
+	var ui_font: Font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
 	font = ui_font
 	var ui_theme := Theme.new()
 	ui_theme.default_font = font

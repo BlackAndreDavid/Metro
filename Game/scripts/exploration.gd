@@ -35,7 +35,7 @@ func configure(home: Control) -> void:
 	$InteractionPrompt.add_theme_color_override("font_color", home.AMBER)
 	$Status.add_theme_color_override("font_color", home.AMBER)
 	for label in [$InteractionPrompt, $Status, $Timer, $StaminaLabel]:
-		label.add_theme_color_override("font_outline_color", Color("211f31"))
+		label.add_theme_color_override("font_outline_color", Color("252527"))
 		label.add_theme_constant_override("outline_size", 5)
 
 func confirm_station(station: String, message: String, picture: Texture2D) -> void:
@@ -107,9 +107,12 @@ func configure_legacy(home: Control) -> void:
 
 func setup_clock() -> void:
 	if time_fill!=null:return
-	var background:=StyleBoxFlat.new();background.bg_color=Color("172027");background.border_color=Color("dce6df");background.set_border_width_all(2);background.set_corner_radius_all(3)
+	var background:=StyleBoxFlat.new();background.bg_color=Color("b8b8b8");background.border_color=Color("777777");background.set_border_width_all(2);background.set_corner_radius_all(3)
 	time_fill=StyleBoxFlat.new();time_fill.bg_color=Color("82d9ad");time_fill.set_corner_radius_all(2)
 	$TimeBattery.add_theme_stylebox_override("background",background);$TimeBattery.add_theme_stylebox_override("fill",time_fill)
+	var stamina_bg := StyleBoxFlat.new(); stamina_bg.bg_color = Color("35353b"); stamina_bg.border_color = Color("aaa9a8"); stamina_bg.set_border_width_all(1)
+	var stamina_fill := StyleBoxFlat.new(); stamina_fill.bg_color = Color("a279d2")
+	$Stamina.add_theme_stylebox_override("background", stamina_bg); $Stamina.add_theme_stylebox_override("fill", stamina_fill)
 
 func update_countdown(remaining:int,total:int) -> void:
 	setup_clock()

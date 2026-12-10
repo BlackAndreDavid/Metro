@@ -11,6 +11,14 @@ var selection: Array = []
 func configure(owner_home: Control) -> void:
 	home = owner_home
 	state = home.state
+	preload("res://scripts/ui/metro_artwork.gd").add_to(self)
+	$Background.hide()
+	$Panel.add_theme_stylebox_override("panel", style(Color("27272bdc"), Color("aaa5ad")))
+	$Panel/Basket.add_theme_stylebox_override("panel", style(Color("343338ee"), Color("a8a0ad")))
+	for button in [$Panel/Close, $Panel/Map, $Panel/Confirm, $Panel/Dismiss]:
+		button_style(button, button == $Panel/Confirm)
+	var banner := label($Panel, "当前站 · %s   /   窗口交易" % state.station, Rect2(496, 14, 560, 34), 16, AMBER)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	$Panel/Close.pressed.connect(home.show_cabin.bind(""))
 	$Panel/Map.pressed.connect(home.open_market_map.bind(state.station))
 	$Panel/Confirm.pressed.connect(confirm_order)
@@ -101,7 +109,7 @@ func add_card(parent: Control, payload: Dictionary, kind: String, value: float, 
 	card.caption = "%s · %s 度" % [state.item_name(kind),home.energy_text(value)]
 	card.custom_minimum_size = Vector2(310,58)
 	card.mouse_default_cursor_shape = Control.CURSOR_DRAG
-	card.add_theme_stylebox_override("panel",style(Color("302b43"),BORDER))
+	card.add_theme_stylebox_override("panel",style(Color("333336"),BORDER))
 	parent.add_child(card)
 	var text := Label.new()
 	text.text = card.caption + "\n" + detail + " · 拖入下方订单"

@@ -6,7 +6,7 @@ var legacy_box: VBoxContainer
 
 func _ready() -> void:
 	var background := ColorRect.new()
-	background.color = Color("121521")
+	background.color = Color("2e2e33")
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	var center := CenterContainer.new()

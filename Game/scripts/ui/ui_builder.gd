@@ -1,11 +1,11 @@
 extends Control
 
-const TEXT := Color("f2eadd")
-const MUTED := Color("b9b3cb")
-const AMBER := Color("f0cc91")
-const MINT := Color("a6dccc")
-const DARK := Color("211f31")
-const BORDER := Color("514b67")
+const TEXT := Color("f6f5f7")
+const MUTED := Color("cbc7cf")
+const AMBER := Color("efd493")
+const MINT := Color("b4ddcf")
+const DARK := Color("303038")
+const BORDER := Color("827d88")
 
 func style(fill: Color, edge: Color, width: int = 1) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -45,15 +45,15 @@ func wrapped(parent: Control, message: String, bounds: Rect2, pixels: int, color
 	return node
 
 func button_style(node: Button, prominent: bool = false) -> void:
-	var fill := Color("463759") if prominent else Color("302b43")
-	node.add_theme_stylebox_override("normal", style(fill, AMBER if prominent else BORDER))
-	node.add_theme_stylebox_override("hover", style(Color("594861"), AMBER))
-	node.add_theme_stylebox_override("pressed", style(Color("6a5270"), AMBER))
-	node.add_theme_stylebox_override("disabled", style(Color("29263a"), Color("3b364b")))
-	node.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, AMBER, 2))
-	node.add_theme_color_override("font_color", AMBER if prominent else TEXT)
+	var fill := Color("654a7d") if prominent else Color("4a494f")
+	node.add_theme_stylebox_override("normal", style(fill, Color("d3b2ed") if prominent else BORDER))
+	node.add_theme_stylebox_override("hover", style(Color("766185"), Color("e2d3ee")))
+	node.add_theme_stylebox_override("pressed", style(Color("553971"), Color("e2d3ee")))
+	node.add_theme_stylebox_override("disabled", style(Color("39393e"), Color("5a5960")))
+	node.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, Color("dbc0ef"), 2))
+	node.add_theme_color_override("font_color", TEXT)
 	node.add_theme_color_override("font_hover_color", TEXT)
-	node.add_theme_color_override("font_disabled_color", Color("8f889f"))
+	node.add_theme_color_override("font_disabled_color", Color("b3aeb7"))
 	node.add_theme_font_size_override("font_size", 16)
 	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 

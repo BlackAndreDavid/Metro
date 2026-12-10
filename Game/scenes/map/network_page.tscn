@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/cabin_map.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/metro_map_background.png" id="2"]
 
 [node name="MapContent" type="Control"]
 layout_mode = 3
@@ -9,10 +10,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="TextureRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.102, 0.09, 0.157, 1)
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 0
 mouse_filter = 2
 
 [node name="Title" type="Label" parent="."]
@@ -29,7 +32,7 @@ offset_left = 40.0
 offset_top = 89.0
 offset_right = 905.0
 offset_bottom = 674.0
-color = Color(0.98, 0.976, 0.953, 1)
+color = Color(0, 0, 0, 0)
 mouse_filter = 2
 
 [node name="RailMap" type="Control" parent="NetworkMapPanel"]

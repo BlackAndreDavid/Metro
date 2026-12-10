@@ -21,7 +21,7 @@ func configure(home: Control) -> void:
 	$Art/门/Hit.pressed.connect(home.use_hotspot.bind("gear"))
 	$Art/柜子/Hit.pressed.connect(home.use_hotspot.bind("locker"))
 	$Art/架子/Hit.pressed.connect(home.use_hotspot.bind("preparation"))
-	$Art/电脑/Hit.pressed.connect(home.show_map)
+	$Art/电脑/Hit.pressed.connect(home.show_computer)
 	$Art/窗户/Hit.pressed.connect(home.use_hotspot.bind("trade"))
 	$Art/床/Hit.pressed.connect(home.use_hotspot.bind("rest"))
 

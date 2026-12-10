@@ -16,7 +16,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.17,0.15,0.22,1)
+color = Color(0.25,0.25,0.27,1)
 [node name="Customer" type="TextureRect" parent="."]
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -34,7 +34,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = -30.0
 mouse_filter = 2
-color = Color(0.48,0.44,0.57,1)
+color = Color(0.46,0.45,0.47,1)
 [node name="Name" type="Label" parent="."]
 anchor_top = 1.0
 anchor_right = 1.0
