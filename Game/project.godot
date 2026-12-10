@@ -30,13 +30,13 @@ window/size/window_width_override=3840
 window/size/window_height_override=2160
 window/stretch/mode="canvas_items"
 
-[gui]
-
-theme/custom="res://assets/ui/metro_theme.tres"
-
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/godot_ai/plugin.cfg", "res://addons/metro_content_editor/plugin.cfg", "res://addons/metro_tester/plugin.cfg")
+
+[gui]
+
+theme/custom="res://assets/ui/metro_theme.tres"
 
 [rendering]
 
