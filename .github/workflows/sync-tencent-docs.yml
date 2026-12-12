@@ -1,0 +1,31 @@
+name: Sync main to Tencent Docs
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: sync-main-to-tencent-docs
+  queue: max
+
+jobs:
+  sync:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sync main entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TENCENT_DOCS_TOKEN: ${{ secrets.TENCENT_DOCS_TOKEN }}
+        run: python -X utf8 tools/docs_sync/github_sync.py
