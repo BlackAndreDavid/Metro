@@ -1,4 +1,4 @@
-"""Append local Git commit messages to the Metro Tencent document."""
+"""Append Git commit messages to the Metro Tencent document."""
 
 import argparse
 import base64
@@ -54,13 +54,18 @@ def current_branch():
     return result.stdout.decode("utf-8").strip() or "游离 HEAD"
 
 
-def record(commit, branch):
+def record(commit):
     timestamp, summary, description = git(
         "show", "-s", "--format=%cI%x00%s%x00%b", commit
     ).split("\0", 2)
-    summary = summary.strip()
+    return format_record(summary, timestamp, description)
+
+
+def format_record(summary, timestamp, description):
+    summary = " ".join(summary.splitlines()).strip()
     timestamp = datetime.fromisoformat(timestamp).astimezone(BEIJING).strftime("%Y-%m-%d %H:%M")
-    heading = f"[{branch}] {summary} · {timestamp}" if summary else f"[{branch}] {timestamp}"
+    heading = f"{summary} · {timestamp}" if summary else timestamp
+    description = description.replace("\r\n", "\n").replace("\r", "\n")
     paragraphs = re.split(r"\n[ \t]*\n+", description.strip())
     body = "\n\n".join("  \n".join(plain_markdown(line.rstrip()) for line in paragraph.splitlines())
                        for paragraph in paragraphs if paragraph)
@@ -179,7 +184,8 @@ class TencentDocs:
         position, version, children = self.branch_section(branch)
         if legacy_marker and self.contains_text(legacy_marker, version):
             return
-        if heading in children:
+        # An older retry can encounter a record written before the title format changed.
+        if heading in children or f"[{branch}] {heading}" in children:
             return
         self.call("insert_paragraph", idx=position,
                   version_info={"base_version": version, "is_latest": False})
@@ -204,7 +210,7 @@ def token():
         except FileNotFoundError:
             pass
     if not value or not value.strip():
-        raise RuntimeError("请配置当前 Windows 用户的 TENCENT_DOCS_TOKEN。")
+        raise RuntimeError("请配置 TENCENT_DOCS_TOKEN。")
     return value.strip()
 
 
@@ -231,7 +237,7 @@ def flush():
             if row is None:
                 break
             commit, queued_markdown, branch = row
-            heading, markdown = record(commit, branch)
+            heading, markdown = record(commit)
             legacy_marker = f"Metro commit {commit}" if queued_markdown.startswith("\n\n## Metro 提交 ") else None
             if client is None:
                 client = TencentDocs(token())
@@ -261,7 +267,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "hook", "preview", "status", "check", "flush"))
     parser.add_argument("commit", nargs="?", default="HEAD")
-    parser.add_argument("--branch", help="override the branch label when previewing a commit")
+    parser.add_argument("--branch", help="select the branch section when previewing a commit")
     args = parser.parse_args()
     try:
         if args.action == "install":
@@ -269,7 +275,7 @@ def main():
         elif args.action == "preview":
             commit = revision(args.commit)
             branch = args.branch or current_branch()
-            print(record(commit, branch)[1] if branch in BRANCH_SECTIONS else "该分支未配置腾讯文档同步。")
+            print(record(commit)[1] if branch in BRANCH_SECTIONS else "该分支未配置腾讯文档同步。")
         elif args.action == "status":
             with queue() as db:
                 for (sha,) in db.execute("SELECT sha FROM pending ORDER BY rowid"):
@@ -283,7 +289,7 @@ def main():
             commit = revision("HEAD")
             branch = current_branch()
             if branch in BRANCH_SECTIONS:
-                _, markdown = record(commit, branch)
+                _, markdown = record(commit)
                 with queue() as db:
                     db.execute("INSERT OR IGNORE INTO pending (sha, markdown, branch) VALUES (?, ?, ?)",
                                (commit, markdown, branch))
