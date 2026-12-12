@@ -55,7 +55,9 @@ python tools/docs_sync/sync.py flush
 
 工作流只监听 `main` 的更新，每次推送处理该次更新后的分支头。如果从命令行一次推送多条提交，只处理最后一条。网页提交和合并无需在本机运行钩子。
 
-失败时可在 GitHub Actions 中重跑失败的任务。发送前按「main」内的二级标题查重。相同标题在同一分钟内只保留一条。重跑时会读取 PR 的当前标题和说明，若修改了已同步 PR 的标题，再重跑可能产生新条目。
+若日志提示缺少 `TENCENT_DOCS_TOKEN`，请在目标仓库的 **Repository secrets** 添加或更新同名 Secret。本机 Windows 环境变量和 GitHub Repository variables 都不会传给使用 `secrets.TENCENT_DOCS_TOKEN` 的任务。可在原失败运行中选择 **Re-run failed jobs** 补发原先的提交或合并记录。
+
+发送前按「main」内的二级标题查重。相同标题在同一分钟内只保留一条。重跑时会读取 PR 的当前标题和说明，若修改了已同步 PR 的标题，再重跑可能产生新条目。
 
 本地运行下列命令可用模拟事件验证归档，无需 GitHub 或腾讯文档凭据。
 

@@ -18,12 +18,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Check Tencent Docs secret
+        env:
+          TENCENT_DOCS_TOKEN: ${{ secrets.TENCENT_DOCS_TOKEN }}
+        shell: python
+        run: |
+          import os
+          if not os.environ.get("TENCENT_DOCS_TOKEN", "").strip():
+              print("::error::TENCENT_DOCS_TOKEN is missing or blank. Add it as a repository secret in Settings > Secrets and variables > Actions.")
+              raise SystemExit(1)
       - name: Sync main entry
         env:
           GH_TOKEN: ${{ github.token }}
