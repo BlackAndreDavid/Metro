@@ -29,6 +29,8 @@ python tools/editors/server.py
 
 小组原始需求和相关素材索引见 [需求归档](docs/requirements/README.md)。
 
+提交时同步交接文档与 README 的方式见 [腾讯文档同步](tools/docs_sync/README.md)。
+
 ## 文件与说明索引
 
 | 路径 | 内容 | 说明 |
