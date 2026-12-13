@@ -12,12 +12,13 @@
 [node name="StreetThree" type="Node2D"]
 script = ExtResource("r1")
 display_name = "街道 3"
+street_id = "street_three"
 walk_range = Vector2(24, 2876)
 floor_y = 874
 view_width = 1800
 camera_limits = Vector2(0, 2900)
 camera_center_y = 540
-minimap_cell = Vector2i(1, -1)
+minimap_cell = Vector2i(0, -2)
 
 [node name="Rear" type="Node2D" parent="."]
 z_index = 0
@@ -45,10 +46,11 @@ polygon = PackedVector2Array(0, 874, 2900, 874, 2900, 2100, 0, 2100)
 [node name="街道路面" parent="Middle" instance=ExtResource("r4")]
 position = Vector2(0, 874)
 
-[node name="前街口" parent="Middle" instance=ExtResource("r5")]
+[node name="前往街道 2" parent="Middle" instance=ExtResource("r5")]
 position = Vector2(555, 874)
-pair_id = "02"
-title = "前街口"
+pair_id = "street_two_three"
+other_street_id = "street_two"
+title = "前往街道 2"
 
 [node name="树1" parent="Middle" instance=ExtResource("r6")]
 position = Vector2(810, 874)

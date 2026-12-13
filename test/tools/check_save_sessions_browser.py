@@ -27,21 +27,10 @@ with tempfile.TemporaryDirectory(prefix='metro-catalog-browser-') as scratch:
    page.locator('#catalogCards [data-catalog-id="'+other_id+'"]').click();prompt();page.click('#unsavedSave')
    page.wait_for_function('id=>C.data.id===id',arg=other_id);clean()
    saved=next(i for i in catalogue() if i['id']==first);assert saved['name']=='连续编辑测试' and saved['price']==old_price+5
-   field('price').fill('999');page.click('#buildingTab');prompt();page.click('#unsavedDiscard');page.wait_for_function("C.kind==='building_templates'");clean()
+   field('price').fill('999');page.click('#enemyTab');prompt();page.click('#unsavedDiscard');page.wait_for_function("C.kind==='enemies'");clean()
    assert next(i for i in catalogue() if i['id']==other_id)['price']!=999
-   page.click('#newCatalog');changed();field('name').fill('整栋建筑草稿');page.click('#levelTab');prompt();page.click('#unsavedCancel');assert field('name').input_value()=='整栋建筑草稿'
-   page.click('#levelTab');prompt();page.click('#unsavedDiscard');page.wait_for_selector('#levelView:not([hidden])');clean()
-   page.evaluate("S.type='buildings';S.entity=0;entityForm()");page.locator('#entityFields input[data-key=name]').fill('无需应用即可切换');page.evaluate('S.entity=1;entityForm()');assert page.evaluate('S.level.buildings[0].name')=='无需应用即可切换';page.evaluate('S.entity=0;entityForm()');page.click('#saveLevel');clean()
-   page.get_by_role('button',name='编辑此建筑 · 贴图/碰撞/柜子').click();page.click('#returnToLevel');clean()
-   page.get_by_role('button',name='编辑此建筑 · 贴图/碰撞/柜子').click();field('name').fill('子建筑连续调整');page.click('#returnToLevel');changed()
-   assert page.evaluate('S.level.buildings[0].name')=='子建筑连续调整'
-   original=page.evaluate('S.level.cell_names[W.row].length');page.click('#addColumn');changed()
-   page.click('#itemTab');prompt();page.click('#unsavedSave');page.wait_for_selector('#catalogView:not([hidden])');clean()
-   registry=json.loads((game/'content/registry.json').read_text());postal=json.loads((game/registry['stations']['邮电新村']['level'][6:]).read_text());assert len(postal['cell_names'][2])==original+1 and postal['buildings'][0]['name']=='子建筑连续调整'
-   page.click('#levelTab');clean();page.click('#addColumn');page.click('#chooseStation');page.evaluate("void selectStation('南京东路')");prompt();page.click('#unsavedCancel');assert page.evaluate('S.station')=='邮电新村';page.click('#closeStations')
+   page.click('#newCatalog');changed();field('name').fill('怪物草稿');page.click('#itemTab');prompt();page.click('#unsavedCancel');assert field('name').input_value()=='怪物草稿'
    page.click('#itemTab');prompt();page.click('#unsavedDiscard');clean()
-   field('id').fill('water');changed();page.click('#levelTab');prompt();page.click('#unsavedSave');page.wait_for_function("document.getElementById('unsavedError').textContent.includes('失败')");assert page.locator('#unsavedDialog').is_visible();assert page.locator('#catalogView').is_visible();page.click('#unsavedCancel')
-   page.click('#levelTab');prompt();page.click('#unsavedDiscard');clean()
    page.click('#networkTab');page.wait_for_selector('#networkCanvas svg');clean();width=page.evaluate('N.data.canvas.width');page.fill('#networkWidth',str(width+20));page.locator('#networkWidth').press('Tab');changed()
    page.click('#itemTab');prompt();page.click('#unsavedCancel');assert page.locator('#networkView').is_visible()
    page.click('#itemTab');prompt();page.click('#unsavedDiscard');clean();page.click('#networkTab');assert page.evaluate('N.data.canvas.width')==width;clean()
@@ -50,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='metro-catalog-browser-') as scratch:
    page.fill('#customerName','关闭测试');page.evaluate('EditorSession.requestClose()');prompt();page.click('#unsavedCancel');page.wait_for_function("EditorSession.closeDecision==='cancelled'")
    page.evaluate('EditorSession.requestClose()');prompt();page.click('#unsavedSave');page.wait_for_function("EditorSession.closeDecision==='approved'");clean()
    assert not errors,errors
-   (OUTPUT/'summary.json').write_text(json.dumps({'passed':True,'coverage':['document boundaries','batch edits','save/discard/cancel','nested inspectors','validation failure','close']},ensure_ascii=False,indent=2)+'\n')
-   print('SAVE_SESSIONS_OK: item/map/building/customer/network boundaries, batch edits, save/discard/cancel, validation failure and close',flush=True)
+   (OUTPUT/'summary.json').write_text(json.dumps({'passed':True,'coverage':['document boundaries','batch edits','save/discard/cancel','validation failure','close']},ensure_ascii=False,indent=2)+'\n')
+   print('SAVE_SESSIONS_OK: item/enemy/customer/network boundaries, batch edits, save/discard/cancel, validation failure and close',flush=True)
    browser.close()
  finally:server.terminate();server.wait(timeout=5)

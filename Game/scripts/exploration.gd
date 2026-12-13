@@ -9,7 +9,6 @@ var time_tint:=Color.TRANSPARENT
 func configure(home: Control) -> void:
 	controller = home
 	interaction_panels.theme = home.theme
-	home.surface_location = null
 	home.time_label = $Timer
 	setup_clock()
 	home.surface_prompt = $InteractionPrompt
@@ -19,9 +18,7 @@ func configure(home: Control) -> void:
 	$LoadoutBar.configure(home)
 	$StreetFrame/SurfaceBlock.setup(home.state, home.font)
 	$StreetFrame/SurfaceBlock.pickup_requested.connect(home.pick_up_surface_item)
-	$StreetFrame/SurfaceBlock.extraction_requested.connect(home.extract_from_block)
-	if home.surface_block.has_signal("station_confirmation_requested"):
-		home.surface_block.connect("station_confirmation_requested", confirm_station)
+	$StreetFrame/SurfaceBlock.station_confirmation_requested.connect(confirm_station)
 	$StreetFrame/SurfaceBlock.vehicle_requested.connect(home.show_vehicle)
 	$StreetFrame/SurfaceBlock.npc_requested.connect(show_npc)
 	$StreetFrame/SurfaceBlock.cabinet_requested.connect(show_cabinet)
@@ -39,6 +36,9 @@ func configure(home: Control) -> void:
 		label.add_theme_constant_override("outline_size", 5)
 
 func confirm_station(station: String, message: String, picture: Texture2D) -> void:
+	var block: Control = $StreetFrame/SurfaceBlock
+	if block.interacting_npc:
+		return
 	var dialog := preload("res://scenes/exploration/authored/station_confirmation.tscn").instantiate() as ConfirmationDialog
 	add_child(dialog)
 	var cost: int = controller.state.extraction_cost(station)
@@ -46,13 +46,13 @@ func confirm_station(station: String, message: String, picture: Texture2D) -> vo
 	dialog.get_node("Content/Description").text = message + ("\n车厢接应耗电 %d 度。" % cost if cost > 0 else "")
 	dialog.get_node("Content/Illustration").texture = picture
 	dialog.get_node("Content/Illustration").visible = picture != null
-	controller.surface_block.interacting_npc = true
-	dialog.confirmed.connect(func() -> void:
-		controller.surface_block.interacting_npc = false
+	block.interacting_npc = true
+	dialog.confirmed.connect(func():
+		block.interacting_npc = false
 		dialog.queue_free()
 		controller.extract_from_block(station))
-	dialog.canceled.connect(func() -> void:
-		controller.surface_block.interacting_npc = false
+	dialog.canceled.connect(func():
+		block.interacting_npc = false
 		dialog.queue_free())
 	dialog.popup_centered()
 
@@ -74,6 +74,10 @@ func show_cabinet(id: String) -> void:
 	var panel := preload("res://scripts/exploration/container_panel.gd").new()
 	interaction_panels.add_child(panel)
 	panel.setup(controller.state,$StreetFrame/SurfaceBlock,controller,id)
+
+func close_cabinet() -> void:
+	if controller.surface_block.inspecting_container and interaction_panels.get_child_count() > 0:
+		interaction_panels.get_child(interaction_panels.get_child_count() - 1).finish()
 
 func toggle_pack() -> void:
 	set_pack_open(not pack_open)

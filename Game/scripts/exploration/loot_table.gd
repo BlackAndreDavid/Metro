@@ -6,11 +6,15 @@ static func roll(state: RefCounted, point: Dictionary, station: String, index: i
 	var total := 0.0
 	var choices: Array = point.get("choices",[])
 	for choice in choices:
-		if not Items.definition(choice.kind).get("deleted",false) and Items.definition(choice.kind).get("enabled",true): total += float(choice.weight)
+		if usable(choice): total += float(choice.weight)
 	if total <= 0: return ""
 	var random_value: float = float(state.station_roll(station,token+"/item",1000000))/1000001.0*total
 	for choice in choices:
-		if Items.definition(choice.kind).get("deleted",false) or not Items.definition(choice.kind).get("enabled",true): continue
+		if not usable(choice): continue
 		random_value -= float(choice.weight)
 		if random_value < 0: return Items.runtime_id(choice.kind)
 	return ""
+
+static func usable(choice: Dictionary) -> bool:
+	var item := Items.definition(choice.kind)
+	return not item.is_empty() and not item.get("deleted", false) and item.get("enabled", true) and float(choice.weight) > 0

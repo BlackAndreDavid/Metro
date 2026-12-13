@@ -18,11 +18,24 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/divider.tscn" id="r15"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r16"]
 
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/cabinet.tscn" id="cabinet"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/temp/items/scrap_metal.png" id="scrap"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="car"]
+
+[sub_resource type="Curve2D" id="ScrapPath"]
+resource_local_to_scene = true
+_data = {
+"points": PackedVector2Array(0, 0, 60, 0, -155, 0, -60, -4, 0, 0, 125, 0)
+}
+point_count = 2
+
+
 [node name="SipingRoadStreet" type="Node2D" unique_id=1074195218]
 script = ExtResource("r1")
-display_name = "四平路站"
+display_name = "四平路"
 street_id = "street_siping_road"
-minimap_cell = Vector2i(4, 0)
+minimap_cell = Vector2i(1, 0)
 walk_range = Vector2(24, 4223)
 view_width = 1660.0
 camera_limits = Vector2(0, 4247)
@@ -70,6 +83,10 @@ position = Vector2(692, 400)
 scale = Vector2(0.48, 0.48)
 texture = ExtResource("6_xrg8r")
 
+[node name="写字楼储物柜" parent="Middle/地库/Middle" instance=ExtResource("cabinet")]
+position = Vector2(2000, 375)
+stable_id = "tower"
+
 [node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("r5")]
 position = Vector2(535, 874)
 station_name = "四平路"
@@ -86,6 +103,16 @@ scale = Vector2(3.28, 0.9970342)
 [node name="建筑1" parent="Middle" unique_id=98662665 instance=ExtResource("r11")]
 position = Vector2(2878, 874)
 stable_id = "main_building"
+
+[node name="办事处储物柜" parent="Middle/建筑1/Interior" instance=ExtResource("cabinet")]
+position = Vector2(-220, 0)
+stable_id = "office"
+loot_rolls = 1
+
+[node name="文具店储物柜" parent="Middle/建筑1/Interior" instance=ExtResource("cabinet")]
+position = Vector2(415, 0)
+stable_id = "shop"
+loot_rolls = 1
 
 [node name="护栏" parent="Middle" unique_id=564433327 instance=ExtResource("r6")]
 position = Vector2(661, 874)
@@ -114,11 +141,11 @@ position = Vector2(3147, 872)
 [node name="红绿灯" parent="Middle" unique_id=532557208 instance=ExtResource("r12")]
 position = Vector2(3529, 874)
 
-[node name="东口" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
-position = Vector2(3650, 874)
-visible = false
-kind = 0
-title = "东口"
+[node name="前往邮电新村" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
+position = Vector2(1400, 874)
+title = "前往邮电新村"
+pair_id = "postal_siping"
+other_street_id = "street_postal"
 
 [node name="障碍物" parent="Middle" unique_id=990238010 instance=ExtResource("r14")]
 position = Vector2(3867, 874)
@@ -127,6 +154,21 @@ scale = Vector2(1, 0.99387234)
 [node name="路边饮用水" parent="Middle" unique_id=906836499 instance=ExtResource("r16")]
 position = Vector2(910, 874)
 stable_id = "road_water"
+
+[node name="街边废料" parent="Middle" instance=ExtResource("r16")]
+position = Vector2(2180, 874)
+stable_id = "street_salvage"
+spawn_chance = 0.8
+loot_weights = Dictionary[String, float]({"copper": 3.0, "tools": 1.0})
+[node name="Art" parent="Middle/街边废料" index="0"]
+texture = ExtResource("scrap")
+
+
+[node name="DropPath" type="Path2D" parent="Middle/街边废料"]
+curve = SubResource("ScrapPath")
+[node name="办事处轿车" parent="Middle" instance=ExtResource("car")]
+position = Vector2(2480, 874)
+stable_id = "office_sedan"
 
 [node name="Front" type="Node2D" parent="." unique_id=689836704]
 z_index = 4
@@ -154,3 +196,13 @@ position = Vector2(650, 874)
 [editable path="Middle/地库/Middle/饮用水"]
 [editable path="Middle/地库/Middle/地库出口"]
 [editable path="Middle/地库入口"]
+[editable path="Middle/建筑1"]
+[editable path="Middle/地铁站"]
+[editable path="Middle/障碍物"]
+[editable path="Middle/路边饮用水"]
+[editable path="Middle/前往邮电新村"]
+[editable path="Middle/建筑1/Interior/办事处储物柜"]
+[editable path="Middle/建筑1/Interior/文具店储物柜"]
+[editable path="Middle/地库/Middle/写字楼储物柜"]
+[editable path="Middle/街边废料"]
+[editable path="Middle/办事处轿车"]

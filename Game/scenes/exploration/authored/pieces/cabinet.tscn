@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/temp/items/locked_case.png" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Reach"]
+resource_local_to_scene = true
+size = Vector2(108, 110)
+
+[node name="储物柜" type="Node2D"]
+script = ExtResource("1")
+kind = 10
+title = "储物柜"
+loot_weights = Dictionary[String, float]({"book": 45.0, "copper": 35.0, "water": 20.0})
+
+[node name="Art" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+position = Vector2(0, -35)
+scale = Vector2(0.8, 0.8)
+
+[node name="Interaction" type="Area2D" parent="."]
+position = Vector2(0, -55)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction"]
+shape = SubResource("Reach")

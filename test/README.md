@@ -21,7 +21,7 @@ python test/tools/run_tests.py --godot "C:\Godot\Godot_v4.7.2-stable_win64.exe"
 
 ## 用例与工具
 
-统一入口目前包含26组：导入、18组 Godot 流程、临时素材、美术工具、内容编辑器、Godot 独立编辑器启动接入和原生测试器接入。内容编辑器组还会在隔离 Game 副本中进行资源导入、Godot 关卡预览和剧情运行检查。
+统一入口目前包含27组：导入、21组 Godot 流程、临时素材、美术工具、内容编辑器、Godot 独立编辑器启动接入和原生测试器接入。内容编辑器组还会在隔离 Game 副本中进行资源导入、Godot 关卡预览和剧情运行检查。
 
 | 用例 | 覆盖内容 |
 | --- | --- |
@@ -100,7 +100,7 @@ python test/tools/check_desktop_editor.py
 该测试直接连接程序内置的 Qt WebEngine 页面，验证地图、物品、客户保存、双向路径、单实例与关闭，不启动浏览器程序。仍保留原三套浏览器回归测试，以核对共享界面全部功能。Qt 桌面依赖安装在另一解释器时，可设 `METRO_EDITOR_PYTHON=/path/to/python`；测试记录和截图保存在 `results/desktop-editor/` 与每轮结果的 `desktop-bridge/`。
 
 
-`cases/test_geometry_contract.gd` 验证不规则占位的空洞利用、旋转镜像、存档重叠检查、手动贴图绑定、楼层高度，以及直线/弧线随机生成与同日稳定性，已纳入统一入口。目录浏览器测试包含框选增删格子、贴图拖动缩放旋转、楼层增减、物理/贴图层切换和弧线控制点拖动，截图保存在 `results/catalog-ui/`。
+`cases/test_native_neighborhood.gd` 验证六站原生出站、贴图与判定编辑保存、街道往返、柜子和怪物交互，以及 `Path2D` 物资落点，已纳入统一入口。
 
 存档维护检查 `test_save_management.gd` 验证确认/取消、修复备份、无损重排、缺失定义/空间不足/核心数据异常时停止，以及删除隔离。
 
@@ -138,3 +138,21 @@ python test/tools/check_desktop_editor.py
 使用图形显示运行 `test_preparation.gd` 时会输出 `departure-equipment.png`，并比较物品目录刷新前后的格子像素，防止原位UI中的纹理变白。
 
 `cases/test_equipment_storage.gd` 覆盖空白画布不占格、负锚点保存、拖拽抓取偏移、出发无损整理、四装备位置、大小背包切换、无背包无储物页、单件主动位及口袋、20版保存与旧版迁移、悬挂点实际安装位置、家具提示层级。图形模式额外用不透明高层遮挡物验证提示文字仍显示；截图在 `results/equipment-storage/`。家具编辑器浏览器回归验证锚点拖动、旋转缩放后保存及非法多点数据拒绝。
+
+## 场景和 UI 专项
+
+`native_neighborhood` 组从正常整备界面验收海伦路、邮电新村、四平路的出站与双向切换，并用 Godot 的场景保存机制验证贴图、碰撞、交互区、落点、怪物命中区及柜子掉落表的实例改动。还检查迁入柜子与旧存档领取位、车辆美术与编号、怪物攻击、NPC 对话和沿曲线生成的资源点。
+
+`test/tools/check_street_editor_desktop.py` 使用独立编辑器同款 Qt WebEngine 测试现场预览、右侧入口、落点保存和切站。运行前将 `METRO_EDITOR_TEST_GAME` 指向已导入的隔离 Game 副本，设置 `METRO_GODOT` 与 `METRO_TEST_RESULTS`。脚本会修改该副本的邮电新村场景。
+
+`test/tools/check_street_graph.py` 在已导入的隔离副本上检查新增站点、编辑及移除双向连接、重复连接校验，以及正常出站和往返。将 `METRO_GRAPH_TEST_GAME` 指向该副本，并设置 `METRO_GODOT` 与 `METRO_TEST_RESULTS`。桌面专项设置 `METRO_TEST_STREET_GRAPH=1` 时也会操作新增关卡和连线。
+
+`run_tests.py` 的 `editor_authoring` 组验证街道配对、跨街状态、地库计时、障碍、小地图窗口和原生 UI 动画。需要验证独立编辑窗口时，可另运行：
+
+```powershell
+$env:METRO_EDITOR_PYTHON = (Resolve-Path .venv-editor/Scripts/python.exe).Path
+$env:METRO_BROWSER = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+node test/tools/check_ui_authoring.cjs
+```
+
+该脚本需要 Node 能加载 `playwright`；未配置 `METRO_BROWSER` 时用 Playwright 自带 Chromium。它启动临时回环服务，验证 UI 开关、组缩放、保存和导出。导出的测试场景保存在 `test/results/ui-authoring-*/`，可把其绝对路径作为 `test_editor_authoring.gd` 的 `--exported-scene=` 参数，验证 Godot 加载后的交互。

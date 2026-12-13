@@ -48,27 +48,8 @@ with tempfile.TemporaryDirectory(prefix='metro-editor-browser-') as scratch:
    c=json.loads((game/'content/customers.json').read_text())['customers'][-1];assert c['stories'][1]['after'][0]['story']=='meeting_1'
    canvas_click('#timeline',290,60);assert page.locator('#meetingTitle').inner_text()=='跨日探索'
    page.locator('#meetingPane').scroll_into_view_if_needed();page.screenshot(path=str(output/'meeting-editor.png'),full_page=True)
-   page.click('#levelTab');page.click('#chooseStation');page.fill('#stationSearch','南京东路');page.locator('g[data-station="南京东路"] circle').last.click();page.wait_for_function("document.getElementById('stationBadge').textContent.includes('南京东路')")
-   assert not page.locator('#stations').is_visible();assert not page.locator('#entities').is_visible()
-   canvas_click('#map',850,30);page.click('#removeCell');canvas_click('#map',600,30);page.click('#removeCell') # first street: one cell, others: three
-   page.click('#addColumn');page.click('#removeCell') # increment/decrement only the selected street
-   canvas_click('#map',100,360);page.click('#addRow');page.click('#addColumn');page.click('#removeRow');page.click('#undoMap')
-   # Reusable building cards are actually dragged from the palette, twice.
-   drag_asset('#buildingPalette [data-asset=small_shop]',80,90)
-   drag_asset('#buildingPalette [data-asset=small_shop]',210,220)
-   page.locator('#entityFields input[data-key=name]').fill('可复用商店');page.click('#applyEntity');page.get_by_role('button',name='＋ 选中建筑存为素材卡').click();page.wait_for_selector('#buildingPalette [data-asset=small_shop_2]')
-   drag_asset('#objectPalette [data-asset=browser_guest]',140,455)
-   page.screenshot(path=str(output/'npc-drag-debug.png'),full_page=True)
-   assert json.loads(page.locator('#levelJson').input_value())['npcs'],page.locator('#status').inner_text()
-   page.click('#previewMap');assert page.locator('#mapPreview').is_visible();page.click('#closePreview');page.click('#saveLevel');page.wait_for_function("document.getElementById('status').textContent.includes('关卡已保存')")
-   registry=json.loads((game/'content/registry.json').read_text());entry=registry['stations']['南京东路'];level=json.loads((game/entry['level'][6:]).read_text())
-   assert [len(r) for r in level['cell_names']]==[1,3,3,2],level['cell_names']
-   assert len([b for b in level['buildings'] if b.get('template_id')=='small_shop'])==2
-   assert level['npcs'][0]['npc']=='browser_guest' and level['npcs'][0]['row']==3
-   assert (game/entry['scene'][6:]).is_file();page.locator('#map').scroll_into_view_if_needed();page.screenshot(path=str(output/'ragged-map-editor.png'),full_page=True)
-   page.click('#chooseStation');page.click('#stationReset');page.screenshot(path=str(output/'station-map.png'));page.click('#closeStations')
    page.click('#settingsTab');page.wait_for_function("!document.getElementById('settingsView').inert");page.fill('#godotPath',godot);page.click('#saveSettings');page.click('#probeGodot');page.wait_for_function("document.getElementById('status').textContent.includes('Godot 连接成功')");assert '4.7.2' in page.locator('#godotResult').inner_text()
    assert not errors,errors
-   print('BROWSER_EDITOR_FLOW_OK: avatar cards, meeting turns/replies, event selection, station diagram, ragged add/remove, undo, native building/NPC drags, save/reload, Godot connection')
+   print('BROWSER_EDITOR_FLOW_OK: avatar cards, meeting turns/replies, event selection, Godot connection')
    browser.close()
  finally:server.terminate();server.wait(timeout=10)

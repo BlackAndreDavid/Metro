@@ -46,6 +46,7 @@ func run() -> void:
 	await open_and_close(home,"refreshed home")
 	home.use_hotspot("gear")
 	home.state.installed_charge = 100
+	home.state.station = "邮电新村"
 	home.confirm_departure()
 	await open_and_close(home,"exploration")
 	home.queue_free()

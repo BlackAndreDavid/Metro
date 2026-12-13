@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/link_front.png" id="r2"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
+resource_local_to_scene = true
 size = Vector2(115, 108)
 
 [node name="前切换点" type="Node2D"]

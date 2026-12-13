@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/car.png" id="r2"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
+resource_local_to_scene = true
 size = Vector2(170, 120)
 
 [node name="汽车" type="Node2D"]

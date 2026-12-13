@@ -154,3 +154,4 @@ position = Vector2(650, 874)
 [editable path="Middle/地库/Middle/饮用水"]
 [editable path="Middle/地库/Middle/地库出口"]
 [editable path="Middle/地库入口"]
+[editable path="Middle/障碍物"]

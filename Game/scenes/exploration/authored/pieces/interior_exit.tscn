@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
+resource_local_to_scene = true
 size = Vector2(128, 115)
 
 [node name="内部出口" type="Node2D"]

@@ -14,6 +14,8 @@ var sense_clock := 0.0
 var animation_clock := 0.0
 var attack_hit := false
 var pounce_direction := 1.0
+var hitbox_offset := Vector2.ZERO
+var hitbox_enabled := true
 var rng := RandomNumberGenerator.new()
 
 func _init(spec: Dictionary = {}, placement: Dictionary = {}) -> void:
@@ -31,7 +33,7 @@ func senses() -> Dictionary: return definition.get("alert",{})
 func attack() -> Dictionary: return definition.get("attack",{})
 func body_rect(ground: float) -> Rect2:
 	var size := Vector2(float(sprite().get("collision_width",128)),float(sprite().get("collision_height",32)))
-	return Rect2(Vector2(x-size.x/2,ground-size.y-attack_jump()),size)
+	return Rect2(Vector2(x-size.x/2,ground-size.y-attack_jump()) + hitbox_offset,size)
 
 func attack_jump() -> float:
 	if action != "pounce": return 0.0
@@ -68,6 +70,9 @@ func step(delta: float, player: Dictionary, limits: Vector2, ground: float) -> D
 	var half: float = float(sprite().get("collision_width",128))/2
 	var minimum := limits.x+half
 	var maximum := limits.y-half
+	if minimum > maximum:
+		minimum = (limits.x + limits.y) / 2.0
+		maximum = minimum
 	timer -= delta
 	if action == "recovery":
 		if timer <= 0:
@@ -77,7 +82,7 @@ func step(delta: float, player: Dictionary, limits: Vector2, ground: float) -> D
 	if action == "pounce":
 		x = clampf(x+pounce_direction*float(attack().get("speed",480))*delta,minimum,maximum)
 		var player_rect := Rect2(Vector2(float(player.get("x",0))-16,ground-64),Vector2(32,64))
-		if exposed and not attack_hit and body_rect(ground).intersects(player_rect):
+		if hitbox_enabled and exposed and not attack_hit and body_rect(ground).intersects(player_rect):
 			attack_hit = true
 			result = {"time_penalty":float(attack().get("time_penalty",5)),"slow_seconds":float(attack().get("slow_seconds",2)),"slow_multiplier":float(attack().get("slow_multiplier",0.8))}
 		if timer <= 0:
