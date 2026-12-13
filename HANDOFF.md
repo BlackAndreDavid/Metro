@@ -1,5 +1,15 @@
 # 终末地铁：项目交接与持续工作记录
 
+## 2026-12-13 线路图 PSD 1:1 还原与交互接入（`Demos/Metro-main-1213/Metro`）
+
+本副本由 `Metro-main-1210` 复制新建，已将 `UIs/metro_line/metro_line.psd`（3840×2160）的分层视觉完整接入线路图界面（保持 `1280×720` 逻辑视口与 `3840×2160` 4K 输出 `3:1` 对齐，保留原 `Metro-main-1210` 未改动）：
+
+- 新增导出脚本 [tools/art/export_metro_line_psd.py](tools/art/export_metro_line_psd.py)，将 PSD 导出的切图（`screen_bg.png`、`grid.png`、`dark_angle_0/1.png`、`screen_frame.png`、`selected_badge.png`、`info_board.png`、`lightning_icon.png`、`move_button.png`、`route_arrow_dir.png`、4K 分块 `line_grey` / `station_symbols` / `station_names` 及全部 22 条带外发光与描边的高亮线路 `line_hi_*`）写入 `Game/assets/textures/ui_metro_map/`，并将 76 个 Demo 站点坐标与官方英文名写入 `Game/content/metro_psd_layout.json`。
+- 新增柔光着色器 [Game/assets/shaders/soft_light.gdshader](Game/assets/shaders/soft_light.gdshader) 复现 PSD `dark_angle` 柔光混合；新增 [Game/scripts/map/psd_rail_map.gd](Game/scripts/map/psd_rail_map.gd) 与 [Game/scripts/map/connector_overlay.gd](Game/scripts/map/connector_overlay.gd)，重构 [Game/scenes/map/network_page.tscn](Game/scenes/map/network_page.tscn) 与 [Game/scripts/map/metro_map.gd](Game/scripts/map/metro_map.gd)。
+- 交互与数据规则：保留全图灰线与全部站名显示，当前仅开放 `四平路`、`抚顺路`、`江浦路`、`同济大学`、`国权路`、`江湾体育场`、`复旦大学`、`五角场` 8 个可交互站点（并在 [Game/content/network_map.json](Game/content/network_map.json) 补全 `江湾体育场`、`复旦大学` 路由节点）；点击站点后平滑缩放并居中至左侧可视中心 `(443, 360)`，点亮该站所属线路，动态连接黄色发光引导折线，并在右侧刷新 `站内交易表`（收购）/ `站内出售表`（出售）/ `设施与情报` / `移动到 XX`；支持左键拖拽平移与滚轮缩放；HUD 仅保留左上角「返回」按钮。
+- 字体与物价：在 [Game/assets/fonts/](Game/assets/fonts/) 生成静态 `NotoSansSC-Bold.ttf` 与 `NotoSansSC-Medium.ttf` 应用于除地图站名图层外的全部界面与面板文字；在 [Game/content/items.json](Game/content/items.json) 新增 `gauze`（纱布）、`dressing_pack`（换药包）、`comm_module`（车载通讯模块），并在 [Game/scripts/cabin_markets.gd](Game/scripts/cabin_markets.gd) 配置 8 站供需报价。
+- 本轮验证（Godot 4.7.2）：`test_network_runtime.gd`（`NETWORK_RUNTIME_OK`）、`test_item_map_flow.gd`（20/20）、`test_home_flow.gd`（32/32）、`test_commerce_flow.gd`（30/30）、`test_preparation.gd`（37/37）、`test_psd_map_ui.gd`（239/239）全部无错误通过；实机 `1280×720` OpenGL 截图检查了四平路、同济大学、复旦大学、江湾体育场视觉与面板联动效果。未验证真实 4K 全屏实机显示及全套 27 项非地图测试。
+
 ## 2026-12-10 交易、仓库 UI 与旧界面排查
 
 本轮直接修改当前 UI v2：交易窗口、柜子与背包、预备仓库及其他家具储物的全屏入口使用整备页同源车厢背景和灰色面板；顾客、站点、订单、价格、仓库与背包仍使用原状态。共享物品格改为中性灰，仓库与背包按容器真实尺寸缩放并居中，装修里的窄侧栏仍保持独立布局。新增 `Game/scripts/ui/metro_artwork.gd` 管理共享背景。游戏内部 1280×720 视口检查交易、柜子和预备仓库；Godot 4.7.2 隔离回归 commerce_flow 30/30、equipment_storage 43/43、preparation 37/37、home_flow 32/32、exploration_hud 35/35。未完成真实 4K、各分辨率和全路径人工拖放验收。

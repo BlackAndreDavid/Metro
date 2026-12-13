@@ -1,0 +1,1685 @@
+{
+  "version": 1,
+  "psd_canvas": [
+    3840,
+    2160
+  ],
+  "logic_viewport": [
+    1280,
+    720
+  ],
+  "psd_to_logic_scale": 0.3333333333333333,
+  "map_viewport_psd_rect": [
+    24,
+    13,
+    2610,
+    2134
+  ],
+  "map_viewport_psd_center": [
+    1329.0,
+    1080.0
+  ],
+  "connector_target_psd": [
+    2701.0,
+    200.0
+  ],
+  "ui_rects_psd": {
+    "info_board": [
+      2635,
+      55,
+      1134,
+      2046
+    ],
+    "lightning_icon": [
+      3563,
+      1272,
+      67,
+      101
+    ],
+    "move_button": [
+      2816,
+      1847,
+      764,
+      181
+    ],
+    "route_arrow": [
+      3289,
+      1767,
+      230,
+      232
+    ],
+    "selected_badge_size": [
+      338,
+      127
+    ]
+  },
+  "layers": {
+    "line_grey": [
+      {
+        "texture": "res://assets/textures/ui_metro_map/line_grey_r0_c0.png",
+        "rect": [
+          -3382,
+          -253,
+          4096,
+          4096
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/line_grey_r0_c1.png",
+        "rect": [
+          714,
+          -230,
+          2889,
+          4073
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/line_grey_r1_c0.png",
+        "rect": [
+          -2935,
+          3843,
+          3649,
+          2034
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/line_grey_r1_c1.png",
+        "rect": [
+          714,
+          3843,
+          3313,
+          1792
+        ]
+      }
+    ],
+    "station_symbols": [
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_symbols_r0_c0.png",
+        "rect": [
+          -3384,
+          -247,
+          4095,
+          4095
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_symbols_r0_c1.png",
+        "rect": [
+          711,
+          -232,
+          2886,
+          4080
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_symbols_r1_c0.png",
+        "rect": [
+          -2937,
+          3848,
+          3622,
+          2027
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_symbols_r1_c1.png",
+        "rect": [
+          724,
+          3848,
+          3314,
+          1789
+        ]
+      }
+    ],
+    "station_names": [
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_names_r0_c0.png",
+        "rect": [
+          -3596,
+          -268,
+          4096,
+          4053
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_names_r0_c1.png",
+        "rect": [
+          500,
+          -311,
+          3131,
+          4096
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_names_r1_c0.png",
+        "rect": [
+          -3289,
+          3785,
+          3789,
+          2179
+        ]
+      },
+      {
+        "texture": "res://assets/textures/ui_metro_map/station_names_r1_c1.png",
+        "rect": [
+          500,
+          3785,
+          3927,
+          1959
+        ]
+      }
+    ],
+    "highlight_lines": {
+      "1": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_1_r0_c0.png",
+          "rect": [
+            -1225,
+            -32,
+            1856,
+            4090
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_1_r1_c0.png",
+          "rect": [
+            -1342,
+            4058,
+            188,
+            153
+          ]
+        }
+      ],
+      "2": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_2_r0_c0.png",
+          "rect": [
+            -2625,
+            2282,
+            4090,
+            486
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_2_r0_c1.png",
+          "rect": [
+            1465,
+            2697,
+            2573,
+            1850
+          ]
+        }
+      ],
+      "3": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_3_r0_c0.png",
+          "rect": [
+            -823,
+            -242,
+            2269,
+            3976
+          ]
+        }
+      ],
+      "4": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_4_r0_c0.png",
+          "rect": [
+            -681,
+            1783,
+            2123,
+            1359
+          ]
+        }
+      ],
+      "5": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_5_r0_c0.png",
+          "rect": [
+            -2053,
+            4166,
+            1550,
+            1531
+          ]
+        }
+      ],
+      "6": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_6_r0_c0.png",
+          "rect": [
+            336,
+            394,
+            2401,
+            3661
+          ]
+        }
+      ],
+      "7": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_7_r0_c0.png",
+          "rect": [
+            -696,
+            -264,
+            2738,
+            3903
+          ]
+        }
+      ],
+      "8": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_8_r0_c0.png",
+          "rect": [
+            342,
+            776,
+            1712,
+            4091
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_8_r1_c0.png",
+          "rect": [
+            342,
+            4867,
+            47,
+            109
+          ]
+        }
+      ],
+      "9": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_9_r0_c0.png",
+          "rect": [
+            -2946,
+            2680,
+            4090,
+            2297
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_9_r0_c1.png",
+          "rect": [
+            1144,
+            2274,
+            2471,
+            453
+          ]
+        }
+      ],
+      "10": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_10_r0_c0.png",
+          "rect": [
+            -2121,
+            370,
+            4091,
+            2556
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_10_r0_c1.png",
+          "rect": [
+            1970,
+            370,
+            697,
+            48
+          ]
+        }
+      ],
+      "11": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_11_r0_c0.png",
+          "rect": [
+            -3112,
+            -25,
+            3543,
+            4090
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_11_r1_c0.png",
+          "rect": [
+            360,
+            4065,
+            619,
+            208
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_11_r1_c1.png",
+          "rect": [
+            979,
+            4225,
+            1733,
+            390
+          ]
+        }
+      ],
+      "12": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_12_r0_c0.png",
+          "rect": [
+            -1921,
+            1779,
+            4091,
+            1869
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_12_r0_c1.png",
+          "rect": [
+            2170,
+            1779,
+            904,
+            543
+          ]
+        }
+      ],
+      "13": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_13_r0_c0.png",
+          "rect": [
+            -1943,
+            1926,
+            4091,
+            1926
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_13_r0_c1.png",
+          "rect": [
+            2148,
+            3805,
+            773,
+            47
+          ]
+        }
+      ],
+      "14": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_14_r0_c0.png",
+          "rect": [
+            -1963,
+            1053,
+            4089,
+            1475
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_14_r0_c1.png",
+          "rect": [
+            2126,
+            2281,
+            953,
+            449
+          ]
+        }
+      ],
+      "15": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_15_r0_c0.png",
+          "rect": [
+            -996,
+            285,
+            417,
+            4089
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_15_r1_c0.png",
+          "rect": [
+            -1013,
+            4374,
+            346,
+            684
+          ]
+        }
+      ],
+      "16": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_16_r0_c0.png",
+          "rect": [
+            1716,
+            3410,
+            2260,
+            2237
+          ]
+        }
+      ],
+      "17": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_17_r0_c0.png",
+          "rect": [
+            -3394,
+            2284,
+            1323,
+            856
+          ]
+        }
+      ],
+      "18": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_18_r0_c0.png",
+          "rect": [
+            123,
+            535,
+            1644,
+            4091
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_18_r1_c0.png",
+          "rect": [
+            1719,
+            4626,
+            48,
+            623
+          ]
+        }
+      ],
+      "pujiang": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_pujiang_r0_c0.png",
+          "rect": [
+            363,
+            4925,
+            331,
+            465
+          ]
+        }
+      ],
+      "jinshan": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_jinshan_r0_c0.png",
+          "rect": [
+            -2874,
+            3752,
+            2052,
+            2136
+          ]
+        }
+      ],
+      "airport": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_airport_r0_c0.png",
+          "rect": [
+            -2073,
+            2524,
+            4091,
+            1826
+          ]
+        },
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_airport_r0_c1.png",
+          "rect": [
+            2018,
+            4303,
+            2020,
+            241
+          ]
+        }
+      ],
+      "maglev": [
+        {
+          "texture": "res://assets/textures/ui_metro_map/line_hi_maglev_r0_c0.png",
+          "rect": [
+            1719,
+            3417,
+            2317,
+            1132
+          ]
+        }
+      ]
+    }
+  },
+  "stations": {
+    "上海体育场": {
+      "slug": "shanghai-stadium",
+      "en_name": "Shanghai Stadium",
+      "center": [
+        -376.5,
+        3125.5
+      ],
+      "bbox": [
+        -384,
+        3117,
+        -369,
+        3134
+      ],
+      "is_transfer": false
+    },
+    "鲁班路": {
+      "slug": "luban-road",
+      "en_name": "Luban Road",
+      "center": [
+        341.5,
+        3111.5
+      ],
+      "bbox": [
+        334,
+        3103,
+        349,
+        3120
+      ],
+      "is_transfer": false
+    },
+    "南浦大桥": {
+      "slug": "nanpu-bridge",
+      "en_name": "Nanpu Bridge",
+      "center": [
+        799.0,
+        3111.5
+      ],
+      "bbox": [
+        792,
+        3103,
+        806,
+        3120
+      ],
+      "is_transfer": false
+    },
+    "塘桥": {
+      "slug": "tangqiao",
+      "en_name": "Tangqiao",
+      "center": [
+        1038.5,
+        3125.5
+      ],
+      "bbox": [
+        1031,
+        3117,
+        1046,
+        3134
+      ],
+      "is_transfer": false
+    },
+    "向城路": {
+      "slug": "xiangcheng-road",
+      "en_name": "Xiangcheng Road",
+      "center": [
+        1425.5,
+        2932.5
+      ],
+      "bbox": [
+        1417,
+        2925,
+        1434,
+        2940
+      ],
+      "is_transfer": false
+    },
+    "杨树浦路": {
+      "slug": "yangshupu-road",
+      "en_name": "Yangshupu Road",
+      "center": [
+        1425.5,
+        2102.5
+      ],
+      "bbox": [
+        1417,
+        2095,
+        1434,
+        2110
+      ],
+      "is_transfer": false
+    },
+    "临平路": {
+      "slug": "linping-road",
+      "en_name": "Linping Road",
+      "center": [
+        1269.5,
+        1799.5
+      ],
+      "bbox": [
+        1262,
+        1791,
+        1277,
+        1808
+      ],
+      "is_transfer": false
+    },
+    "中华艺术宫": {
+      "slug": "china-art-museum",
+      "en_name": "China Art Museum",
+      "center": [
+        611.0,
+        3363.5
+      ],
+      "bbox": [
+        603,
+        3356,
+        619,
+        3371
+      ],
+      "is_transfer": false
+    },
+    "中兴路": {
+      "slug": "zhongxing-road",
+      "en_name": "Zhongxing Road",
+      "center": [
+        597.5,
+        1704.0
+      ],
+      "bbox": [
+        589,
+        1697,
+        606,
+        1711
+      ],
+      "is_transfer": false
+    },
+    "西藏北路": {
+      "slug": "north-xizang-road",
+      "en_name": "North Xizang Road",
+      "center": [
+        597.5,
+        1549.0
+      ],
+      "bbox": [
+        589,
+        1542,
+        606,
+        1556
+      ],
+      "is_transfer": false
+    },
+    "曲阳路": {
+      "slug": "quyang-road",
+      "en_name": "Quyang Road",
+      "center": [
+        1091.5,
+        1469.5
+      ],
+      "bbox": [
+        1084,
+        1461,
+        1099,
+        1478
+      ],
+      "is_transfer": false
+    },
+    "鞍山新村": {
+      "slug": "anshan-xincun",
+      "en_name": "Anshan Xincun",
+      "center": [
+        1513.0,
+        1641.5
+      ],
+      "bbox": [
+        1506,
+        1633,
+        1520,
+        1650
+      ],
+      "is_transfer": false
+    },
+    "黄兴路": {
+      "slug": "huangxing-road",
+      "en_name": "Huangxing Road",
+      "center": [
+        1893.5,
+        1627.5
+      ],
+      "bbox": [
+        1886,
+        1619,
+        1901,
+        1636
+      ],
+      "is_transfer": false
+    },
+    "延吉中路": {
+      "slug": "middle-yanji-road",
+      "en_name": "Middle Yanji Road",
+      "center": [
+        2037.5,
+        1547.0
+      ],
+      "bbox": [
+        2029,
+        1540,
+        2046,
+        1554
+      ],
+      "is_transfer": false
+    },
+    "江湾体育场": {
+      "slug": "jiangwan-stadium",
+      "en_name": "Jiangwan Stadium",
+      "center": [
+        1677.5,
+        1134.5
+      ],
+      "bbox": [
+        1667,
+        1124,
+        1688,
+        1145
+      ],
+      "is_transfer": false
+    },
+    "五角场": {
+      "slug": "wujiaochang",
+      "en_name": "Wujiaochang",
+      "center": [
+        1602.5,
+        1208.5
+      ],
+      "bbox": [
+        1592,
+        1198,
+        1613,
+        1219
+      ],
+      "is_transfer": false
+    },
+    "同济大学": {
+      "slug": "tongji-university",
+      "en_name": "Tongji University",
+      "center": [
+        1398.5,
+        1412.5
+      ],
+      "bbox": [
+        1388,
+        1402,
+        1409,
+        1423
+      ],
+      "is_transfer": false
+    },
+    "邮电新村": {
+      "slug": "youdian-xincun",
+      "en_name": "Youdian Xincun",
+      "center": [
+        1135.5,
+        1675.5
+      ],
+      "bbox": [
+        1125,
+        1665,
+        1146,
+        1686
+      ],
+      "is_transfer": false
+    },
+    "四川北路": {
+      "slug": "north-sichuan-road",
+      "en_name": "North Sichuan Road",
+      "center": [
+        898.5,
+        1913.5
+      ],
+      "bbox": [
+        888,
+        1903,
+        909,
+        1924
+      ],
+      "is_transfer": false
+    },
+    "上海图书馆": {
+      "slug": "shanghai-library",
+      "en_name": "Shanghai Library",
+      "center": [
+        -264.5,
+        2702.5
+      ],
+      "bbox": [
+        -272,
+        2694,
+        -257,
+        2711
+      ],
+      "is_transfer": false
+    },
+    "国际客运中心": {
+      "slug": "international-cruise-terminal",
+      "en_name": "International Cruise Terminal",
+      "center": [
+        1003.0,
+        2053.5
+      ],
+      "bbox": [
+        996,
+        2045,
+        1010,
+        2062
+      ],
+      "is_transfer": false
+    },
+    "提篮桥": {
+      "slug": "tilanqiao",
+      "en_name": "Tilanqiao",
+      "center": [
+        1179.5,
+        2053.5
+      ],
+      "bbox": [
+        1172,
+        2045,
+        1187,
+        2062
+      ],
+      "is_transfer": false
+    },
+    "宁国路": {
+      "slug": "ningguo-road",
+      "en_name": "Ningguo Road",
+      "center": [
+        1893.5,
+        1809.5
+      ],
+      "bbox": [
+        1886,
+        1801,
+        1901,
+        1818
+      ],
+      "is_transfer": false
+    },
+    "复旦大学": {
+      "slug": "fudan-university",
+      "en_name": "Fudan University",
+      "center": [
+        1397.5,
+        1146.5
+      ],
+      "bbox": [
+        1389,
+        1139,
+        1406,
+        1154
+      ],
+      "is_transfer": false
+    },
+    "抚顺路": {
+      "slug": "fushun-road",
+      "en_name": "Fushun Road",
+      "center": [
+        1658.5,
+        1437.0
+      ],
+      "bbox": [
+        1648,
+        1426,
+        1669,
+        1448
+      ],
+      "is_transfer": false
+    },
+    "平凉路": {
+      "slug": "pingliang-road",
+      "en_name": "Pingliang Road",
+      "center": [
+        1750.0,
+        1968.5
+      ],
+      "bbox": [
+        1742,
+        1961,
+        1758,
+        1976
+      ],
+      "is_transfer": false
+    },
+    "丹阳路": {
+      "slug": "danyang-road",
+      "en_name": "Danyang Road",
+      "center": [
+        1750.0,
+        2100.5
+      ],
+      "bbox": [
+        1742,
+        2093,
+        1758,
+        2108
+      ],
+      "is_transfer": false
+    },
+    "迎春路": {
+      "slug": "yingchun-road",
+      "en_name": "Yingchun Road",
+      "center": [
+        1750.0,
+        2934.5
+      ],
+      "bbox": [
+        1742,
+        2927,
+        1758,
+        2942
+      ],
+      "is_transfer": false
+    },
+    "芳芯路": {
+      "slug": "fangxin-road",
+      "en_name": "Fangxin Road",
+      "center": [
+        1750.0,
+        3618.5
+      ],
+      "bbox": [
+        1742,
+        3611,
+        1758,
+        3626
+      ],
+      "is_transfer": false
+    },
+    "北中路": {
+      "slug": "beizhong-road",
+      "en_name": "Beizhong Road",
+      "center": [
+        1750.0,
+        3722.5
+      ],
+      "bbox": [
+        1742,
+        3715,
+        1758,
+        3730
+      ],
+      "is_transfer": false
+    },
+    "延安西路": {
+      "slug": "west-yan-an-road",
+      "en_name": "West Yan'an Road",
+      "center": [
+        -661.0,
+        2504.5
+      ],
+      "bbox": [
+        -689,
+        2497,
+        -633,
+        2512
+      ],
+      "is_transfer": false
+    },
+    "中潭路": {
+      "slug": "zhongtan-road",
+      "en_name": "Zhongtan Road",
+      "center": [
+        147.5,
+        1791.0
+      ],
+      "bbox": [
+        140,
+        1760,
+        155,
+        1822
+      ],
+      "is_transfer": false
+    },
+    "宝山路": {
+      "slug": "baoshan-road",
+      "en_name": "Baoshan Road",
+      "center": [
+        714.5,
+        1797.5
+      ],
+      "bbox": [
+        707,
+        1773,
+        722,
+        1822
+      ],
+      "is_transfer": false
+    },
+    "上海体育馆": {
+      "slug": "shanghai-indoor-stadium",
+      "en_name": "Shanghai Indoor Stadium",
+      "center": [
+        -592.0,
+        3119.5
+      ],
+      "bbox": [
+        -626,
+        3096,
+        -558,
+        3143
+      ],
+      "is_transfer": true
+    },
+    "陕西南路": {
+      "slug": "south-shaanxi-road",
+      "en_name": "South Shaanxi Road",
+      "center": [
+        129.0,
+        2689.0
+      ],
+      "bbox": [
+        105,
+        2645,
+        153,
+        2733
+      ],
+      "is_transfer": true
+    },
+    "人民广场": {
+      "slug": "people-s-square",
+      "en_name": "People's Square",
+      "center": [
+        576.5,
+        2300.5
+      ],
+      "bbox": [
+        528,
+        2276,
+        625,
+        2325
+      ],
+      "is_transfer": true
+    },
+    "汉中路": {
+      "slug": "hanzhong-road",
+      "en_name": "Hanzhong Road",
+      "center": [
+        362.5,
+        2049.0
+      ],
+      "bbox": [
+        314,
+        2025,
+        411,
+        2073
+      ],
+      "is_transfer": true
+    },
+    "上海火车站": {
+      "slug": "shanghai-railway-station",
+      "en_name": "Shanghai Railway Station",
+      "center": [
+        382.0,
+        1794.5
+      ],
+      "bbox": [
+        359,
+        1749,
+        405,
+        1840
+      ],
+      "is_transfer": true
+    },
+    "中山公园": {
+      "slug": "zhongshan-park",
+      "en_name": "Zhongshan Park",
+      "center": [
+        -660.0,
+        2300.5
+      ],
+      "bbox": [
+        -703,
+        2276,
+        -617,
+        2325
+      ],
+      "is_transfer": true
+    },
+    "南京西路": {
+      "slug": "west-nanjing-road",
+      "en_name": "West Nanjing Road",
+      "center": [
+        163.5,
+        2300.5
+      ],
+      "bbox": [
+        108,
+        2276,
+        219,
+        2325
+      ],
+      "is_transfer": true
+    },
+    "南京东路": {
+      "slug": "east-nanjing-road",
+      "en_name": "East Nanjing Road",
+      "center": [
+        829.0,
+        2300.5
+      ],
+      "bbox": [
+        796,
+        2276,
+        862,
+        2325
+      ],
+      "is_transfer": true
+    },
+    "世纪大道": {
+      "slug": "century-avenue",
+      "en_name": "Century Avenue",
+      "center": [
+        1426.5,
+        2710.5
+      ],
+      "bbox": [
+        1383,
+        2686,
+        1470,
+        2735
+      ],
+      "is_transfer": true
+    },
+    "龙阳路": {
+      "slug": "longyang-road",
+      "en_name": "Longyang Road",
+      "center": [
+        1744.5,
+        3430.5
+      ],
+      "bbox": [
+        1720,
+        3361,
+        1769,
+        3500
+      ],
+      "is_transfer": true
+    },
+    "龙漕路": {
+      "slug": "longcao-road",
+      "en_name": "Longcao Road",
+      "center": [
+        -415.0,
+        3418.5
+      ],
+      "bbox": [
+        -440,
+        3394,
+        -390,
+        3443
+      ],
+      "is_transfer": true
+    },
+    "宜山路": {
+      "slug": "yishan-road",
+      "en_name": "Yishan Road",
+      "center": [
+        -660.0,
+        2902.0
+      ],
+      "bbox": [
+        -703,
+        2879,
+        -617,
+        2925
+      ],
+      "is_transfer": true
+    },
+    "虹桥路": {
+      "slug": "hongqiao-road",
+      "en_name": "Hongqiao Road",
+      "center": [
+        -660.0,
+        2710.5
+      ],
+      "bbox": [
+        -703,
+        2686,
+        -617,
+        2735
+      ],
+      "is_transfer": true
+    },
+    "金沙江路": {
+      "slug": "jinshajiang-road",
+      "en_name": "Jinshajiang Road",
+      "center": [
+        -660.0,
+        1947.0
+      ],
+      "bbox": [
+        -703,
+        1923,
+        -617,
+        1971
+      ],
+      "is_transfer": true
+    },
+    "曹杨路": {
+      "slug": "caoyang-road",
+      "en_name": "Caoyang Road",
+      "center": [
+        -415.5,
+        1792.0
+      ],
+      "bbox": [
+        -440,
+        1748,
+        -391,
+        1836
+      ],
+      "is_transfer": true
+    },
+    "镇坪路": {
+      "slug": "zhenping-road",
+      "en_name": "Zhenping Road",
+      "center": [
+        -85.0,
+        1792.5
+      ],
+      "bbox": [
+        -108,
+        1749,
+        -62,
+        1836
+      ],
+      "is_transfer": true
+    },
+    "虹口足球场": {
+      "slug": "hongkou-football-stadium",
+      "en_name": "Hongkou Football Stadium",
+      "center": [
+        829.5,
+        1476.5
+      ],
+      "bbox": [
+        796,
+        1452,
+        863,
+        1501
+      ],
+      "is_transfer": true
+    },
+    "东安路": {
+      "slug": "dong-an-road",
+      "en_name": "Dong'an Road",
+      "center": [
+        -85.0,
+        3119.5
+      ],
+      "bbox": [
+        -118,
+        3096,
+        -52,
+        3143
+      ],
+      "is_transfer": true
+    },
+    "大木桥路": {
+      "slug": "damuqiao-road",
+      "en_name": "Damuqiao Road",
+      "center": [
+        129.0,
+        3119.5
+      ],
+      "bbox": [
+        96,
+        3096,
+        162,
+        3143
+      ],
+      "is_transfer": true
+    },
+    "西藏南路": {
+      "slug": "south-xizang-road",
+      "en_name": "South Xizang Road",
+      "center": [
+        596.0,
+        3119.5
+      ],
+      "bbox": [
+        563,
+        3096,
+        629,
+        3143
+      ],
+      "is_transfer": true
+    },
+    "蓝村路": {
+      "slug": "lancun-road",
+      "en_name": "Lancun Road",
+      "center": [
+        1247.0,
+        3119.5
+      ],
+      "bbox": [
+        1214,
+        3096,
+        1280,
+        3143
+      ],
+      "is_transfer": true
+    },
+    "浦东大道": {
+      "slug": "pudong-avenue",
+      "en_name": "Pudong Avenue",
+      "center": [
+        1427.0,
+        2300.5
+      ],
+      "bbox": [
+        1393,
+        2276,
+        1461,
+        2325
+      ],
+      "is_transfer": true
+    },
+    "大连路": {
+      "slug": "dalian-road",
+      "en_name": "Dalian Road",
+      "center": [
+        1427.0,
+        1920.0
+      ],
+      "bbox": [
+        1402,
+        1886,
+        1452,
+        1954
+      ],
+      "is_transfer": true
+    },
+    "海伦路": {
+      "slug": "hailun-road",
+      "en_name": "Hailun Road",
+      "center": [
+        1000.0,
+        1807.0
+      ],
+      "bbox": [
+        951,
+        1784,
+        1049,
+        1830
+      ],
+      "is_transfer": true
+    },
+    "民生路": {
+      "slug": "minsheng-road",
+      "en_name": "Minsheng Road",
+      "center": [
+        1745.0,
+        2520.0
+      ],
+      "bbox": [
+        1711,
+        2496,
+        1779,
+        2544
+      ],
+      "is_transfer": true
+    },
+    "耀华路": {
+      "slug": "yaohua-road",
+      "en_name": "Yaohua Road",
+      "center": [
+        596.0,
+        3623.5
+      ],
+      "bbox": [
+        563,
+        3600,
+        629,
+        3647
+      ],
+      "is_transfer": true
+    },
+    "龙华中路": {
+      "slug": "middle-longhua-road",
+      "en_name": "Middle Longhua Road",
+      "center": [
+        21.0,
+        3323.5
+      ],
+      "bbox": [
+        -14,
+        3288,
+        56,
+        3359
+      ],
+      "is_transfer": true
+    },
+    "陆家浜路": {
+      "slug": "lujiabang-road",
+      "en_name": "Lujiabang Road",
+      "center": [
+        596.0,
+        2901.5
+      ],
+      "bbox": [
+        563,
+        2878,
+        629,
+        2925
+      ],
+      "is_transfer": true
+    },
+    "老西门": {
+      "slug": "laoximen",
+      "en_name": "Laoximen",
+      "center": [
+        596.0,
+        2710.5
+      ],
+      "bbox": [
+        563,
+        2686,
+        629,
+        2735
+      ],
+      "is_transfer": true
+    },
+    "大世界": {
+      "slug": "dashijie",
+      "en_name": "Dashijie",
+      "center": [
+        596.0,
+        2515.5
+      ],
+      "bbox": [
+        563,
+        2492,
+        629,
+        2539
+      ],
+      "is_transfer": true
+    },
+    "曲阜路": {
+      "slug": "qufu-road",
+      "en_name": "Qufu Road",
+      "center": [
+        596.0,
+        2050.5
+      ],
+      "bbox": [
+        563,
+        2027,
+        629,
+        2074
+      ],
+      "is_transfer": true
+    },
+    "四平路": {
+      "slug": "siping-road",
+      "en_name": "Siping Road",
+      "center": [
+        1276.5,
+        1528.5
+      ],
+      "bbox": [
+        1241,
+        1493,
+        1312,
+        1564
+      ],
+      "is_transfer": true
+    },
+    "江浦路": {
+      "slug": "jiangpu-road",
+      "en_name": "Jiangpu Road",
+      "center": [
+        1745.0,
+        1643.0
+      ],
+      "bbox": [
+        1711,
+        1619,
+        1779,
+        1667
+      ],
+      "is_transfer": true
+    },
+    "杨高中路": {
+      "slug": "middle-yanggao-road",
+      "en_name": "Middle Yanggao Road",
+      "center": [
+        1745.0,
+        2710.5
+      ],
+      "bbox": [
+        1711,
+        2686,
+        1779,
+        2735
+      ],
+      "is_transfer": true
+    },
+    "嘉善路": {
+      "slug": "jiashan-road",
+      "en_name": "Jiashan Road",
+      "center": [
+        129.0,
+        2902.0
+      ],
+      "bbox": [
+        96,
+        2879,
+        162,
+        2925
+      ],
+      "is_transfer": true
+    },
+    "国权路": {
+      "slug": "guoquan-road",
+      "en_name": "Guoquan Road",
+      "center": [
+        1518.0,
+        1287.0
+      ],
+      "bbox": [
+        1483,
+        1252,
+        1553,
+        1322
+      ],
+      "is_transfer": true
+    },
+    "天潼路": {
+      "slug": "tiantong-road",
+      "en_name": "Tiantong Road",
+      "center": [
+        829.0,
+        2050.5
+      ],
+      "bbox": [
+        796,
+        2027,
+        862,
+        2074
+      ],
+      "is_transfer": true
+    },
+    "豫园": {
+      "slug": "yuyuan-garden",
+      "en_name": "Yuyuan Garden",
+      "center": [
+        829.0,
+        2515.5
+      ],
+      "bbox": [
+        796,
+        2492,
+        862,
+        2539
+      ],
+      "is_transfer": true
+    },
+    "一大会址·新天地": {
+      "slug": "site-of-the-first-cpc-national-congress-xintiandi",
+      "en_name": "Site of the First CPC National Congress · Xintiandi",
+      "center": [
+        382.0,
+        2710.5
+      ],
+      "bbox": [
+        349,
+        2686,
+        415,
+        2735
+      ],
+      "is_transfer": true
+    },
+    "交通大学": {
+      "slug": "jiao-tong-university",
+      "en_name": "Jiao Tong University",
+      "center": [
+        -416.0,
+        2710.5
+      ],
+      "bbox": [
+        -450,
+        2686,
+        -382,
+        2735
+      ],
+      "is_transfer": true
+    },
+    "龙华": {
+      "slug": "longhua",
+      "en_name": "Longhua",
+      "center": [
+        -254.0,
+        3418.0
+      ],
+      "bbox": [
+        -287,
+        3394,
+        -221,
+        3442
+      ],
+      "is_transfer": true
+    },
+    "江浦公园": {
+      "slug": "jiangpu-park",
+      "en_name": "Jiangpu Park",
+      "center": [
+        1745.0,
+        1806.5
+      ],
+      "bbox": [
+        1711,
+        1783,
+        1779,
+        1830
+      ],
+      "is_transfer": true
+    },
+    "昌邑路": {
+      "slug": "changyi-road",
+      "en_name": "Changyi Road",
+      "center": [
+        1745.0,
+        2300.5
+      ],
+      "bbox": [
+        1711,
+        2276,
+        1779,
+        2325
+      ],
+      "is_transfer": true
+    }
+  },
+  "interactive_stations": [
+    "四平路",
+    "抚顺路",
+    "江浦路",
+    "同济大学",
+    "国权路",
+    "江湾体育场",
+    "复旦大学",
+    "五角场"
+  ]
+}
