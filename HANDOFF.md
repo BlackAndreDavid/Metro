@@ -296,6 +296,16 @@ macOS / Linux：
 
 ## 11. 最近交接记录
 
+## 2026-12-13 线路图 PSD 1:1 还原与交互接入（`Demos/Metro-main-1213/Metro`）
+
+本副本由 `Metro-main-1210` 复制新建，已将 `UIs/metro_line/metro_line.psd`（3840×2160）的分层视觉完整接入线路图界面（保持 `1280×720` 逻辑视口与 `3840×2160` 4K 输出 `3:1` 对齐，保留原 `Metro-main-1210` 未改动）：
+
+- 新增导出脚本 [tools/art/export_metro_line_psd.py](tools/art/export_metro_line_psd.py)，将 PSD 导出的切图（`screen_bg.png`、`grid.png`、`dark_angle_0/1.png`、`screen_frame.png`、`selected_badge.png`、`info_board.png`、`lightning_icon.png`、`move_button.png`、`route_arrow_dir.png`、4K 分块 `line_grey` / `station_symbols` / `station_names` 及全部 22 条带外发光与描边的高亮线路 `line_hi_*`）写入 `Game/assets/textures/ui_metro_map/`，并将 76 个 Demo 站点坐标与官方英文名写入 `Game/content/metro_psd_layout.json`。
+- 新增柔光着色器 [Game/assets/shaders/soft_light.gdshader](Game/assets/shaders/soft_light.gdshader) 复现 PSD `dark_angle` 柔光混合；新增 [Game/scripts/map/psd_rail_map.gd](Game/scripts/map/psd_rail_map.gd) 与 [Game/scripts/map/connector_overlay.gd](Game/scripts/map/connector_overlay.gd)，重构 [Game/scenes/map/network_page.tscn](Game/scenes/map/network_page.tscn) 与 [Game/scripts/map/metro_map.gd](Game/scripts/map/metro_map.gd)。
+- 交互与数据规则：保留全图灰线与全部站名显示，当前仅开放 `四平路`、`抚顺路`、`江浦路`、`同济大学`、`国权路`、`江湾体育场`、`复旦大学`、`五角场` 8 个可交互站点（并在 [Game/content/network_map.json](Game/content/network_map.json) 补全 `江湾体育场`、`复旦大学` 路由节点）；点击站点后平滑缩放并居中至左侧可视中心 `(443, 360)`，点亮该站所属线路，动态连接黄色发光引导折线，并在右侧刷新 `站内交易表`（收购）/ `站内出售表`（出售）/ `设施与情报` / `移动到 XX`；支持左键拖拽平移与滚轮缩放；HUD 仅保留左上角「返回」按钮。
+- 字体与物价：在 [Game/assets/fonts/](Game/assets/fonts/) 生成静态 `NotoSansSC-Bold.ttf` 与 `NotoSansSC-Medium.ttf` 应用于除地图站名图层外的全部界面与面板文字；在 [Game/content/items.json](Game/content/items.json) 新增 `gauze`（纱布）、`dressing_pack`（换药包）、`comm_module`（车载通讯模块），并在 [Game/scripts/cabin_markets.gd](Game/scripts/cabin_markets.gd) 配置 8 站供需报价。
+- 本轮验证（Godot 4.7.2）：`test_network_runtime.gd`（`NETWORK_RUNTIME_OK`）、`test_item_map_flow.gd`（20/20）、`test_home_flow.gd`（32/32）、`test_commerce_flow.gd`（30/30）、`test_preparation.gd`（37/37）、`test_psd_map_ui.gd`（239/239）全部无错误通过；实机 `1280×720` OpenGL 截图检查了四平路、同济大学、复旦大学、江湾体育场视觉与面板联动效果。未验证真实 4K 全屏实机显示及全套 27 项非地图测试。
+
 ### 2026-12-12：排查主干归档失败
 
 - 当前本地分支为 `Metro-function`，开始基线为 `d528eed`。GitHub 主干 PR #5 的合并提交是 `902eb08`。
@@ -388,6 +398,31 @@ macOS / Linux：
 - 验证：Godot 4.7.2 资源导入与 12 组专项回归通过。用例覆盖车厢、家具、装修、整备、探索 HUD、探索交互、原生街道、装备储物、装修暂存、存档和交易。两个 CMD 的环境变量和 PATH 查找均通过，测试副本在启动前记录解析结果。Windows 图形模式以 1280×720 视口注入鼠标和键盘事件，点测单节车厢、整备、两种街道入口、背包、柜子拾取和关闭。日志和六张截图见 [本轮本地结果](test/results/ui-v2-review-20261211-011553)。
 - 待审阅：实测旧街道小地图覆盖设置按钮 88×28 个逻辑像素，按钮仍可点击。真实 4K 和非 16:9 比例未验收，本次保留游戏代码供审阅。
 - 收工状态：改动留在本地，归档和脚本权限记录在索引中。未提交、推送或合并。
+
+## 2026-12-10 交易、仓库 UI 与旧界面排查
+
+本轮直接修改当前 UI v2：交易窗口、柜子与背包、预备仓库及其他家具储物的全屏入口使用整备页同源车厢背景和灰色面板；顾客、站点、订单、价格、仓库与背包仍使用原状态。共享物品格改为中性灰，仓库与背包按容器真实尺寸缩放并居中，装修里的窄侧栏仍保持独立布局。新增 `Game/scripts/ui/metro_artwork.gd` 管理共享背景。游戏内部 1280×720 视口检查交易、柜子和预备仓库；Godot 4.7.2 隔离回归 commerce_flow 30/30、equipment_storage 43/43、preparation 37/37、home_flow 32/32、exploration_hud 35/35。未完成真实 4K、各分辨率和全路径人工拖放验收。
+
+旧 UI 静态排查（不是对所有状态的实机验收）：
+
+- 装修主场景和临时仓库仍基于 `Game/scenes/game/home_backdrop.tscn` 的旧车厢交互，`Game/scenes/construction/construction_mode.tscn` 的面板和按钮仍有旧深紫样式；建造面板及装修中的窄侧储物页也未按整备页重做。
+- 车辆充电、电池充电、技能、休息、教学及结束页面仍主要使用 `Game/scripts/home.gd` 的旧通用模态布局，仅部分配色及共享控件更新；地表汽车拆解面板仍有旧深紫色条目。
+- 站点线路图虽接入灰色底图与动态站名，但线路几何尚未按 PSD 重绘；新闻弹窗保留旧通用卡片布局。
+- 地表探索的柜子交互面板、NPC 对话、交易人物对话弹窗，以及游戏设置面板仍沿用各自的原有布局/控件，需要单独视觉核查和统一。
+- 探索 HUD 和背包已有局部改动，但仍有旧面板资源；旧街道的场景绘制仍含暗紫色。共享格子的改色不等于这些页面整体完成。
+- 多节车厢仍会回退到旧 `HomeBackdrop`；单节分层车厢与装修的数据和表现尚未统一。历史横版原型作为单独场景保留，非主入口。
+
+## 2026-12-10 探索背包布局修正
+
+探索背包展开面板从右侧改至左侧，位于背包按钮上方，与右下角装备栏分离；调整面板内滚动区、操作按钮和提示文字，物品和装备仍使用原状态及拖放逻辑。标准和原生街道均继承该布局。Godot 4.7.2 隔离存档运行 exploration_hud 35/35、equipment_storage 43/43；游戏内部 1280×720 视口截图检查了两种街道的展开布局。未进行真实 4K 或全路径手工拖放验收。
+
+## 2026-12-10 UI 二次调整（进行中，未验收）
+
+本目录由 Metro-Metro-art_1210_UI 复制，未修改源副本。已移除家园中的原车厢切换按钮，添加家园暗角，并将探索界面的装备栏、背包按钮及体力条移到更接近 real_scene 设计稿的区域。此为局部调整，尚未完成装修使用新版车厢、线路图按 PSD 重绘、所有旧界面与暗紫色清理，也未完成 UI 的实机视觉和交互验收；不可将此副本视为最终版。
+
+本轮 Godot 4.7.2 隔离测试：home_flow 32/32、preparation 35/35；exploration_hud 29/32，3 项因测试仍要求旧 HUD 位置而失败，尚未完成视觉和交互验证，不应擅自视为已通过。
+
+续作：将 HUD 位置断言调整为新设计位置，exploration_hud 32/32；home_flow 32/32、preparation 35/35、network_runtime 与 commerce_flow 30/30 通过。部分旧 UI 深紫色底色改为灰色；仍需逐界面检查。PSD 的“线路图”分组包含独立的“02 线路”“03 站点符号”和已栅格化的“04 站名”，而当前网络图使用独立的站点坐标和路由数据；尚需重新校准，不能只贴图替代可点击的真实站点。装修仍使用旧 HomeBackdrop 与动态家具系统，新车厢是静态分层美术，不可简单替换而丢失拖放能力。真实 4K 和用户交互尚未进行图形验收。
 
 ### 2026-12-02：封装原有步行出口
 

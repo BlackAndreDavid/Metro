@@ -2,18 +2,28 @@ extends "res://scripts/ui/ui_builder.gd"
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
+
 const RADIATION := ["", "低", "中", "高"]
+const TEXT_INK := Color("342b44")
+const TEXT_DIM := Color("6a6275")
+const TEXT_LIGHT := Color("d1d5d6")
+const INFO_PANEL_BLOCK_RECT := Rect2(878.33, 18.33, 378.0, 682.0)
+const BACK_BUTTON_BLOCK_RECT := Rect2(20.0, 14.0, 88.0, 38.0)
+
 var state: RefCounted
-var font: Font
+var font_bold: Font
+var font_medium: Font
 var view: Control
+var rail_map: Control
+var connector_layer: Control
 var screen := "map"
 var selected_station := ""
-var outside_tab := false
 var active := false
 var _source: WeakRef
 var _resume: Callable
 var _previous_scene: Node
 var _source_process := Node.PROCESS_MODE_INHERIT
+
 
 func configure(source: Control, resume: Callable) -> void:
 	_source = weakref(source)
@@ -21,17 +31,33 @@ func configure(source: Control, resume: Callable) -> void:
 	state = source.state
 	source.tree_exiting.connect(queue_free)
 
+
 func _ready() -> void:
-	font = load("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") as Font
+	_ensure_fonts()
 	var ui_theme := Theme.new()
-	ui_theme.default_font = font
+	ui_theme.default_font = font_medium
 	theme = ui_theme
 
+
+func _ensure_fonts() -> void:
+	if font_bold != null and font_medium != null:
+		return
+	font_bold = load("res://assets/fonts/NotoSansSC-Bold.ttf") as Font
+	font_medium = load("res://assets/fonts/NotoSansSC-Medium.ttf") as Font
+	if font_bold == null:
+		font_bold = load("res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf") as Font
+	if font_medium == null:
+		font_medium = load("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") as Font
+
+
 func enter(destination: String = "", news_first: bool = false) -> void:
-	if active: return
+	if active:
+		return
+	_ensure_fonts()
 	var source: Control = _source.get_ref()
 	state = source.state
-	if not is_inside_tree(): source.get_tree().root.add_child(self)
+	if not is_inside_tree():
+		source.get_tree().root.add_child(self)
 	_previous_scene = get_tree().current_scene
 	_source_process = source.process_mode
 	source.hide()
@@ -40,13 +66,16 @@ func enter(destination: String = "", news_first: bool = false) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	active = true
 	selected_station = destination
-	outside_tab = false
 	show()
-	if news_first: show_news()
-	else: show_map()
+	if news_first:
+		show_news()
+	else:
+		show_map()
+
 
 func exit(message: String = "") -> void:
-	if not active: return
+	if not active:
+		return
 	active = false
 	hide()
 	process_mode = Node.PROCESS_MODE_DISABLED
@@ -56,6 +85,7 @@ func exit(message: String = "") -> void:
 		source.show()
 		get_tree().current_scene = _previous_scene
 		_resume.call(message)
+
 
 func begin_page(kind: String) -> void:
 	if is_instance_valid(view):
@@ -69,15 +99,23 @@ func begin_page(kind: String) -> void:
 	add_child(view)
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+
 func energy_text(amount: float) -> String:
 	return str(snappedf(amount, 0.1))
+
+
 func car_power_text() -> String:
 	return "%s / %d 度" % [energy_text(state.car_power), State.CAR_CAPACITY]
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if active and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if screen == "news": show_map()
-		else: exit()
+		if screen == "news":
+			show_map()
+		else:
+			exit()
 		get_viewport().set_input_as_handled()
+
 
 func show_news() -> void:
 	show_map()
@@ -85,113 +123,255 @@ func show_news() -> void:
 	overlay(view, Color("171719bb"))
 	var card := plate(view, Rect2(318, 173, 644, 372), Color("303033"), Color("746582"))
 	card.name = "NewsCard"
-	label(card, "当日新闻", Rect2(28, 20, 430, 48), 30)
-	action(card, "关闭", Rect2(550, 25, 66, 36), show_map)
-	label(card, "%s    地面天气 · %s" % [state.date_text(), state.weather()], Rect2(28, 75, 522, 25), 16, MINT)
+	var title_lbl := label(card, "当日新闻", Rect2(28, 20, 430, 48), 30)
+	title_lbl.add_theme_font_override("font", font_bold)
+	var close_btn := action(card, "关闭", Rect2(550, 25, 66, 36), show_map)
+	close_btn.add_theme_font_override("font", font_bold)
+	var date_lbl := label(card, "%s    地面天气 · %s" % [state.date_text(), state.weather()], Rect2(28, 75, 522, 25), 16, MINT)
+	date_lbl.add_theme_font_override("font", font_medium)
 	plate(card, Rect2(28, 113, 588, 1), BORDER)
-	wrapped(card, state.news(), Rect2(28, 138, 588, 123), 21)
-	action(card, "关闭并查看线路图", Rect2(28, 293, 588, 47), show_map, true)
+	var body_lbl := wrapped(card, state.news(), Rect2(28, 138, 588, 123), 21)
+	body_lbl.add_theme_font_override("font", font_medium)
+	var confirm_btn := action(card, "关闭并查看线路图", Rect2(28, 293, 588, 47), show_map, true)
+	confirm_btn.add_theme_font_override("font", font_bold)
+
 
 func show_map() -> void:
+	_ensure_fonts()
 	Rail.reload_network()
 	begin_page("map")
-	view.get_node("Title").text = Rail.map_text("title")
-	label(view, "中心城区", Rect2(321, 30, 200, 45), 18, MUTED)
-	action(view, "当日新闻", Rect2(1014, 28, 102, 38), show_news)
-	action(view, "返回", Rect2(1132, 28, 108, 38), exit)
-	var paper := view.get_node("NetworkMapPanel") as ColorRect
-	var map = paper.get_node("RailMap")
-	map.setup(font, state.station, selected_station, select_station)
-	var legend_x := 19.0
-	for line in Rail.LINES:
-		var color := Rail.line_color(line)
-		plate(paper, Rect2(legend_x, 16, 19, 18), color)
-		label(paper, str(line[0]), Rect2(legend_x, 16, 19, 18), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-		label(paper, "号线" if Rail.line_connected(line[0]) else "停运", Rect2(legend_x + 26, 15, 38, 20), 13, Rail.INK)
-		legend_x += 72
-	label(paper, Rail.map_text("legend_text"), Rect2(604, 15, 235, 20), 13, Rail.INK, HORIZONTAL_ALIGNMENT_RIGHT)
-	label(paper, Rail.map_text("credit_text"), Rect2(19, 554, 810, 22), 12, Color("e0ded7"))
-	var detail := plate(view, Rect2(923, 89, 317, 585), Color("e1e0d9"), Color("aaa9a3"))
-	detail.name = "StationDetails"
-	label(detail, "当前站 · %s" % state.station, Rect2(20, 15, 280, 29), 15, Color("68545b"))
-	if selected_station.is_empty():
-		label(detail, "选择目的地", Rect2(20, 60, 280, 39), 26, Color("263039"))
-		wrapped(detail, "点击线路图上的站点查看站内设施、周边遗址和行车耗电。", Rect2(20, 125, 272, 92), 17, Color("555a5a"))
-		label(detail, "车内电源  %s" % car_power_text(), Rect2(20, 469, 275, 32), 17, Color("625059"))
+
+	rail_map = view.get_node("MapViewport/RailMap")
+	connector_layer = view.get_node("ConnectorLayer")
+	rail_map.station_clicked.connect(select_station)
+	rail_map.view_updated.connect(_sync_connector)
+
+	var back_btn := view.get_node("BackButton") as Button
+	_style_back_button(back_btn)
+	back_btn.pressed.connect(exit)
+
+	var move_btn := view.get_node("InfoPanel/MoveButton") as TextureButton
+	move_btn.pressed.connect(travel)
+
+	_apply_panel_fonts()
+	_style_scrollbars()
+	var blocked_rects: Array = [INFO_PANEL_BLOCK_RECT, BACK_BUTTON_BLOCK_RECT]
+	rail_map.setup_psd(state.station, selected_station, blocked_rects)
+	refresh_station_details()
+	_sync_connector()
+
+
+func _style_back_button(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.14, 0.16, 0.20, 0.88)
+	normal.border_color = Color(0.55, 0.60, 0.68, 0.85)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.22, 0.25, 0.31, 0.95)
+	hover.border_color = Color(0.95, 0.72, 0.30, 0.95)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.10, 0.12, 0.15, 0.95)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", TEXT_LIGHT)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_font_override("font", font_bold)
+	btn.add_theme_font_size_override("font_size", 14)
+
+
+func _style_scrollbars() -> void:
+	var panel := view.get_node("InfoPanel")
+	for scroll_name in ["DemandScroll", "StockScroll"]:
+		var sc := panel.get_node(scroll_name) as ScrollContainer
+		var vbar := sc.get_v_scroll_bar()
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color(0.18, 0.20, 0.24, 0.18)
+		track.set_corner_radius_all(3)
+		var grabber := StyleBoxFlat.new()
+		grabber.bg_color = Color(0.22, 0.22, 0.28, 0.50)
+		grabber.set_corner_radius_all(3)
+		vbar.add_theme_stylebox_override("scroll", track)
+		vbar.add_theme_stylebox_override("grabber", grabber)
+		vbar.add_theme_stylebox_override("grabber_highlight", grabber)
+		vbar.add_theme_stylebox_override("grabber_pressed", grabber)
+		vbar.custom_minimum_size = Vector2(5, 0)
+
+
+func _apply_panel_fonts() -> void:
+	var panel := view.get_node("InfoPanel")
+	for node_name in ["StationTitle", "HeaderTrade", "HeaderSell", "HeaderFacility", "MoveLabel"]:
+		var lbl := panel.get_node(node_name) as Label
+		lbl.add_theme_font_override("font", font_bold)
+	for node_name in ["StationSubtitle", "FacilityName", "FacilityDetail", "RadiationTitle", "RadiationValue", "OutsideInfo"]:
+		var lbl := panel.get_node(node_name) as Label
+		lbl.add_theme_font_override("font", font_medium)
+
+
+func _sync_connector() -> void:
+	if not is_instance_valid(rail_map) or not is_instance_valid(connector_layer):
 		return
-	label(detail, selected_station, Rect2(20, 49, 280, 43), 29, Color("263039"))
-	var lines := PackedStringArray()
-	for line in Rail.station_lines(selected_station):
-		lines.append("%d 号线" % line)
-	label(detail, "  /  ".join(lines), Rect2(20, 93, 280, 22), 14, Color("68635e"))
-	action(detail, "站内设施", Rect2(20, 132, 135, 38), set_map_tab.bind(false), not outside_tab)
-	action(detail, "站外情报", Rect2(162, 132, 135, 38), set_map_tab.bind(true), outside_tab)
-	var info := Rail.station_info(selected_station)
-	if outside_tab:
-		label(detail, "区域辐射 · %s" % RADIATION[info.radiation], Rect2(20, 186, 270, 28), 18, Color("87504e"))
-		label(detail, "附近建筑遗址", Rect2(20, 224, 270, 27), 15, Color("68635e"))
-		wrapped(detail, info.outside, Rect2(20, 256, 270, 66), 17, Color("333a39"))
+	var start: Vector2 = rail_map.get_selected_screen_pos()
+	var target: Vector2 = rail_map.get_connector_target_pos()
+	connector_layer.update_endpoints(start, target, not selected_station.is_empty())
+
+
+func refresh_station_details() -> void:
+	if not is_instance_valid(view):
+		return
+	var panel := view.get_node("InfoPanel")
+	var title_lbl := panel.get_node("StationTitle") as Label
+	var sub_lbl := panel.get_node("StationSubtitle") as Label
+	var demand_list := panel.get_node("DemandScroll/DemandList") as VBoxContainer
+	var stock_list := panel.get_node("StockScroll/StockList") as VBoxContainer
+	var fac_name := panel.get_node("FacilityName") as Label
+	var fac_detail := panel.get_node("FacilityDetail") as Label
+	var lightning := panel.get_node("LightningIcon") as TextureRect
+	var rad_val := panel.get_node("RadiationValue") as Label
+	var outside_lbl := panel.get_node("OutsideInfo") as Label
+	var move_btn := panel.get_node("MoveButton") as TextureButton
+	var move_lbl := panel.get_node("MoveLabel") as Label
+
+	_clear_children(demand_list)
+	_clear_children(stock_list)
+
+	if selected_station.is_empty():
+		title_lbl.text = "当前站 · %s" % state.station
+		var cur_en: String = rail_map.get_station_en_name(state.station) if is_instance_valid(rail_map) else ""
+		sub_lbl.text = "%s - Click an interactive station on the map" % cur_en if not cur_en.is_empty() else "Click an interactive station on the map"
+		_add_empty_row(demand_list, "点击左侧站点查看站内收购报价")
+		_add_empty_row(stock_list, "点击左侧站点查看站内出售物品")
+		fac_name.text = "车内电源 · %s" % car_power_text()
+		fac_detail.text = "当前停靠：%s" % state.station
+		lightning.visible = state.has_charger(state.station)
+		rad_val.text = "—"
+		outside_lbl.text = "可点击站点：四平路、抚顺路、江浦路、同济大学、国权路、江湾体育场、复旦大学、五角场\n左键拖动平移线路图，滚轮缩放视野"
+		move_btn.disabled = true
+		move_btn.modulate = Color(0.65, 0.65, 0.65, 0.8)
+		move_lbl.text = "选择目的地"
+		return
+
+	var line_nums := Rail.station_lines(selected_station)
+	var cn_lines := PackedStringArray()
+	var en_lines := PackedStringArray()
+	for line_num in line_nums:
+		cn_lines.append("%d号线" % line_num)
+		en_lines.append("Line %d" % line_num)
+	if line_nums.size() > 1:
+		title_lbl.text = "%s - 可换乘%s" % [selected_station, "、".join(cn_lines)]
+	elif line_nums.size() == 1:
+		title_lbl.text = "%s - %s" % [selected_station, cn_lines[0]]
 	else:
-		show_map_market(detail, selected_station)
-	plate(detail, Rect2(20, 333, 277, 1), BORDER)
+		title_lbl.text = selected_station
+
+	var en_name: String = rail_map.get_station_en_name(selected_station) if is_instance_valid(rail_map) else ""
+	var en_suffix := (" & ".join(en_lines) + " transfer available") if en_lines.size() > 1 else (" / ".join(en_lines))
+	sub_lbl.text = ("%s - %s" % [en_name, en_suffix]) if not en_name.is_empty() else en_suffix
+
+	var market := State.Markets.profile(selected_station)
+	var demand := State.Markets.demand(selected_station)
+	_populate_market_rows(demand_list, selected_station, demand, "demand", "满额")
+	_populate_market_rows(stock_list, selected_station, market.stock, "stock", "售罄")
+
+	var facility: String = "学校 · 汽修培训" if selected_station == AutoRepair.STATION else str(market.facility)
+	if state.has_charger(selected_station):
+		var stock: float = state.charger_stock(selected_station)
+		fac_name.text = "充电站·可用 · " + facility
+		fac_detail.text = "充电站停电" if state.is_blackout() else "可充电 %s 度。" % energy_text(stock)
+		lightning.visible = true
+		lightning.modulate = Color(1, 1, 1, 0.4) if state.is_blackout() else Color.WHITE
+	else:
+		fac_name.text = facility
+		fac_detail.text = "本站无充电站 · 车电 %s" % car_power_text()
+		lightning.visible = false
+
+	var info := Rail.station_info(selected_station)
+	var rad_text: String = RADIATION[int(info.radiation)]
+	rad_val.text = rad_text
+	rad_val.add_theme_color_override("font_color", Color("8f2d2a") if int(info.radiation) >= 3 else TEXT_INK)
+
 	var path := Rail.route(state.station, selected_station)
 	var steps := maxi(0, path.size() - 1)
 	var fare: int = steps * state.travel_cost_per_stop()
-	label(detail, "行车路线 · %d 站" % steps, Rect2(20, 345, 275, 27), 16, Color("68545b"))
-	var itinerary := "  →  ".join(PackedStringArray(path))
-	wrapped(detail, itinerary, Rect2(20, 382, 276, 103), 14, Color("555a5a"))
-	label(detail, "车内电源  %s" % car_power_text(), Rect2(20, 485, 275, 27), 17, Color("625059"))
-	var caption := "前往 · 耗电 %d 度" % fare
+	var route_text := "已在本站（%s）" % state.station if selected_station == state.station else ("行车路线 · %d 站 · 耗电 %d 度\n%s" % [steps, fare, " → ".join(PackedStringArray(path))])
+	if selected_station != state.station and steps == 0:
+		route_text = "线路暂未接通"
+	outside_lbl.text = "遗址：%s\n%s\n车内电源：%s" % [str(info.outside).replace("\n", " · "), route_text, car_power_text()]
+
+	var caption := "移动到 %s" % selected_station
 	if steps == 0:
 		caption = "已在本站" if selected_station == state.station else "线路未接通"
 	elif state.car_power < fare:
-		caption = "车电不足 · 需 %d 度" % fare
-	var go := action(detail, caption, Rect2(20, 523, 277, 43), travel, true)
-	go.disabled = steps == 0 or state.car_power < fare
+		caption = "车电不足 · 需%d度" % fare
+	var blocked: bool = steps == 0 or float(state.car_power) < float(fare)
+	move_btn.disabled = blocked
+	move_btn.modulate = Color(0.65, 0.65, 0.65, 0.82) if blocked else Color.WHITE
+	move_lbl.text = caption
 
-func show_map_market(detail: Control, location: String) -> void:
-	var market := State.Markets.profile(location)
-	var facility: String = "学校 · 汽修培训" if location == AutoRepair.STATION else market.facility
-	label(detail, facility, Rect2(20, 183, 277, 26), 16, Color("68545b"))
-	if state.has_charger(location):
-		var stock: float = state.charger_stock(location)
-		var service := "充电站停电" if state.is_blackout() else "电站余 %s 度" % energy_text(stock)
-		label(detail, service, Rect2(181, 183, 116, 26), 13, Color("57685f") if stock > 0 else Color("87504e"), HORIZONTAL_ALIGNMENT_RIGHT)
-	var quotes := ScrollContainer.new()
-	quotes.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	put(detail, quotes, Rect2(20, 210, 277, 119))
-	var columns := Control.new()
-	var demand := State.Markets.demand(location)
-	columns.custom_minimum_size = Vector2(262, 24 + maxi(market.stock.size(), demand.size()) * 22)
-	quotes.add_child(columns)
-	map_quote_column(columns, location, market.stock, "stock", 0, "本站供应 / 度", "售罄")
-	map_quote_column(columns, location, demand, "demand", 132, "本站收购 / 度", "满额")
 
-func map_quote_column(detail: Control, location: String, items: Dictionary, side: String, x: float, title: String, exhausted: String) -> void:
-	label(detail, title, Rect2(x, 0, 130, 21), 13, Color("68635e"))
-	var row := 0
+func _populate_market_rows(container: VBoxContainer, location: String, items: Dictionary, side: String, exhausted: String) -> void:
+	if items.is_empty():
+		_add_empty_row(container, "暂无交易条目")
+		return
 	for kind in items:
 		var offer: Dictionary = state.market_offer(side, kind, location)
-		var y := 22 + row * 22
-		label(detail, state.item_name(kind), Rect2(x, y, 81, 20), 12, Color("42626a"))
-		var price := energy_text(offer.price) if offer.remaining > 0 else exhausted
+		if offer.is_empty():
+			continue
+		var row := HBoxContainer.new()
+		row.custom_minimum_size = Vector2(298, 17)
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		var name_lbl := Label.new()
+		name_lbl.text = state.item_name(kind)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+		name_lbl.add_theme_font_override("font", font_medium)
+		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.add_theme_color_override("font_color", TEXT_INK if offer.remaining > 0 else TEXT_DIM)
+		row.add_child(name_lbl)
+
+		var price_text := "%s度" % energy_text(offer.price) if offer.remaining > 0 else exhausted
 		if side == "demand" and kind == "aaa" and offer.remaining > 0:
 			var empty: Dictionary = state.market_offer(side, kind, location, 0)
-			price = "%s–%s" % [energy_text(empty.price), price]
-		label(detail, price, Rect2(x + 81, y, 49, 20), 12, Color("28352f") if offer.remaining > 0 else Color("827b76"), HORIZONTAL_ALIGNMENT_RIGHT)
-		row += 1
+			price_text = "%s-%s度" % [energy_text(empty.price), energy_text(offer.price)]
+		var price_lbl := Label.new()
+		price_lbl.text = price_text
+		price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		price_lbl.mouse_filter = MOUSE_FILTER_IGNORE
+		price_lbl.add_theme_font_override("font", font_medium)
+		price_lbl.add_theme_font_size_override("font_size", 12)
+		price_lbl.add_theme_color_override("font_color", TEXT_INK if offer.remaining > 0 else TEXT_DIM)
+		row.add_child(price_lbl)
+		container.add_child(row)
+
+
+func _add_empty_row(container: VBoxContainer, message: String) -> void:
+	var lbl := Label.new()
+	lbl.text = message
+	lbl.mouse_filter = MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_override("font", font_medium)
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", TEXT_DIM)
+	container.add_child(lbl)
+
+
+func _clear_children(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
 
 func select_station(station: String) -> void:
 	selected_station = station
-	outside_tab = false
-	show_map()
+	if is_instance_valid(rail_map) and screen == "map":
+		rail_map.set_selected(station, true)
+		refresh_station_details()
+		_sync_connector()
+	else:
+		show_map()
 
-func set_map_tab(outside: bool) -> void:
-	outside_tab = outside
-	show_map()
 
 func travel() -> void:
 	var steps := Rail.route(state.station, selected_station).size() - 1
 	if state.travel_to(selected_station, steps):
 		exit("已抵达 %s · 消耗车内电源 %d 度" % [state.station, steps * state.travel_cost_per_stop()])
-
