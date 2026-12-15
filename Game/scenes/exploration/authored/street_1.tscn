@@ -1,8 +1,6 @@
 [gd_scene format=3 uid="uid://b3hmrq1u2a2r0"]
 
 [ext_resource type="Texture2D" uid="uid://dhcon2mq826cu" path="res://assets/textures/authored/street/link_front.png" id="6_xrg8r"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/cabinet.tscn" id="cabinet"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="car"]
 [ext_resource type="Script" uid="uid://dtuiomap7j5ds" path="res://scripts/exploration/street_map.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/sky.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/skyline.tscn" id="r3"]
@@ -19,76 +17,10 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="r14"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/divider.tscn" id="r15"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r16"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/enemy.tscn" id="rat"]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ww5oc"]
-resource_local_to_scene = true
-size = Vector2(170, 120)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_lqfaj"]
-resource_local_to_scene = true
-size = Vector2(92, 115)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_14btb"]
-resource_local_to_scene = true
-size = Vector2(128, 115)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_sxp4m"]
-resource_local_to_scene = true
-size = Vector2(108, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_oi1rm"]
-resource_local_to_scene = true
-size = Vector2(556, 145)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ivxoy"]
-resource_local_to_scene = true
-size = Vector2(115, 108)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_5olaa"]
-resource_local_to_scene = true
-size = Vector2(180, 160)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_6o0h1"]
-resource_local_to_scene = true
-size = Vector2(108, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_d6f5a"]
-resource_local_to_scene = true
-size = Vector2(108, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_870ih"]
-resource_local_to_scene = true
-size = Vector2(138, 120)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_u6ror"]
-resource_local_to_scene = true
-size = Vector2(115, 108)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dewga"]
-resource_local_to_scene = true
-size = Vector2(140, 115)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_8dgo1"]
-resource_local_to_scene = true
-size = Vector2(92, 115)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_utf5e"]
-resource_local_to_scene = true
-size = Vector2(64, 32)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_akpbc"]
-resource_local_to_scene = true
-size = Vector2(170, 120)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_qjei4"]
-resource_local_to_scene = true
-size = Vector2(170, 120)
 
 [node name="StreetOne" type="Node2D" unique_id=1074195218]
 script = ExtResource("r1")
-display_name = "邮电新村"
-street_id = "street_postal"
+display_name = "街道 1"
 walk_range = Vector2(24, 4223)
 view_width = 1660.0
 camera_limits = Vector2(0, 4247)
@@ -122,49 +54,22 @@ floor_y = 375.0
 view_width = 1450.0
 camera_center_y = 165.0
 
-[node name="Shape" parent="Middle/地库/Middle/汽车/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_ww5oc")
-
 [node name="饮用水" parent="Middle/地库/Middle" index="3"]
 position = Vector2(1602, 399)
-
-[node name="Shape" parent="Middle/地库/Middle/饮用水/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_lqfaj")
 
 [node name="地库出口" parent="Middle/地库/Middle" index="4"]
 position = Vector2(692, 434)
 
 [node name="Shape" parent="Middle/地库/Middle/地库出口/Interaction" index="0"]
 scale = Vector2(1.96, 1)
-shape = SubResource("RectangleShape2D_14btb")
 
 [node name="出口标记" type="Sprite2D" parent="Middle/地库/Middle" index="5" unique_id=330954815]
 position = Vector2(692, 400)
 scale = Vector2(0.48, 0.48)
 texture = ExtResource("6_xrg8r")
 
-[node name="维修铺储物柜" parent="Middle/地库/Middle" index="6" unique_id=757025688 instance=ExtResource("cabinet")]
-position = Vector2(2000, 375)
-stable_id = "repair"
-
-[node name="Shape" parent="Middle/地库/Middle/维修铺储物柜/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_sxp4m")
-
 [node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("r5")]
 position = Vector2(535, 874)
-station_name = "邮电新村"
-
-[node name="Shape" parent="Middle/地铁站/Interaction" parent_id_path=PackedInt32Array(930423602, 702156295) index="0" unique_id=1899976320]
-shape = SubResource("RectangleShape2D_oi1rm")
-
-[node name="前往海伦路" parent="Middle" unique_id=812314606 instance=ExtResource("r13")]
-position = Vector2(1150, 874)
-title = "前往海伦路"
-pair_id = "postal_hailun"
-other_street_id = "street_hailun_road"
-
-[node name="Shape" parent="Middle/前往海伦路/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_ivxoy")
 
 [node name="地库入口" parent="Middle" unique_id=1523362501 instance=ExtResource("r10")]
 position = Vector2(1763, 874)
@@ -174,30 +79,10 @@ garage_path = NodePath("../地库")
 [node name="Shape" parent="Middle/地库入口/Interaction" index="0"]
 position = Vector2(-2.0000002, 0)
 scale = Vector2(3.28, 0.9970342)
-shape = SubResource("RectangleShape2D_5olaa")
 
 [node name="建筑1" parent="Middle" unique_id=98662665 instance=ExtResource("r11")]
 position = Vector2(2878, 874)
 stable_id = "main_building"
-
-[node name="服务站储物柜" parent="Middle/建筑1/Interior" index="3" unique_id=1400765985 instance=ExtResource("cabinet")]
-position = Vector2(-235, 0)
-stable_id = "service"
-loot_rolls = 2
-
-[node name="Shape" parent="Middle/建筑1/Interior/服务站储物柜/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_6o0h1")
-
-[node name="宿舍储物柜" parent="Middle/建筑1/Interior" index="4" unique_id=81684620 instance=ExtResource("cabinet")]
-position = Vector2(390, 0)
-stable_id = "dorm"
-loot_rolls = 2
-
-[node name="Shape" parent="Middle/建筑1/Interior/宿舍储物柜/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_d6f5a")
-
-[node name="Shape" parent="Middle/建筑1/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_870ih")
 
 [node name="护栏" parent="Middle" unique_id=564433327 instance=ExtResource("r6")]
 position = Vector2(661, 874)
@@ -223,58 +108,21 @@ position = Vector2(2518, 872)
 [node name="树5" parent="Middle" unique_id=1535962203 instance=ExtResource("r8")]
 position = Vector2(3147, 872)
 
-[node name="前往街道 2" parent="Middle" instance=ExtResource("r13")]
-position = Vector2(2800, 874)
-title = "前往街道 2"
-pair_id = "postal_street_two"
-other_street_id = "street_two"
-
 [node name="红绿灯" parent="Middle" unique_id=532557208 instance=ExtResource("r12")]
 position = Vector2(3529, 874)
 
-[node name="前往四平路" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
+[node name="东口" parent="Middle" unique_id=401829770 instance=ExtResource("r13")]
 position = Vector2(3650, 874)
-title = "前往四平路"
-pair_id = "postal_siping"
-other_street_id = "street_siping_road"
-
-[node name="Shape" parent="Middle/前往四平路/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_u6ror")
+title = "东口"
+pair_id = "01"
 
 [node name="障碍物" parent="Middle" unique_id=990238010 instance=ExtResource("r14")]
 position = Vector2(3867, 874)
 scale = Vector2(1, 0.99387234)
 
-[node name="Shape" parent="Middle/障碍物/Body" index="0"]
-shape = SubResource("RectangleShape2D_dewga")
-
 [node name="路边饮用水" parent="Middle" unique_id=906836499 instance=ExtResource("r16")]
 position = Vector2(910, 874)
 stable_id = "road_water"
-
-[node name="Shape" parent="Middle/路边饮用水/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_8dgo1")
-
-[node name="变异老鼠" parent="Middle" unique_id=239915688 instance=ExtResource("rat")]
-position = Vector2(2250, 874)
-stable_id = "rat_1"
-
-[node name="Shape" parent="Middle/变异老鼠/Hitbox" index="0"]
-shape = SubResource("RectangleShape2D_utf5e")
-
-[node name="宿舍轿车" parent="Middle" unique_id=865501585 instance=ExtResource("car")]
-position = Vector2(1430, 874)
-stable_id = "dorm_sedan"
-
-[node name="Shape" parent="Middle/宿舍轿车/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_akpbc")
-
-[node name="维修铺轿车" parent="Middle" unique_id=1188511817 instance=ExtResource("car")]
-position = Vector2(3290, 874)
-stable_id = "repair_sedan"
-
-[node name="Shape" parent="Middle/维修铺轿车/Interaction" index="0"]
-shape = SubResource("RectangleShape2D_qjei4")
 
 [node name="Front" type="Node2D" parent="." unique_id=689836704]
 z_index = 4
@@ -301,16 +149,4 @@ position = Vector2(650, 874)
 [editable path="Middle/地库/Middle/汽车"]
 [editable path="Middle/地库/Middle/饮用水"]
 [editable path="Middle/地库/Middle/地库出口"]
-[editable path="Middle/地库/Middle/维修铺储物柜"]
-[editable path="Middle/地铁站"]
-[editable path="Middle/前往海伦路"]
 [editable path="Middle/地库入口"]
-[editable path="Middle/建筑1"]
-[editable path="Middle/建筑1/Interior/服务站储物柜"]
-[editable path="Middle/建筑1/Interior/宿舍储物柜"]
-[editable path="Middle/前往四平路"]
-[editable path="Middle/障碍物"]
-[editable path="Middle/路边饮用水"]
-[editable path="Middle/变异老鼠"]
-[editable path="Middle/宿舍轿车"]
-[editable path="Middle/维修铺轿车"]

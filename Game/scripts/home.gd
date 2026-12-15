@@ -3,12 +3,14 @@ extends "res://scripts/ui/ui_builder.gd"
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const CargoGrid = preload("res://scripts/cargo_grid.gd")
-const SurfaceBlock = preload("res://scripts/exploration/authored_surface.gd")
+const SurfaceBlock = preload("res://scripts/surface_block.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
 const CABIN_ARTWORK = preload("res://scenes/exploration/authored/cabin_artwork.tscn")
-const EXPLORATION = preload("res://scenes/game/exploration.tscn")
+const SHARED_MAP_PREVIEW = preload("res://scenes/game/exploration.tscn")
+const AUTHORED_EXPLORATION = preload("res://scenes/exploration/authored/exploration.tscn")
 const STREET_DISTRICT = preload("res://scenes/exploration/authored/street_district.tres")
+const SharedMap = preload("res://scripts/exploration/shared_map.gd")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
 
 const RADIATION := ["", "低", "中", "高"]
@@ -29,6 +31,7 @@ var save_path: String
 var pointer_position := Vector2.ZERO
 var surface_block: SurfaceBlock
 var surface_pack: Control
+var surface_location: Label
 var surface_prompt: Label
 var flashlight_button: Button
 var battery_panel: Control
@@ -94,11 +97,6 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if not event is InputEventKey or not event.pressed or event.echo:
-		return
-	if screen == "surface" and is_instance_valid(surface_block) and surface_block.inspecting_container:
-		if event.keycode == KEY_ESCAPE:
-			view.close_cabinet()
-			get_viewport().set_input_as_handled()
 		return
 	if event.keycode == KEY_F11:
 		var window := get_window()
@@ -549,26 +547,10 @@ func show_news() -> void:
 	map_scene.enter("", true)
 
 func show_computer() -> void:
-	begin_page("computer")
-	var desktop := TextureRect.new()
-	desktop.texture = preload("res://assets/textures/ui/pasocol_desktop.png")
-	desktop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	desktop.stretch_mode = TextureRect.STRETCH_SCALE
-	desktop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	put(view, desktop, Rect2(0, 0, 1280, 720))
-	label(view, "今日新闻", Rect2(52, 151, 116, 30), 18, Color("f5f3f4"), HORIZONTAL_ALIGNMENT_CENTER)
-	label(view, "线路导航", Rect2(221, 151, 116, 30), 18, Color("f5f3f4"), HORIZONTAL_ALIGNMENT_CENTER)
-	var news_button := invisible_action(view, Rect2(72, 78, 74, 74), show_news)
-	news_button.tooltip_text = "查看当日新闻"
-	var map_button := invisible_action(view, Rect2(242, 78, 74, 74), show_map)
-	map_button.tooltip_text = "打开地铁线路图"
-	for entry in [["待办 · 未开放", 52, 274], ["邮件 · 未开放", 221, 274], ["联系人 · 未开放", 52, 640], ["交易平台 · 未开放", 221, 640]]:
-		label(view, entry[0], Rect2(entry[1], entry[2], 125, 29), 15, Color("dedce0"), HORIZONTAL_ALIGNMENT_CENTER)
-	label(view, "车厢终端", Rect2(450, 116, 540, 55), 32, Color("28232e"))
-	label(view, "%s   ·   %s" % [state.date_text(), state.station], Rect2(450, 170, 540, 36), 20, Color("383039"))
-	label(view, "个人账户  %s 度    车厢电量  %s 度" % [energy_text(state.account), energy_text(state.car_power)], Rect2(450, 210, 610, 36), 18, Color("383039"))
-	label(view, "选择左侧已开放的应用，查看新闻或规划行程。", Rect2(450, 258, 610, 50), 17, Color("443d48"), HORIZONTAL_ALIGNMENT_LEFT, true)
-	action(view, "返回车厢", Rect2(990, 28, 150, 42), show_cabin)
+	begin_page("computer", preload("res://scenes/ui/pasocol_desktop.tscn"))
+	view.setup(state)
+	view.open_map_requested.connect(show_map)
+	view.back_requested.connect(show_cabin)
 
 func show_map() -> void:
 	ensure_map_scene()
@@ -716,21 +698,46 @@ func confirm_departure() -> void:
 	if not STREET_DISTRICT.has_station(state.station):
 		report(NO_AUTHORED_STREET)
 		return
-	var previous := state.debt
-	var issue := state.depart(loadout, Rail.station_info(state.station).radiation)
-	if not issue.is_empty():
-		report(issue)
+	var previous_debt := state.debt
+	var problem := state.depart(loadout, Rail.station_info(state.station).radiation, state.station)
+	if not problem.is_empty():
+		report(problem)
 		return
-	var note := added_debt_note(previous)
-	show_surface("防护服已租用" + note if not note.is_empty() else "")
+	var debt_note := added_debt_note(previous_debt)
+	begin_surface(AUTHORED_EXPLORATION, "防护服已租用" + debt_note if not debt_note.is_empty() else "")
 
-func open_exploration_page(scene: PackedScene) -> void:
+# The standalone content editor can still preview its JSON map independently of departure.
+func preview_shared_map() -> void:
+	var previous_debt := state.debt
+	var level := SharedMap.level(state.world_seed, state.day)
+	var portals := SharedMap.stations(level)
+	if not portals.has(state.station):
+		report("本站未配置探索出入口。")
+		return
+	var station := SharedMap.station_node(state.station, portals[state.station], level)
+	var loot_station: String = level.get("loot_station", state.station)
+	var problem := state.depart(loadout, station.radiation, loot_station)
+	station.free()
+	if problem.is_empty():
+		if not level.is_empty():
+			var points: Array = level.get("loot",[])
+			while state.trip_loot.size() < points.size():
+				state.trip_loot.append(["copper","book","tools","aaa"][state.station_roll(loot_station,"editor-loot/%d" % state.trip_loot.size(),3)])
+			for i in range(points.size()):
+				if points[i].has("choices"):
+					state.trip_loot[i] = preload("res://scripts/exploration/loot_table.gd").roll(state,points[i],loot_station,i)
+				elif not points[i].get("kind","").is_empty(): state.trip_loot[i] = points[i].kind
+		var debt_note := added_debt_note(previous_debt)
+		begin_surface(SHARED_MAP_PREVIEW, "防护服已租用" + debt_note if not debt_note.is_empty() else "")
+	else:
+		report(problem)
+
+func begin_surface(scene: PackedScene, message: String) -> void:
 	begin_page("surface", scene)
 	view.configure(self)
+	show_surface(message)
 
 func show_surface(message: String = "") -> void:
-	if not is_instance_valid(surface_block):
-		open_exploration_page(EXPLORATION)
 	selection = {}
 	update_trip_clock()
 	update_surface_pack(true)
@@ -798,9 +805,15 @@ func take_vehicle_part(vehicle_id: String, kind: String) -> void:
 	report("已拆下%s，放入背包。" % state.item_name(kind))
 
 func update_surface_position() -> void:
+	var cell: Vector2i = surface_block.cell()
+	var title: String = surface_block.CELL_NAMES[cell.y][cell.x]
+	var location: Dictionary = surface_block.active_building()
+	if not location.is_empty():
+		title = "%s · %d 楼" % [location.name, surface_block.floor_index + 1]
+	if is_instance_valid(surface_location): surface_location.text = title
 	var target: Dictionary = surface_block.interaction()
-	surface_prompt.text = "" if target.is_empty() else "[ E ]  " + target.caption
-	if not surface_block.is_bright() and not state.flashlight_on and target.is_empty():
+	surface_prompt.text = "" if target.is_empty() or surface_block.has_visual_target(target) else "[ E ]  " + target.caption
+	if not location.is_empty() and not state.flashlight_on and not surface_block.is_bright() and target.is_empty():
 		surface_prompt.text = "[ 1 ]  打开手电筒"
 	if selection.get("source") == "ground" and not surface_block.can_take(selection.id):
 		clear_selection()
@@ -894,6 +907,12 @@ func refresh_surface_light() -> void:
 		surface_block.update_lighting()
 		surface_block.queue_redraw()
 		update_surface_position()
+
+func return_to_cabin() -> void:
+	if check_trip_timeout():
+		return
+	state.end_trip()
+	show_cabin("已返回 %s。" % state.station)
 
 func update_trip_clock() -> void:
 	if not is_instance_valid(time_label):return

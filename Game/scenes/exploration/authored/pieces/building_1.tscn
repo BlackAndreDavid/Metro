@@ -8,7 +8,6 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r6"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
-resource_local_to_scene = true
 size = Vector2(138, 120)
 
 [node name="建筑1" type="Node2D"]

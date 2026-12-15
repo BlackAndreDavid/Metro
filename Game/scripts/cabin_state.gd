@@ -94,7 +94,6 @@ var flashlight_drain := 0.0
 var trip_deadline_ms := 0
 var sheltered_ms := -1
 var trip_loot_keys: Array[String] = []
-var trip_loot_collection_slots: Array[int] = []
 var debt := 0.0
 var days_in_debt := 0
 var days_without_water := 0
@@ -294,8 +293,6 @@ func collection_key(slot: int) -> String:
 	return trip_loot_keys[slot] if slot >= 0 and slot < trip_loot_keys.size() else trip_loot_station
 
 func collection_slot(slot: int) -> int:
-	if slot >= 0 and slot < trip_loot_collection_slots.size():
-		return trip_loot_collection_slots[slot]
 	return 0 if slot >= 0 and slot < trip_loot_keys.size() else slot
 
 func roll_loot(danger: int, crowbar: bool, location: String = "") -> Array[String]:
@@ -625,9 +622,8 @@ func trip_limit() -> int:
 	return TRIP_LIMIT_SECONDS
 
 func remaining_ms() -> int:
-	if trip_active and sheltered_ms >= 0:
-		return sheltered_ms
-	return maxi(0, trip_deadline_ms - Time.get_ticks_msec()) if trip_active else 0
+	if not trip_active: return 0
+	return sheltered_ms if sheltered_ms >= 0 else maxi(0, trip_deadline_ms - Time.get_ticks_msec())
 
 func enter_trip_shelter() -> void:
 	if trip_active and sheltered_ms < 0:
@@ -668,15 +664,11 @@ func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> S
 	trip_active = true
 	sheltered_ms = -1
 	trip_loot_keys.clear()
-	trip_loot_collection_slots.clear()
 	trip_deadline_ms = Time.get_ticks_msec() + trip_limit() * 1000
 	return ""
 
 func end_trip() -> void:
 	trip_active = false
-	sheltered_ms = -1
-	trip_loot_keys.clear()
-	trip_loot_collection_slots.clear()
 	flashlight_on = false
 	trip_deadline_ms = 0
 	sheltered_ms = -1

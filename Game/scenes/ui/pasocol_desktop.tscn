@@ -1,0 +1,338 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pasocol_desktop.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/supersample_downscale.gdshader" id="13"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/desktop_bg.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/ico_todo.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/ico_contact.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/ico_map.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/emoji_bar.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/todo_panel.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/map_frame.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/map_header.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/contact_panel.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/unread_dot.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_pasocol/screen_frame.png" id="12"]
+
+[sub_resource type="ShaderMaterial" id="downscale_mat"]
+shader = ExtResource("13")
+shader_parameter/source_size = Vector2(3840, 2160)
+
+[node name="PasocolDesktop" type="Control"]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1")
+
+[node name="DesktopViewportContainer" type="SubViewportContainer" parent="."]
+material = SubResource("downscale_mat")
+texture_filter = 2
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+scale = Vector2(0.333333, 0.333333)
+mouse_filter = 1
+
+[node name="DesktopViewport" type="SubViewport" parent="DesktopViewportContainer"]
+transparent_bg = false
+handle_input_locally = false
+size = Vector2i(3840, 2160)
+render_target_update_mode = 4
+
+[node name="Root3840" type="Control" parent="DesktopViewportContainer/DesktopViewport"]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="DesktopBg" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("2")
+
+[node name="TodoIconBtn" type="TextureButton" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 1441.0
+offset_top = 330.0
+offset_right = 1669.0
+offset_bottom = 554.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("3")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="TodoIconLabel" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 1441.0
+offset_top = 517.0
+offset_right = 1669.0
+offset_bottom = 551.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+text = "待办清单"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ContactIconBtn" type="TextureButton" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 2209.0
+offset_top = 325.0
+offset_right = 2437.0
+offset_bottom = 554.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="ContactIconLabel" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 2209.0
+offset_top = 517.0
+offset_right = 2437.0
+offset_bottom = 551.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+text = "联系终端"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MapIconBtn" type="TextureButton" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 1440.0
+offset_top = 1561.0
+offset_right = 1669.0
+offset_bottom = 1788.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("5")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="MapIconLabel" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 1440.0
+offset_top = 1749.0
+offset_right = 1669.0
+offset_bottom = 1783.0
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 3
+text = "线路图"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EmojiBar" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_left = 1725.0
+offset_top = 1725.0
+offset_right = 2097.0
+offset_bottom = 1817.0
+mouse_filter = 2
+texture = ExtResource("6")
+
+[node name="EmojiLabel" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/EmojiBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+text = "> v <"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MapMiniWidget" type="Control" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 575.0
+offset_top = 1345.0
+offset_right = 1344.0
+offset_bottom = 1980.0
+mouse_filter = 2
+
+[node name="MapFrameBg" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget"]
+layout_mode = 0
+offset_right = 769.0
+offset_bottom = 635.0
+mouse_filter = 2
+texture = ExtResource("8")
+
+[node name="MapClip" type="Control" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget"]
+clip_contents = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 765.0
+offset_bottom = 631.0
+mouse_filter = 2
+
+[node name="MapInnerBg" type="ColorRect" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget/MapClip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.27451, 0.309804, 0.356863, 1)
+
+[node name="MiniMapWorld" type="Node2D" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget/MapClip"]
+
+[node name="MapHeaderBg" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget"]
+layout_mode = 0
+offset_right = 770.0
+offset_bottom = 89.0
+mouse_filter = 2
+texture = ExtResource("9")
+
+[node name="MapHeaderLabel" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget"]
+layout_mode = 0
+offset_right = 770.0
+offset_bottom = 89.0
+mouse_filter = 2
+text = "当前位于：邮电新村"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MapHitBtn" type="Button" parent="DesktopViewportContainer/DesktopViewport/Root3840/MapMiniWidget"]
+layout_mode = 0
+offset_right = 769.0
+offset_bottom = 635.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "打开地铁线路图"
+flat = true
+
+[node name="TodoPanel" type="Control" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 575.0
+offset_top = 179.0
+offset_right = 1344.0
+offset_bottom = 1260.0
+mouse_filter = 2
+
+[node name="TodoBg" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840/TodoPanel"]
+layout_mode = 0
+offset_right = 769.0
+offset_bottom = 1081.0
+mouse_filter = 2
+texture = ExtResource("7")
+
+[node name="TodoTitle" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/TodoPanel"]
+layout_mode = 0
+offset_right = 769.0
+offset_bottom = 90.0
+mouse_filter = 2
+text = "待办清单"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TodoRows" type="Control" parent="DesktopViewportContainer/DesktopViewport/Root3840/TodoPanel"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 769.0
+offset_bottom = 1081.0
+mouse_filter = 2
+
+[node name="ContactPanel" type="Control" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 2496.0
+offset_top = 180.0
+offset_right = 3264.0
+offset_bottom = 1980.0
+mouse_filter = 2
+
+[node name="ContactBg" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 0
+offset_right = 768.0
+offset_bottom = 1800.0
+mouse_filter = 2
+texture = ExtResource("10")
+
+[node name="ContactTitle" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 0
+offset_left = 27.0
+offset_top = 25.0
+offset_right = 460.0
+offset_bottom = 78.0
+mouse_filter = 2
+text = "联系终端"
+vertical_alignment = 1
+
+[node name="UnreadLabel" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 131.0
+offset_right = 420.0
+offset_bottom = 160.0
+mouse_filter = 2
+text = "有 1 条消息未读"
+vertical_alignment = 1
+
+[node name="UnreadDot" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 0
+offset_left = 225.0
+offset_top = 140.0
+offset_right = 234.0
+offset_bottom = 149.0
+mouse_filter = 2
+texture = ExtResource("11")
+
+[node name="ContactRows" type="Control" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 768.0
+offset_bottom = 760.0
+mouse_filter = 2
+
+[node name="DetailTitle" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 0
+offset_left = 38.0
+offset_top = 770.0
+offset_right = 730.0
+offset_bottom = 820.0
+mouse_filter = 2
+text = ""
+vertical_alignment = 1
+
+[node name="DetailBody" type="Label" parent="DesktopViewportContainer/DesktopViewport/Root3840/ContactPanel"]
+layout_mode = 0
+offset_left = 38.0
+offset_top = 832.0
+offset_right = 730.0
+offset_bottom = 1720.0
+mouse_filter = 2
+text = ""
+autowrap_mode = 3
+
+[node name="ScreenFrame" type="TextureRect" parent="DesktopViewportContainer/DesktopViewport/Root3840"]
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("12")
+
+[node name="BackButton" type="Button" parent="."]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 102.0
+offset_bottom = 48.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "返回"

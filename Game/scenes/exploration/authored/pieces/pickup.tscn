@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/temp/items/water_bottle.png" id="r2"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
-resource_local_to_scene = true
 size = Vector2(92, 115)
 
 [node name="拾取物" type="Node2D"]
