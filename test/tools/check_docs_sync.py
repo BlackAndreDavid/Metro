@@ -80,5 +80,64 @@ class WebSyncTests(unittest.TestCase):
         lookup.assert_not_called()
 
 
+class OutlineValidationTests(unittest.TestCase):
+    def make_client(self, titles, end=200, preceding="[换行]-content[换行]", children=None):
+        client = sync.TencentDocs.__new__(sync.TencentDocs)
+        outlines = []
+        cursor = 0
+        for title in titles:
+            outlines.append({
+                "level": "HEADING_LEVEL_1",
+                "title": f"{title}\r",
+                "title_start": cursor,
+                "title_end": cursor + 10,
+                "children": (children or {}).get(title, []),
+            })
+            cursor += 20
+        client.ending = lambda: (end, 7, preceding)
+        client.call = lambda name, **kwargs: {"version": 7, "outlines": outlines}
+        return client
+
+    def test_allows_extra_non_branch_h1_headings(self):
+        client = self.make_client(
+            ["策划内容", "待办", "main", "-function", "-art", "-content"],
+            children={"main": [{"level": "HEADING_LEVEL_2", "title": "旧记录 · 2026-12-12 10:00"}]},
+        )
+        position, version, children = client.branch_section("main")
+        self.assertEqual((position, version), (60, 7))
+        self.assertEqual(children, {"旧记录 · 2026-12-12 10:00"})
+
+        content_pos, content_ver, _ = client.branch_section("Metro-content")
+        self.assertEqual((content_pos, content_ver), (200, 7))
+
+    def test_extra_h1_after_last_branch_does_not_require_trailing_blank_line(self):
+        client = self.make_client(
+            ["策划内容", "待办", "main", "-function", "-art", "-content", "归档"],
+            preceding="正文末尾",
+        )
+        position, version, _ = client.branch_section("Metro-content")
+        self.assertEqual((position, version), (120, 7))
+
+    def test_rejects_missing_duplicate_or_reordered_branch_headings(self):
+        invalid_outlines = [
+            ["策划内容", "待办", "main", "-function", "-art"],
+            ["策划内容", "待办", "main", "main", "-function", "-art", "-content"],
+            ["策划内容", "待办", "main", "-art", "-function", "-content"],
+        ]
+        for titles in invalid_outlines:
+            with self.subTest(titles=titles):
+                client = self.make_client(titles)
+                with self.assertRaises(RuntimeError):
+                    client.branch_section("Metro-content")
+
+    def test_requires_trailing_blank_paragraph_when_branch_is_last_h1(self):
+        client = self.make_client(
+            ["策划内容", "待办", "main", "-function", "-art", "-content"],
+            preceding="-content",
+        )
+        with self.assertRaises(RuntimeError):
+            client.branch_section("Metro-content")
+
+
 if __name__ == "__main__":
     unittest.main()
