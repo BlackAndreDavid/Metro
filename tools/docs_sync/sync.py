@@ -24,7 +24,7 @@ BRANCH_SECTIONS = {
     "Metro-art": "-art",
     "Metro-content": "-content",
 }
-SECTION_ORDER = ("待办", *BRANCH_SECTIONS.values())
+BRANCH_SECTION_ORDER = tuple(BRANCH_SECTIONS.values())
 HOOK_MARKER = "# Metro Tencent Docs post-commit hook"
 BEIJING = timezone(timedelta(hours=8))
 
@@ -165,9 +165,11 @@ class TencentDocs:
         if outline.get("version") != version:
             raise RuntimeError("腾讯文档大纲版本不一致，请重试。")
         sections = [item for item in outline.get("outlines", []) if item.get("level") == "HEADING_LEVEL_1"]
-        if tuple(item["title"].strip() for item in sections) != SECTION_ORDER:
-            raise RuntimeError("腾讯文档的一级大纲与待办和四个分支不一致。")
-        index = SECTION_ORDER.index(BRANCH_SECTIONS[branch])
+        titles = [item["title"].strip() for item in sections]
+        branch_titles = tuple(title for title in titles if title in BRANCH_SECTION_ORDER)
+        if branch_titles != BRANCH_SECTION_ORDER:
+            raise RuntimeError("腾讯文档的四个分支一级大纲缺失、重复或顺序异常。")
+        index = titles.index(BRANCH_SECTIONS[branch])
         if index + 1 < len(sections):
             position = sections[index + 1]["title_start"]
         else:
@@ -282,7 +284,7 @@ def main():
                     print(sha)
         elif args.action == "check":
             TencentDocs(token()).branch_section("Metro-content")
-            print("可读取目标文档，待办和四个分支章节已核对。")
+            print("可读取目标文档，四个分支章节已核对。")
         elif args.action == "flush":
             flush()
         else:
