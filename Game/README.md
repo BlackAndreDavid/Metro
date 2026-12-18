@@ -103,6 +103,12 @@ Windows 启动入口：
 5. 街道 1 的地库位于 `Middle/地库`，可在同一张地图里编辑。入口的 `Garage Path` 指向街道下的地库节点，地库的 `Spawn` 是下去后的落点。出口默认回到入口的 `Arrival`，也可在出口的 `Exit Landing` 指定同一街道里的其他落点。进入后暂停辐射计时，回到地面时重新计时。
 6. `street_1.tscn` 已启用地库及各判定部件的「可编辑子节点」。选汽车或道具的根节点可移动整个物件，选其 `Interaction` 节点可单独挪动按 E 的判定区。可复用的地库原场景位于 `res://scenes/exploration/authored/pieces/garage.tscn`，入口贴图与触发区位于同目录的 `garage_entry.tscn`。
 
+### 调整和预览玩家
+
+- 打开 `authored/pieces/exploration_player.tscn`，选根节点 `Explorer`。在检查器的 **Movement** 调整 `Walk Speed`（走路）和 `Run Speed`（Shift 跑步），单位为街道坐标的像素／秒。在 **Animation** 用 `Animation Speed` 单独调整动作播放倍率。角色大小在根节点的 **Transform → Scale** 调整，原点对齐脚底。
+- 把人物场景从文件系统拖进街道的 2D 视图可查看人物和场景的比例。`street_1.tscn` 的 `玩家比例预览` 已放在出生点，可拖动。街道里的预览实例会在游戏运行时隐藏。游戏角色使用 `authored/exploration.tscn` 里的 `Explorer` 实例，通用参数在独立人物场景中修改。
+- 在 **Suit Textures** 下，`Normal Suit Texture` 对应普通防护服，`Advanced Suit Texture` 对应加强防护服。两项目前共用已有的动画图集。普通套装完成后，只需把新图集拖入 `Normal Suit Texture`，沿用原图集的 10 列 × 6 行（每格 304 × 644 像素）、帧顺序和每帧脚底位置。`Preview Suit` 控制编辑器里查看哪套外观。
+
 ## 存档与设置
 
 - 正常三栏位存档：`user://saves/slot_1.json` 至 `slot_3.json`。`user://` 是 Godot 的项目用户数据目录，不等同于本工程的 `saves/`。

@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/exploration_player.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/player_suit_atlas.png" id="2"]
+
+[node name="Explorer" type="Node2D"]
+z_index = 3
+script = ExtResource("1")
+normal_suit_texture = ExtResource("2")
+advanced_suit_texture = ExtResource("2")
+
+[node name="Art" type="Sprite2D" parent="."]
+scale = Vector2(0.1799363, 0.1799363)
+offset = Vector2(0, -311)
+hframes = 10
+vframes = 6
+texture = ExtResource("2")

@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="r14"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/divider.tscn" id="r15"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r16"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/exploration_player.tscn" id="r17"]
 
 [node name="StreetOne" type="Node2D" unique_id=1074195218]
 script = ExtResource("r1")
@@ -143,6 +144,9 @@ position = Vector2(1829, 908)
 position = Vector2(1547, 902)
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=1718096536]
+position = Vector2(650, 874)
+
+[node name="玩家比例预览" parent="." instance=ExtResource("r17")]
 position = Vector2(650, 874)
 
 [editable path="Middle/地库"]

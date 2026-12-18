@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/game/exploration.tscn" id="1"]
 [ext_resource type="Script" path="res://scripts/exploration/authored_surface.gd" id="2"]
 [ext_resource type="Resource" path="res://scenes/exploration/authored/street_district.tres" id="3"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/street/player.png" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/exploration_player.tscn" id="4"]
 
 [node name="AuthoredExploration" instance=ExtResource("1")]
 
@@ -13,10 +13,7 @@ district = ExtResource("3")
 
 [node name="AuthoredRooms" type="Node2D" parent="StreetFrame/SurfaceBlock" index="0"]
 
-[node name="Explorer" type="Sprite2D" parent="StreetFrame/SurfaceBlock/AuthoredRooms"]
-z_index = 3
-texture = ExtResource("4")
-offset = Vector2(0, -56.5)
+[node name="Explorer" parent="StreetFrame/SurfaceBlock/AuthoredRooms" instance=ExtResource("4")]
 
 [node name="Minimap" parent="." index="5"]
 offset_bottom = 229.0

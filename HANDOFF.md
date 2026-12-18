@@ -1,5 +1,11 @@
 # 终末地铁：项目交接与持续工作记录
 
+## 2026-12-18 原生街道的可编辑玩家
+
+- 基于 `Metro-art` 的 `978ae1d`。将美术预览工程 `Arts/Player/高级防护服_Godot预览/Godot` 的动画图集和起步、行走、落脚、停步逻辑接入原生探索。普通与加强防护服先共用图集，整备选择通过 `gear.heavy` 选择对应贴图槽。
+- 玩家场景位于 `Game/scenes/exploration/authored/pieces/exploration_player.tscn`。在检查器分别调走路、跑步和动画倍率，根节点缩放控制人物大小。街道 1 预放了可移动的人物比例预览，运行时由探索场景中的实际玩家实例负责显示。旧地图预览沿用已有默认移动参数。
+- Godot 4.7.2 验证：原生街道 40 项、探索系统 35 项、探索 HUD 36 项、玩家专项 11 项均通过。无头编辑器探针验证人物显示和两套贴图预览可切换，未做手工画面验收。
+
 ## 2026-12-15 电脑桌面 `pasocol-fin.psd` 1:1 迁移（`Demos/Metro-main-1213/Metro`）
 
 在 `Demos/Metro-main-1213/Metro` 中直接完成 [UIs/pasocol/pasocol-UI/pasocol-fin.psd](../../../UIs/pasocol/pasocol-UI/pasocol-fin.psd) 电脑桌面 UI 的 1:1 迁入与交互接线：
