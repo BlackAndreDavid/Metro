@@ -17,7 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="r14"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/divider.tscn" id="r15"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r16"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/exploration_player.tscn" id="r17"]
+[ext_resource type="PackedScene" uid="uid://bul4480xis8iq" path="res://scenes/exploration/authored/pieces/exploration_player.tscn" id="r17"]
 
 [node name="StreetOne" type="Node2D" unique_id=1074195218]
 script = ExtResource("r1")
@@ -71,6 +71,9 @@ texture = ExtResource("6_xrg8r")
 
 [node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("r5")]
 position = Vector2(535, 874)
+
+[node name="Arrival" parent="Middle/地铁站" index="2" unique_id=1700315433]
+position = Vector2(37, 4)
 
 [node name="地库入口" parent="Middle" unique_id=1523362501 instance=ExtResource("r10")]
 position = Vector2(1763, 874)
@@ -146,11 +149,14 @@ position = Vector2(1547, 902)
 [node name="Spawn" type="Marker2D" parent="." unique_id=1718096536]
 position = Vector2(650, 874)
 
-[node name="玩家比例预览" parent="." instance=ExtResource("r17")]
+[node name="玩家比例预览" parent="." unique_id=480963767 instance=ExtResource("r17")]
 position = Vector2(650, 874)
+walk_speed = 100.0
+run_speed = 200.0
 
 [editable path="Middle/地库"]
 [editable path="Middle/地库/Middle/汽车"]
 [editable path="Middle/地库/Middle/饮用水"]
 [editable path="Middle/地库/Middle/地库出口"]
+[editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]

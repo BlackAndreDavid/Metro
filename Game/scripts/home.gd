@@ -44,6 +44,7 @@ var settings_opened_ms := 0
 var settings_was_paused := false
 var focused_carriage := 0
 var use_authored_cabin := true
+var cabin_view_state: Dictionary = {}
 const Construction = preload("res://scripts/construction/construction_mode.gd")
 const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
 var construction: Construction
@@ -154,11 +155,14 @@ func cabin_art() -> void:
 		cabin.z_index = home_backdrop.z_index
 		view.add_child(cabin)
 		view.move_child(cabin, 0)
+		cabin.restore_view(cabin_view_state)
 		if screen == "cabin":
 			cabin.configure(self)
 		else:
 			cabin.mouse_filter = MOUSE_FILTER_IGNORE
 			cabin.process_mode = Node.PROCESS_MODE_DISABLED
+	elif state.carriage_count > 1:
+		home_backdrop.show_train_player(cabin_view_state)
 	if screen == "cabin" and view.get_node_or_null("CabinVignette") == null:
 		var vignette := ColorRect.new()
 		vignette.name = "CabinVignette"
@@ -171,11 +175,17 @@ func cabin_art() -> void:
 		view.move_child(vignette, 1)
 
 func begin_page(kind: String, scene: PackedScene = null) -> void:
-	home_backdrop = null
 	if is_instance_valid(view):
+		if screen == "cabin":
+			var cabin := view.get_node_or_null("CabinArtwork")
+			if cabin != null:
+				cabin_view_state = cabin.capture_view()
+			elif is_instance_valid(home_backdrop) and home_backdrop.train_count > 1:
+				cabin_view_state = home_backdrop.capture_view()
 		view.hide()
 		remove_child(view)
 		view.queue_free()
+	home_backdrop = null
 	if kind != "surface":
 		surface_block = null
 		battery_slot_open = false
@@ -485,6 +495,7 @@ func restart_game() -> void:
 		return
 	state = fresh
 	focused_carriage = 0
+	cabin_view_state.clear()
 	show_cabin()
 
 func show_trade(message: String = "") -> void:

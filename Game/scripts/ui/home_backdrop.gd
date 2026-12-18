@@ -23,10 +23,33 @@ var interaction_enabled := true
 var camera_locked := false
 @onready var background: TextureRect = $Background
 @onready var carriage: Control = $Carriage
+@onready var player := $Carriage/Player
 
 func _ready() -> void:
+	# Also used beneath the single-car artwork and by the renovation editor.
+	player.hide()
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	_apply_offset()
+
+func show_train_player(saved: Dictionary) -> void:
+	player.walk_limits.y += (train_count - 1) * 972.0
+	if saved.get("cars", 0) == train_count:
+		player.position.x = saved.x
+		player.art.flip_h = saved.left
+		offset = saved.offset
+		focus_anchor = saved.target
+		return_target = saved.target
+		_apply_offset()
+	else:
+		player.position.x += focused_carriage * 972.0
+	player.show()
+	camera_locked = not interaction_enabled
+	if interaction_enabled:
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+
+func capture_view() -> Dictionary:
+	return {"cars": train_count, "x": player.position.x, "left": player.art.flip_h,
+		"offset": offset, "target": return_target}
 
 func bind_hotspot(button: Button, callback: Callable) -> void:
 	# GUI input gates world dragging; ordinary HUD/settings buttons never pan.
@@ -85,6 +108,13 @@ func _notification(what: int) -> void:
 		choose_nearest_carriage()
 
 func _process(delta: float) -> void:
+	if player.walking and not camera_locked and not dragging:
+		# Interpolate between car centres and stop panning in the two end halves.
+		var car := clampf((player.position.x - 640.0) / 972.0, 0.0, train_count - 1.0)
+		focused_carriage = roundi(car)
+		home_controller.focused_carriage = focused_carriage
+		return_target = target_for_carriage(car)
+		focus_anchor = return_target
 	if not camera_locked and not dragging and not offset.is_equal_approx(return_target):
 		offset = offset.move_toward(return_target, return_speed * delta)
 		_apply_offset()
@@ -206,7 +236,7 @@ func zoom_for_count() -> float:
 	# a gentle drag to cross the midpoint and focus the neighboring car.
 	return minf(0.25, 1120.0 / (972.0 * train_count)) if train_count > 1 else 1.0
 
-func target_for_carriage(index: int) -> Vector2:
+func target_for_carriage(index: float) -> Vector2:
 	return Vector2(((train_count - 1) * 0.5 - index) * 972.0 * zoom_for_count(), 0)
 
 func choose_nearest_carriage() -> void:

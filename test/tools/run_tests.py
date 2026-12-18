@@ -59,6 +59,9 @@ def main():
         run('cabin_smoke', ['--script', str(root / 'cases/test_cabin_smoke.gd'), '--',
                             '--save-file=' + str(output / 'smoke_save.json')],
             ['ONBOARDING_SMOKE: rules and cabin UI initialized'])
+        run('cabin_player', ['--script', str(root / 'cases/test_cabin_player.gd'), '--',
+                             '--save-file=' + str(output / 'cabin-player-save.json')],
+            ['CABIN_PLAYER: 22 checks, 0 failures'])
         run('home_flow', ['--script', str(root / 'cases/test_home_flow.gd'), '--',
                           '--save-file=' + str(output / 'home_flow_save.json')],
             ['HOME_FLOW: 32 checks, 0 failures'])
@@ -100,7 +103,7 @@ def main():
         run('geometry_contract', ['--script', str(root / 'cases/test_geometry_contract.gd')], ['GEOMETRY_CONTRACT_OK'])
         run('network_runtime', ['--script', str(root / 'cases/test_network_runtime.gd')], ['NETWORK_RUNTIME_OK'])
         run('authored_streets', ['--script', str(root / 'cases/test_authored_streets.gd'), '--',
-                                 '--save-file=' + str(output / 'authored-streets-save.json')], ['AUTHORED_STREETS: 40 checks, 0 failures'])
+                                 '--save-file=' + str(output / 'authored-streets-save.json')], ['AUTHORED_STREETS: 47 checks, 0 failures'])
     run('temp_art', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover', '-s', str(root/'cases'), '-p', 'test_temp_art.py'])
     run('art_tools', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover',
         '-s', str(root / 'cases'), '-p', 'test_art_tools.py'])

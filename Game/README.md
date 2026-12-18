@@ -29,7 +29,14 @@ Windows 启动入口：
 | 屏幕悬停 | 查看当天信息；点击不打开线路图 |
 | 装修 | 进入独立装修界面 |
 | 右上角设置 | 音量、全屏、返回主菜单 |
-| 按住鼠标左键拖动 | 轻拖视角，偏移最多为视口的10%；松开以匀速回到最近车厢中心 |
+| A / D 或 ← / → | 在车厢内匀速走动，松开即停。镜头在车厢两端停止跟随 |
+| 按住鼠标左键拖动空白处 | 查看车厢，继续走动时恢复跟随。多节总览松手回到最近车厢中心 |
+
+单节车厢打开 [cabin_artwork.tscn](scenes/exploration/authored/cabin_artwork.tscn)，选中 `Art/Player`。多节总览打开 [home_backdrop.tscn](scenes/game/home_backdrop.tscn)，选中 `Carriage/Player`。两处共用 [cabin_player.tscn](scenes/exploration/authored/pieces/cabin_player.tscn)，也可把它直接拖到其他 2D 场景里。
+
+- 拖动 `Player` 调整脚底位置，等比改 `Scale` 调整整个人物。展开 `CollisionShape2D`，拖动形状手柄或修改 `Shape > Size` 与节点位置。碰撞框会跟随人物缩放。
+- `Walk Speed` 默认 144 个场景单位/秒，`Animation Speed` 默认 1.25 倍。两项独立，Shift 不加速。`Walk Limits` 是父节点坐标下的左右墙位置，多节总览自动延长右边界。
+- 单节场景根节点的 `Camera Dead Zone` 控制镜头跟随前可自由走动的距离，`Travel Edges` 控制取景边界。家具仍可直接点击，小人不会拦截点击。要挡住行走路线可另放 `StaticBody2D` 和碰撞形状。
 
 新档电脑作为物品存放；默认家具若与当前素材占位冲突，会移入临时收纳，进入装修后需重新摆放或分解。正常模式悬停家具显示白色描边和功能说明。喝水、进食、充电等操作使用车厢工具栏；连续缺水、缺食或欠费会结束本轮。
 
@@ -84,7 +91,7 @@ Windows 启动入口：
 
 ### 在 Godot 搭建街道
 
-读取单节车厢存档会直接显示分层车厢，可拖动或用方向键移动镜头。在邮电新村、四平路、同济大学、五角场或四川北路点击车门，再点「确认出发」，即可加载该站在 Godot 中可直接编辑的街道。其余站点通过共享地图出发。靠近切换点、站口或建筑入口按 E 交互。
+读取单节车厢存档会直接显示分层车厢，可拖动镜头或操控便装小人行走。在邮电新村、四平路、同济大学、五角场或四川北路点击车门，再点「确认出发」，即可加载该站在 Godot 中可直接编辑的街道。其余站点通过共享地图出发。靠近切换点、站口或建筑入口按 E 交互。
 
 | 出发站 | 编辑场景 |
 | --- | --- |
@@ -98,8 +105,9 @@ Windows 启动入口：
 
 1. 打开 `res://scenes/exploration/authored/street_1.tscn`，在 2D 视图中改贴图、前中后景、灯光、碰撞或交互范围。创建新街道可将一条现有街道另存为新场景，再加入 `street_district.tres` 的 `Streets` 数组。根节点的 `Display Name` 可独立改名，`Minimap Cell` 为该街道在小地图上的格坐标。
 2. 将 `authored/pieces/` 中的建筑、地铁站、地库入口、车、拾取物或围栏拖进街道。地铁站的 `Station Name`、对话文字和图片可在检视器编辑。打开建筑时启用 `Preview Interior` 编辑剖面，在 `Interior` 下布置室内拾取物。修改单个实例的子节点时，可启用「可编辑子节点」。
+   地铁站的 `Arrival` 标记可直接在 2D 视图移动。出站时玩家脚底对齐标记的横纵坐标，并在这条街的室外持续沿标记的高度行走。回到这条街的室外时恢复这个高度。行走范围、障碍和交互判定沿用街道的配置，标记应放在可行走范围内的空地。
 3. 相邻街道各放一个 `link_front.tscn` 或 `link_back.tscn`，两端填同一个 `Pair Id`，将各自的 `Spawn` 摆到落点。用 `street_district.tres` 的「检查出口配对」检查缺失的配对和重复格子。运行时小地图以当前街道为中心显示周围至多九格。
-4. 在街道根节点调整 `View Width`、`Camera Limits`、`Camera Center Y`、跟随死区和响应曲线，各景层可独立设置视差速度和偏移。单节分层车厢的镜头范围和部件在 `cabin_artwork.tscn` 调整。线路停运状态在 `res://content/line_availability.tres` 配置。
+4. 在街道根节点调整 `View Width`、`Camera Limits` 和 `Camera Center Y`。`Center Player Horizontally` 默认开启，玩家在镜头可滚动范围内保持横向居中。关闭后可通过 `Camera Dead Zone` 和响应曲线调整横向缓跟。各景层可独立设置视差速度和偏移。单节分层车厢的镜头范围和部件在 `cabin_artwork.tscn` 调整。线路停运状态在 `res://content/line_availability.tres` 配置。
 5. 街道 1 的地库位于 `Middle/地库`，可在同一张地图里编辑。入口的 `Garage Path` 指向街道下的地库节点，地库的 `Spawn` 是下去后的落点。出口默认回到入口的 `Arrival`，也可在出口的 `Exit Landing` 指定同一街道里的其他落点。进入后暂停辐射计时，回到地面时重新计时。
 6. `street_1.tscn` 已启用地库及各判定部件的「可编辑子节点」。选汽车或道具的根节点可移动整个物件，选其 `Interaction` 节点可单独挪动按 E 的判定区。可复用的地库原场景位于 `res://scenes/exploration/authored/pieces/garage.tscn`，入口贴图与触发区位于同目录的 `garage_entry.tscn`。
 

@@ -75,6 +75,44 @@ func run() -> void:
 	var id_one := street_one.identity()
 	check(native.rooms.size() == 7 and native.warnings.is_empty(), "the three connected streets and four station copies have valid IDs and exits")
 	check(native.camera_x == native.camera_bound(native.player_x), "first camera snaps to authored arrival")
+	var station_arrival := street_one.get_node("Middle/地铁站/Arrival") as Marker2D
+	var arrival_position := street_one.to_local(station_arrival.global_position)
+	check(native.world_hero.position.is_equal_approx(arrival_position),
+		"normal station departure uses both coordinates of the edited marker")
+	var street_floor := street_one.floor_y
+	var test_walk_y := street_floor + 43.0
+	native.departure_walk_y = test_walk_y
+	native.place_player(1600.0)
+	native.move_horizontal(0.0, 0.5)
+	native.refresh_scene()
+	check(is_equal_approx(native.world_hero.position.y, test_walk_y) and is_equal_approx(street_one.floor_y, street_floor),
+		"standing at an off-floor station arrival leaves the authored floor intact")
+	var walk_speed := native.world_hero.walk_speed
+	native.move_horizontal(1.0, 120.0 / walk_speed)
+	native.refresh_scene()
+	check(native.player_x > 1700.0 and is_equal_approx(native.world_hero.position.y, test_walk_y),
+		"walking right across the street keeps the edited station height")
+	native.move_horizontal(-1.0, 110.0 / walk_speed)
+	native.refresh_scene()
+	check(native.player_x < 1620.0 and is_equal_approx(native.world_hero.position.y, test_walk_y),
+		"walking back left also keeps the edited station height")
+	native.departure_walk_y = arrival_position.y
+	var screen_center_x := native.get_global_rect().get_center().x
+	native.place_player(1600.0)
+	var start_x := native.player_x
+	native.move_horizontal(1.0, 0.1)
+	native.refresh_scene()
+	check(native.player_x > start_x and is_equal_approx(native.world_hero.global_position.x, screen_center_x),
+		"rightward movement keeps the player horizontally centered")
+	var right_x := native.player_x
+	native.move_horizontal(-1.0, 0.1)
+	native.refresh_scene()
+	check(native.player_x < right_x and is_equal_approx(native.world_hero.global_position.x, screen_center_x),
+		"turning left keeps the player on the same centerline")
+	native.place_player(street_one.walk_range.x)
+	native.refresh_scene()
+	check(is_equal_approx(native.camera_x, street_one.camera_limits.x + street_one.view_width / 2.0) and native.player_x < native.camera_x,
+		"centered following still honors the authored left camera limit")
 	var road_item = street_one.get_node("Middle/路边饮用水")
 	native.player_x = road_item.position.x
 	var slot: int = native.loot_slots[road_item]
@@ -93,8 +131,9 @@ func run() -> void:
 	native.player_x = street_two.get_node("Middle/西口").position.x
 	street_one.display_name = "已重命名主街"
 	press_e()
-	check(native.current_street == street_one and native.current_street.identity() == id_one and not road_item.visible,
-		"renaming does not break the paired exit or revive loot")
+	check(native.current_street == street_one and native.current_street.identity() == id_one and not road_item.visible
+		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
+		"returning through the paired exit restores the outdoor height and preserves street identity and collected loot")
 	native.player_x = 3760.0
 	native.move_horizontal(1.0, 0.8, true)
 	check(native.player_x < 3867.0 and native.player_x > 3760.0, "sprinting cannot cross the obstacle collision")
@@ -109,7 +148,8 @@ func run() -> void:
 	check(not interior_item.visible and home.state.inventory.size() == 2, "building interior has working loot")
 	native.player_x = building.position.x
 	press_e()
-	check(native.inside == null and building.get_node("Exterior").visible, "interior exit restores the outside facade")
+	check(native.inside == null and building.get_node("Exterior").visible and is_equal_approx(native.world_hero.position.y, arrival_position.y),
+		"interior exit restores the outside facade and walking height")
 	var garage_entry = street_one.get_node("Middle/地库入口")
 	var garage := street_one.get_node("Middle/地库") as Street
 	var map_count := native.world.get_child_count()
@@ -140,8 +180,9 @@ func run() -> void:
 	native.player_x = street_one.to_local(exit_area.global_position).x
 	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
 	press_e()
-	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100,
-		"garage exit returns to street and resets the radiation limit")
+	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100
+		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
+		"garage exit restores the outdoor height and resets the radiation limit")
 	for x in range(-2, 3):
 		for y in range(-2, 3):
 			var cell := Vector2i(x, y)

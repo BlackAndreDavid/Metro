@@ -20,6 +20,8 @@ var current_street: Street
 var inside: Piece
 var active_garage: Street
 var entered_garage: Piece
+var departure_street: Street
+var departure_walk_y := 0.0
 var camera_x := 0.0
 var camera_y := 0.0
 var camera_width := 1.0
@@ -58,6 +60,8 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 			if piece.kind == Piece.Kind.STATION and piece.station_name == state.station:
 				start = street
 				at = piece.arrival(street)
+				departure_street = street
+				departure_walk_y = at.y
 				break
 	change_street(start, at)
 	for warning in warnings:
@@ -184,6 +188,12 @@ func floor_in_street() -> float:
 	var area := active_area()
 	return street_position(area, Vector2(0, area.floor_y)).y
 
+## Outdoor sprite height for the departure street. Interaction and collision use the authored floor.
+func player_feet_y() -> float:
+	if current_street == departure_street and active_garage == null and inside == null:
+		return departure_walk_y
+	return floor_in_street()
+
 func place_player(x: float) -> void:
 	var area := active_area()
 	var limits := street_range(area, area.walk_range)
@@ -198,11 +208,12 @@ func _process(delta: float) -> void:
 	move_horizontal(axis, delta, not blocked and Input.is_physical_key_pressed(KEY_SHIFT))
 	var area := active_area()
 	var excess := player_x - camera_x
-	var wanted := camera_bound(camera_x + signf(excess) * maxf(0, absf(excess) - area.camera_dead_zone))
 	var weight := 1.0 - exp(-area.camera_response * delta)
 	if area.camera_ease != null:
 		weight = 1.0 - exp(-area.camera_response * delta * maxf(0.05, area.camera_ease.sample(clampf(absf(excess) / maxf(1.0, area.view_width / 2.0), 0, 1))))
-	camera_x = lerpf(camera_x, wanted, weight)
+	if not area.center_player_horizontally:
+		var wanted := camera_bound(camera_x + signf(excess) * maxf(0, absf(excess) - area.camera_dead_zone))
+		camera_x = lerpf(camera_x, wanted, weight)
 	camera_y = lerpf(camera_y, street_position(area, Vector2(0, area.camera_center_y)).y, weight)
 	camera_width = lerpf(camera_width, area.view_width, weight)
 	refresh_scene()
@@ -252,12 +263,14 @@ func camera_bound(x: float) -> float:
 
 func refresh_scene() -> void:
 	if not is_instance_valid(current_street) or not is_instance_valid(world_hero): return
+	if active_area().center_player_horizontally:
+		camera_x = camera_bound(player_x)
 	var zoom := maxf(0.01, size.x / camera_width)
 	world.scale = Vector2.ONE * zoom
 	world.position = size / 2.0 - Vector2(camera_x, camera_y) * zoom
 	apply_parallax(current_street)
 	if active_garage != null: apply_parallax(active_garage)
-	world_hero.place(Vector2(player_x, floor_in_street()), facing)
+	world_hero.place(Vector2(player_x, player_feet_y()), facing)
 	for slot in range(loot_pieces.size()):
 		loot_pieces[slot].visible = not state.ground_kind(slot).is_empty()
 	update_lighting()
