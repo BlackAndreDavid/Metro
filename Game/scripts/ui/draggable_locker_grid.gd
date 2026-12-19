@@ -1,0 +1,245 @@
+extends Control
+## Clipped container grid that supports left-drag panning on empty cells + wheel scrolling,
+## while preserving native left-drag of items for cross-container drag-and-drop.
+
+signal item_hovered(entry: Dictionary, card_rect: Rect2, entered: bool)
+signal item_dropped(payload: Dictionary, target_container: String, target_cell: Vector2i)
+signal item_clicked(container: String, entry: Dictionary)
+
+const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
+
+var state: RefCounted
+var container_name := "locker"
+var cell_size := 180
+var grid_cols := 12
+var grid_rows := 7
+var unlocked_cols := 12
+var unlocked_rows := 7
+var cell_tex: Texture2D
+var locked_tex: Texture2D
+var show_caption_on_hover := false
+var allow_drop := true
+var sell_filter_mode := false  # Used in shop.psd to highlight sellable items in blue and dim others
+var dim_ids: Array = []
+
+var _content: Control
+var _cells_layer: Control
+var _sel_layer: Control
+var _items_layer: Control
+var _scroll_offset := Vector2.ZERO
+var _panning := false
+var _pan_last := Vector2.ZERO
+var _sel_box: ColorRect
+
+
+func setup(cabin_state: RefCounted, target: String, view_size: Vector2, tex_cell: Texture2D, tex_locked: Texture2D = null, p_cell_size: int = 180) -> void:
+	state = cabin_state
+	container_name = target
+	cell_size = p_cell_size
+	cell_tex = tex_cell
+	locked_tex = tex_locked
+	size = view_size
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_ensure_nodes()
+	refresh()
+
+
+func _ensure_nodes() -> void:
+	if _content != null:
+		return
+	_content = Control.new()
+	_content.name = "Content"
+	_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_content)
+
+	_cells_layer = Control.new()
+	_cells_layer.name = "Cells"
+	_cells_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(_cells_layer)
+
+	_sel_layer = Control.new()
+	_sel_layer.name = "Selection"
+	_sel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(_sel_layer)
+
+	_sel_box = ColorRect.new()
+	_sel_box.visible = false
+	_sel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = Helper.HARD_LIGHT_SHADER
+	mat.set_shader_parameter("fill_color", Color("41639c"))
+	mat.set_shader_parameter("border_color", Color("815450"))
+	mat.set_shader_parameter("fill_opacity", 0.8)
+	mat.set_shader_parameter("border_px", 5.0)
+	_sel_box.material = mat
+	_sel_layer.add_child(_sel_box)
+
+	_items_layer = Control.new()
+	_items_layer.name = "Items"
+	_items_layer.mouse_filter = Control.MOUSE_FILTER_PASS
+	_content.add_child(_items_layer)
+
+
+func get_scroll_offset() -> Vector2:
+	return _scroll_offset
+
+
+func set_scroll_offset(off: Vector2) -> void:
+	var full_sz := Vector2(grid_cols * cell_size, grid_rows * cell_size)
+	var max_x := maxf(0.0, full_sz.x - size.x)
+	var max_y := maxf(0.0, full_sz.y - size.y)
+	_scroll_offset = Vector2(clampf(off.x, 0.0, max_x), clampf(off.y, 0.0, max_y))
+	if _content != null:
+		_content.position = -_scroll_offset
+
+
+func refresh() -> void:
+	if state == null:
+		return
+	_ensure_nodes()
+	var gs: Vector2i = state.grid_size(container_name)
+	grid_cols = maxi(grid_cols, gs.x) if locked_tex != null else gs.x
+	grid_rows = maxi(grid_rows, gs.y) if locked_tex != null else gs.y
+	unlocked_cols = gs.x
+	unlocked_rows = gs.y
+	var full_sz := Vector2(grid_cols * cell_size, grid_rows * cell_size)
+	_content.size = full_sz
+	_cells_layer.size = full_sz
+	_sel_layer.size = full_sz
+	_items_layer.size = full_sz
+	set_scroll_offset(_scroll_offset)
+
+	for ch in _cells_layer.get_children():
+		_cells_layer.remove_child(ch)
+		ch.queue_free()
+	for ch in _items_layer.get_children():
+		_items_layer.remove_child(ch)
+		ch.queue_free()
+	_sel_box.visible = false
+
+	for y in range(grid_rows):
+		for x in range(grid_cols):
+			var tr := TextureRect.new()
+			var is_unlocked := (x < unlocked_cols and y < unlocked_rows)
+			tr.texture = cell_tex if (is_unlocked or locked_tex == null) else locked_tex
+			tr.position = Vector2(x * cell_size, y * cell_size)
+			tr.size = Vector2(cell_size, cell_size)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_SCALE
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_cells_layer.add_child(tr)
+
+	for entry in state.entries(container_name):
+		var box: Rect2i = state.item_rect(entry)
+		var card := _GridItemCard.new()
+		card.grid = self
+		card.entry = entry
+		card.name = "%s_%d" % [container_name.capitalize(), int(entry.id)]
+		card.position = Vector2(box.position * cell_size)
+		card.size = Vector2(box.size * cell_size)
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_DRAG
+		var tex: Texture2D = state.ITEM_DEFINITIONS[entry.kind].texture if state.ITEM_DEFINITIONS.has(entry.kind) else null
+		var alpha := 1.0
+		if int(entry.id) in dim_ids:
+			alpha = 0.28
+		elif sell_filter_mode:
+			var offer: Dictionary = state.market_offer("demand", entry.kind, state.station, int(entry.get("charge", state.FULL_CHARGE)))
+			if offer.is_empty() or int(offer.remaining) <= 0:
+				alpha = 0.45
+		if tex != null:
+			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), bool(entry.get("rotated", false)), bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
+			sp.position += Vector2(10, 10)
+			card.add_child(sp)
+		_items_layer.add_child(card)
+
+
+func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:
+	if entered:
+		_sel_box.position = card_rect.position - Vector2(3, 3)
+		_sel_box.size = card_rect.size + Vector2(6, 6)
+		if _sel_box.material is ShaderMaterial:
+			(_sel_box.material as ShaderMaterial).set_shader_parameter("box_size", _sel_box.size)
+		_sel_box.visible = true
+	else:
+		_sel_box.visible = false
+	item_hovered.emit(entry, card_rect, entered)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			var step := Vector2(90, 0) if event.shift_pressed else Vector2(0, 90)
+			set_scroll_offset(_scroll_offset + step)
+			accept_event()
+			return
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			var step := Vector2(-90, 0) if event.shift_pressed else Vector2(0, -90)
+			set_scroll_offset(_scroll_offset + step)
+			accept_event()
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_panning = event.pressed
+			_pan_last = event.position
+			if event.pressed:
+				mouse_default_cursor_shape = Control.CURSOR_DRAG
+			else:
+				mouse_default_cursor_shape = Control.CURSOR_ARROW
+			accept_event()
+			return
+	elif event is InputEventMouseMotion and _panning:
+		var delta: Vector2 = event.position - _pan_last
+		_pan_last = event.position
+		set_scroll_offset(_scroll_offset - delta)
+		accept_event()
+
+
+func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+	return allow_drop and data is Dictionary and data.has("source") and data.has("id")
+
+
+func _drop_data(at: Vector2, data: Variant) -> void:
+	if not (data is Dictionary):
+		return
+	var local := at + _scroll_offset
+	var cell := Vector2i(floori(local.x / cell_size), floori(local.y / cell_size))
+	item_dropped.emit(data, container_name, cell)
+
+
+class _GridItemCard extends Control:
+	var grid: Control
+	var entry: Dictionary = {}
+
+	func _ready() -> void:
+		mouse_entered.connect(func():
+			if grid != null:
+				grid._on_item_hover(entry, get_rect(), true)
+		)
+		mouse_exited.connect(func():
+			if grid != null:
+				grid._on_item_hover(entry, get_rect(), false)
+		)
+
+	func _get_drag_data(_at: Vector2) -> Variant:
+		if grid == null or grid.state == null:
+			return null
+		var preview := Control.new()
+		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tex: Texture2D = grid.state.ITEM_DEFINITIONS[entry.kind].texture if grid.state.ITEM_DEFINITIONS.has(entry.kind) else null
+		if tex != null:
+			var tr := TextureRect.new()
+			tr.texture = tex
+			tr.size = Vector2(72, 72)
+			tr.position = Vector2(-36, -36)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			preview.add_child(tr)
+		set_drag_preview(preview)
+		return {"source": grid.container_name, "id": int(entry.id), "kind": str(entry.kind), "rotated": bool(entry.get("rotated", false)), "mirrored": bool(entry.get("mirrored", false))}
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			if grid != null:
+				grid.item_clicked.emit(grid.container_name, entry)

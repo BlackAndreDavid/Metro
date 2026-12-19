@@ -6,6 +6,7 @@ signal station_confirmation_requested(station: String, message: String, picture:
 const Street = preload("res://scripts/exploration/street_map.gd")
 const Piece = preload("res://scripts/exploration/street_piece.gd")
 const District = preload("res://scripts/exploration/street_district.gd")
+const Player = preload("res://scripts/exploration/exploration_player.gd")
 @export var district: District
 
 var rooms: Dictionary = {}
@@ -16,6 +17,8 @@ var room_keys: Dictionary = {}
 var loot_slots: Dictionary = {}
 var loot_pieces: Array[Piece] = []
 var current_street: Street
+var departure_street: Street
+var departure_walk_y := 0.0
 var inside: Piece
 var active_garage: Street
 var entered_garage: Piece
@@ -25,7 +28,7 @@ var camera_width := 1.0
 var room_pieces: Dictionary = {}
 var warnings: PackedStringArray = []
 @onready var world: Node2D = $AuthoredRooms
-@onready var world_hero: Sprite2D = $AuthoredRooms/Explorer
+@onready var world_hero: Player = $AuthoredRooms/Explorer
 
 func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	state = owner_state
@@ -49,6 +52,7 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 		return
 	validate_pairs()
 	setup_sound()
+	world_hero.activate(bool(state.gear.get("heavy", false)))
 	var start: Street = rooms.values()[0]
 	var at := start.spawn()
 	for street: Street in rooms.values():
@@ -56,6 +60,8 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 			if piece.kind == Piece.Kind.STATION and piece.station_name == state.station:
 				start = street
 				at = piece.arrival(street)
+				departure_street = street
+				departure_walk_y = at.y
 				break
 	change_street(start, at)
 	for warning in warnings:
@@ -163,8 +169,14 @@ func change_street(room: Street, at: Vector2) -> void:
 	camera_x = camera_bound(player_x)
 	camera_y = room.camera_center_y
 	camera_width = room.view_width
+	world_hero.reset_pose()
 	refresh_scene()
 	moved.emit()
+
+func player_feet_y() -> float:
+	if current_street == departure_street and active_garage == null and inside == null:
+		return departure_walk_y
+	return floor_in_street()
 
 func active_area() -> Street:
 	return active_garage if active_garage != null else current_street
@@ -195,11 +207,12 @@ func _process(delta: float) -> void:
 	move_horizontal(axis, delta, not blocked and Input.is_physical_key_pressed(KEY_SHIFT))
 	var area := active_area()
 	var excess := player_x - camera_x
-	var wanted := camera_bound(camera_x + signf(excess) * maxf(0, absf(excess) - area.camera_dead_zone))
 	var weight := 1.0 - exp(-area.camera_response * delta)
 	if area.camera_ease != null:
 		weight = 1.0 - exp(-area.camera_response * delta * maxf(0.05, area.camera_ease.sample(clampf(absf(excess) / maxf(1.0, area.view_width / 2.0), 0, 1))))
-	camera_x = lerpf(camera_x, wanted, weight)
+	if not area.center_player_horizontally:
+		var wanted := camera_bound(camera_x + signf(excess) * maxf(0, absf(excess) - area.camera_dead_zone))
+		camera_x = lerpf(camera_x, wanted, weight)
 	camera_y = lerpf(camera_y, street_position(area, Vector2(0, area.camera_center_y)).y, weight)
 	camera_width = lerpf(camera_width, area.view_width, weight)
 	refresh_scene()
@@ -207,12 +220,12 @@ func _process(delta: float) -> void:
 
 func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
 	if not is_instance_valid(current_street): return
-	var velocity := motion.step(delta, axis, sprint)
+	var velocity := motion.step(delta, axis, sprint, world_hero.walk_speed, world_hero.run_speed)
 	var area := active_area()
 	var limits := street_range(area, area.walk_range)
 	if inside != null:
 		limits = inside.interior_walk + Vector2.ONE * inside.arrival(current_street, ".").x
-	var target := clampf(player_x + velocity * delta * 1.65, limits.x, limits.y)
+	var target := clampf(player_x + velocity * delta, limits.x, limits.y)
 	for bounds in barrier_bounds():
 		if target > player_x and player_x <= bounds.x and target > bounds.x:
 			target = bounds.x
@@ -221,6 +234,9 @@ func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
 	motion.moving = not is_equal_approx(player_x, target)
 	player_x = target
 	if not is_zero_approx(axis): facing = signf(axis)
+	world_hero.advance_motion(delta, motion.moving, motion.running)
+	if active_area().center_player_horizontally:
+		camera_x = camera_bound(player_x)
 	update_footsteps()
 	if motion.moving: moved.emit()
 
@@ -253,8 +269,7 @@ func refresh_scene() -> void:
 	world.position = size / 2.0 - Vector2(camera_x, camera_y) * zoom
 	apply_parallax(current_street)
 	if active_garage != null: apply_parallax(active_garage)
-	world_hero.position = Vector2(player_x, floor_in_street())
-	world_hero.flip_h = facing < 0
+	world_hero.place(Vector2(player_x, player_feet_y()), facing)
 	for slot in range(loot_pieces.size()):
 		loot_pieces[slot].visible = not state.ground_kind(slot).is_empty()
 	update_lighting()

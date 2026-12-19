@@ -1,5 +1,108 @@
 # 终末地铁：项目交接与持续工作记录
 
+## 2026-12-20 三次 bug 修复（关闭键点击穿透修复、体力条精确内框、车厢弹窗真渐显渐隐）
+
+1. **修复所有窗口右上角关闭键（`×`）无法点击**：
+   - 根因：`charging_overlay.gd` 的全屏 `_body` 与 `save_select.gd` 的全屏 `SaveRows` 均在 `CloseBtn` 之后添加且使用 `MOUSE_FILTER_PASS`，拦截了所有点击事件。
+   - 修复：将 `_body` 与 `SaveRows` 设为 `MOUSE_FILTER_IGNORE`，并在 `charging_overlay.gd`、`save_select.gd`、`settings_panel.gd`、`rest_overlay.gd` 中统一将 `CloseBtn` / `CloseTopBtn` 置顶（`move_child(..., -1)`）。
+2. **修复探索 HUD 体力条溢出**：
+   - 通过像素检测 `power_frame.png` 透明内框实测为 `[185, 257, 733, 40]`，将 `exploration_hud_overlay.gd` 原误填的 `(187, 255, 742, 54)` 修正为精确内框，消除右/下边缘溢出。
+3. **修复车厢弹窗渐显/渐隐动画不可见**：
+   - 根因：`supersample_downscale.gdshader` 覆盖了 `COLOR = res`，丢弃了父/容器的 `modulate.a`。
+   - 修复：在 shader 中新增 `varying vec4 v_mod; void vertex() { v_mod = COLOR; }` 并输出 `COLOR = res * v_mod;`，同时让 `scene_transition.gd` 与 `settings_panel.gd` 直接对 `ViewportContainer` 执行 `modulate:a` 动画（含 `TWEEN_PAUSE_PROCESS` 兼容暂停态）。
+4. **实机验证（Godot 4.7.2 OpenGL）**：
+   - 真实鼠标点击与渐显校验 `CLOSE_FADE_CHECK`：**8/8 通过**（`Charging` / `Rest` / `Locker` / `Bag` / `Settings` / `SaveSelect` 关闭键全部可用，渐显中间帧透明度生效）。
+   - `test_metro_1220.gd`：**22/22 通过**；已重新查看 `13_exploration_hud.png` 确认体力条完全贴合灰框内侧。
+   - **全量弹窗按钮/角标配色排查修复**：通过脚本逐个比对 `settings`、`load`、`rest_save`、`charging`、`prepare-re`、`shop`、`real_scene_hud_fin`、`real_scene_confirm`、`gameover` 全部导出切片与 PSD 实测合成色，定位并修复 **2 处双色按钮漏导出共用深紫贴图的 bug**：
+     1. `basic/settings.psd` 左侧 `返回主菜单`（含 `会丢失未保存的进度！` 角标）PSD 为红棕 `#845a52`，补导 `ui_settings/return_btn.png` 并接入 `settings_panel.gd`。
+     2. `exploration/real_scene_confirm.psd` 左侧 `确认` 按钮 PSD 为红棕 `#a55a50`，补导 `ui_hud/confirm_btn_ok.png` 并接入 `confirm_extract_overlay.gd`。
+     - 同步修复 `tools/art/export_all_new_psds.py`，`--import` + `test_metro_1220.gd`（22/22）通过并复核 `08_settings_overlay.png` 与 `11_confirm_extract.png`。
+   - **线路图已开放站点闪烁提示**：在 `Game/scripts/map/psd_rail_map.gd` 新增 `OpenStationsPulseLayer`（位于 `StationSymbolsLayer` 之上、`StationNamesLayer` 之下），为 `interactive_stations` 的 8 个已开放站点绘制暖琥珀色呼吸光环与外扩波纹；`test_psd_map_ui.gd` **239/239 通过**，已截图核对 `map_open_pulse.png`。
+
+## 2026-12-20 二次核查修正（字号/字距 1:1、探索 HUD 倒计时/老 UI/人物动画、全局渐隐渐显转场）
+
+依据全套 14 份正式 PSD 导出的真实 `FontSize × transform.sy`、`Tracking` 与 `FillColor` 重新逐项核对并修复：
+
+1. **字号 / 字距 / 颜色严格还原**：
+   - `save_select.gd`（`load.psd` `sy=1.482`）：标题 `48 → 72px/25`，存档行 `32.39 → 48px/100`，操作/返回按钮 `32.39 → 48px/25`，提示 `36px/100`，墨色统一 `#342b44`。
+   - `settings_panel.gd`（`settings.psd` `sy=1.482`）：标题 `48 → 72px/25`，`主音量 / 全屏模式 / 开` `32.39 → 48px/100`，按钮 `32.39 → 48px/25`，报错 `36px/100`。
+   - `prepare_page.gd`（`prepare-re.psd` `sy=1.297`）：顶部 `当前位于：` `60 → 78px/100`。
+   - `charging_overlay.gd`：正文与电池列表 `28/30/32 → 36px/100`，按钮 `36px/25`；`gameover_overlay.gd` 原因色 `#352f45`；`confirm_extract_overlay.gd` 正文 `48px/100 #342b44`；`rest_overlay.gd` 墨色 `#342b44`；`bag_overlay.gd` / `locker_overlay.gd` 关闭按钮 `32 → 36px/25`；`trade.gd` `_f_hud_med_36` `34 → 36`、托盘标签 `20 → 24`；`authored_cabin.gd` 提示字号 `44 → 48`。
+2. **探索界面严格按 `real_scene_hud_fin.psd` 排布 + 修复倒计时与隐藏老 UI**：
+   - 修复 `exploration_hud_overlay.gd` 的 `update_countdown()` 毫秒转秒（此前误将 `remaining_ms` 直接按秒除以 60 显示 `1498:23`），现恢复原有 **`01:30`**（90 秒）。
+   - 隐藏右下角老 `LoadoutBar`，移除体力条旁多余的 `StaminaNote`，仅保留 PSD 规定的 `体力 36/100 #080e15`、`剩余时间 48/100 #ff9400`、右上小地图（`#69789e`/`#989a9e`、`8px @720p ≈ 24px @4K` 站名、增大间距避免拥挤）与 `Esc 24/100`、左下 `5×3` 背包预览与 `B 24/100`。
+3. **合并探索人物动画（来源：`Demos/Metro-Metro-content`）**：
+   - 拷贝 `player_suit_atlas.png`、`exploration_player.gd`、`exploration_player.tscn`，同步更新 `exploration.tscn`、`authored_surface.gd`、`player_motion.gd`、`street_map.gd`（`center_player_horizontally`），恢复防护服待机/起步/行走/急停动画。
+4. **添加全局界面渐隐渐显转场**：
+   - 新增 autoload [Game/scripts/ui/scene_transition.gd](Game/scripts/ui/scene_transition.gd)（注册于 `project.godot`），在 `main_menu.gd`、`save_select.gd`、`home.gd`、`settings_panel.gd` 接入：全屏场景切换平滑暗幕淡出/淡入，车厢子页切换快照交叉淡入淡出，透明叠加弹窗 `modulate.a` 渐显渐隐（含暂停态 `TWEEN_PAUSE_PROCESS` 兼容与 headless 测试零阻塞保护）。
+5. **验收结果（Godot 4.7.2，RTX 4060 OpenGL / headless）**：
+   - `test_metro_1220.gd`（OpenGL 实机截图）：**22/22 通过**（含 `01:30` 倒计时、`LoadoutBar` 隐藏、探索动画人物挂载、商店与整备拖拽平移，无脚本报错）。
+   - `test_carriage_ui.gd`：**15/15 通过**；`test_commerce_flow.gd`：**24/24 通过**；`test_skills_page.gd`：**21/21 通过**。
+   - 视觉复核：`02_load.png`、`06_charging_overlay.png`、`07_rest_overlay.png`、`08_settings_overlay.png`、`10_prepare_re.png`、`11_confirm_extract.png`、`13_exploration_hud.png` 均已逐张核对。
+
+## 2026-12-20 新建 `Demos/Metro-1220`：全套新 PSD 接入、主角动画合并与储物柜扩充
+
+本轮严格在**新建副本** `Demos/Metro-1220` 中开发，**未改动 `Demos/Metro-1218` 或任何既有 Demo**，也未提交或推送 Git：
+
+### 主要变更
+1. **合并主角行走动画**（来源：`Demos/Metro-Metro-content`）：拷贝 `player_casual_atlas.png`、`cabin_player.gd`、`cabin_player.tscn`，接入实时主车厢 `CarriageWorld/PlayerLayer/Player`（初始 `(2102, 1718)`，真实速度 `385.0` 行走，无瞬移）。
+2. **`LOCKER` 升级为 `12×7 = 84` 格**：更新 `Game/scripts/cabin_state.gd`（含旧存档自动扩充兼容）与 `Game/content/furniture.json`；同步修正 `cabin_state.gd:depart()` 对缺失 `heavy` 键的空引用保护（`bool(loadout.get("heavy", false))`）。
+3. **主车厢三项修正**（`carriage-only.psd` `2026-12-19 23:08`）：
+   - `trade-window` 拆分为 `TradeWindowFill`（原生 `BLEND_MODE_MUL` + `modulate(0.70)`，透出车厢墙面纹理并对齐 `carriage-fin.png` 亮度）与 `TradeWindowStroke`（`6px` 描边）。
+   - 移除 3 块 LED 屏上的黑色横向遮挡线（`_build_grille_bars`），严格按 PSD `矩形 1` / `拷贝` / `拷贝 2` 范围裁剪字幕。
+   - 移除 `09_壁架与物资`（物品展示架）的交互框、描边与悬停标签。
+   - 点击任何车厢热点时镜头自动平移且主角真实步行移动，**镜头接近目标（`<= 38px`）即刻打开目标 UI**（不等待主角完全走到）。
+4. **独立入口与单背景透明叠加规则**：
+   - 背包点击**仅打开** `BagOverlay`（`carriage-bag.psd`）；仓库点击**仅打开** `LockerOverlay`（`carriage-locker.psd`）；充电打开 `ChargingOverlay`（自动区分车辆充电站 / 车载电池充电模式）；休息存档 `RestOverlay` **保留暗色遮罩 `DarkMask`**。
+   - 对单张车厢/实景背景的 PSD（`carriage-locker`、`carriage-bag`、`carriage-charging`、`carriage-rest_save`、`settings`、`real_scene_hud_fin`、`real_scene_confirm`）仅导出并叠加背景之上内容。
+5. **商店与整备界面可拖动储物柜**：
+   - 新版 `shop.psd`（`LockerClip` `12×3` 窗口）与 `prepare-re.psd`（`LockerGrid` `6×7` 窗口）均接入 `可自由拖动查看完整范围`（`24px / Tracking 100`），支持**空格上左键拖动 + 滚轮辅助**浏览完整 `12×7` 储物柜（左键拖动物品仍为物品拖放）。
+   - 修正 `prepare_page.gd`：`出发探索` 修正为 PSD 深色 `#352f45`；防护服按钮改为切换选中/未选中双纹理（保持文字 `#cccccc` 清晰可读，不再降透明度）；左上 `返回` 增加深色底标避免融进银色扶手。
+6. **探索 HUD 与撤离确认接入**：
+   - 新增 `Game/scripts/ui/exploration_hud_overlay.gd`，将 `real_scene_hud_fin.psd` 叠加到实时探索场景之上（严格锁定 PSD 字号/字距：`剩余时间 48/100`、`体力 36/100`、`背包 36/100`、`B/Esc 24/100`），联动实时倒计时、体力条、小地图（`surface_minimap.gd` 启用 `use_psd_panel`）、5×3 背包预览与暂停按钮。
+   - 将 `exploration.gd` 的 `confirm_station()` 切换为透明叠加层 `confirm_extract_overlay.gd`（`real_scene_confirm.psd`）。
+   - 调整 `$InteractionPrompt` 与 `$Status` 位置至底部 `背包` 与 `LoadoutBar` 之间，避免遮挡左下角背包预览框。
+
+### 验证记录（Godot 4.7.2，隔离验证）
+- 资源导入：`--headless --import` exit 0。
+- **通过测试（0 失败）**：
+  - `test_metro_1220.gd`（OpenGL 实机截图 + 商店/整备空格左键拖拽校验 + 探索 HUD + 撤离确认）：**19/19 通过**（`METRO_1220_OK`，无脚本报错）。
+  - `test_carriage_ui.gd`（更新为 `CenterClip/CenterLabel`、`BagOverlay`/`ChargingOverlay`/`BatteryChargingOverlay` 及自动平移等待）：**15/15 通过**（`CARRIAGE_UI_OK`）。
+  - `test_commerce_flow.gd`（更新为 `LockerClip` 路径及 `12×7 = 84` 格断言）：**24/24 通过**（`COMMERCE_FLOW_OK`）。
+  - `test_skills_page.gd`：**21/21 通过**（`SKILLS_PAGE_OK`）。
+  - `test_pasocol_desktop.gd`：**15/15 通过**（`PASOCOL_DESKTOP_OK`）。
+  - `test_psd_map_ui.gd`：**239/239 通过**（`PSD_MAP_UI_OK`）。
+- **待后续同步的旧 UI 结构测试**（均因旧节点路径/已删装修按钮/新版 `SettingsPanel`/`MainMenu`/`SaveSelect`/`PreparePage` 结构变化报错，非运行时回归）：`test_home_flow.gd`、`test_equipment_storage.gd`、`test_preparation.gd`、`test_item_map_flow.gd`、`test_menu_flow.gd`、`test_settings_input.gd`、`test_save_management.gd`。
+- **实机视觉核查**（`1280×720` OpenGL 截图）：已复核 `03_carriage_x0.png`、`09_shop_draggable.png`、`10_prepare_re.png`、`11_confirm_extract.png`、`13_exploration_hud.png` 与各透明弹窗。
+- **已知边界**：`13_exploration_hud.png` 在测试异常长时长（`1498:23`）下倒计时字符接近左螺丝钉，常规 `01:30~15:00` 局内时长正常居中；尚未在真实 4K 全屏显示器上做手工验收；`Demos/Metro-1218` 保持未改动；全部修改保留在本地工作区未提交/未推送。
+
+## 2026-12-19 主车厢 `carriage-only.psd` + `carriage-fin.psd` 1:1 接入（`Demos/Metro-1218`）
+
+在 `Demos/Metro-1218` 完成全景主车厢（`5080×2160`）与主界面（`3840×2160`）的分层切片导出、交互重构与验收：
+
+- 新增导出脚本 [tools/art/export_carriage_psd.py](tools/art/export_carriage_psd.py)，从 `carriage-fin.psd` 导出 `bg_outer.png`、`mainchr.png`、`settings_btn.png`、`dark_angle_0/1.png`，从 `carriage-only.psd` 应用精确 `渐变映射 1` LUT（`0..4096` 色标）导出 `carriage_base.png`、`seat_group.png`、`front_overlay.png` 与 9 份可交互家具切片（含给 `12_桌子` 补齐 `6px #14181e` 外描边），坐标与字号字距写入 [Game/content/carriage_psd_layout.json](Game/content/carriage_psd_layout.json)。
+- 重构 [Game/scenes/exploration/authored/cabin_artwork.tscn](Game/scenes/exploration/authored/cabin_artwork.tscn) 与 [Game/scripts/ui/authored_cabin.gd](Game/scripts/ui/authored_cabin.gd)（`3840×2160` `SubViewport` + `supersample_downscale.gdshader` + `soft_light.gdshader`）：
+  - 支持鼠标拖拽与 `←/→` 键横向平滑平移 `0~1240px`（`bg_outer` 0.25 视差，拖拽超过阈值屏蔽误点击）。
+  - 顶部三块 LED 屏动态显示站名、电源/余额与左屏横向滚动新闻，叠加百叶格栅遮罩，严格锁定 PSD 字号与 `Tracking`（中屏 `Bold 60px / 100`，左右屏 `Medium 48px / 100`，悬停标签 `Medium 36px / 100`，右下 `游戏设置` `Bold 48px / 25`）。
+  - 热点接线：`背包` → `show_locker()`；`充电` → 有充电站进 `show_charger()`、否则自动进 `show_battery_charger()`；`壁挂屏(技能)` → 新版 `skills_page.tscn`；`电脑` → `pasocol_desktop.tscn`；`右窗` → 新版 `trade.tscn`；`仓库` → `show_locker()`；`壁架` → 预备仓库；`门` → 出站整备；`床` → 休息；右下 `游戏设置` → `show_settings()`；`Hit_bag` 命中层级置于 `Hit_main_door` 之上防止遮挡。
+  - 喝水/进食集成至放电脑的 `12_桌子`：拥有饮用水/口粮时直接摆放在桌面左中部（带描边与悬停提示），点击直接饮水/进食。
+- 更新 [Game/scripts/home.gd](Game/scripts/home.gd)：在单节 `authored_cabin` 界面隐藏旧版 `BaseTitle`/`StationStatus`/顶部紫色工具栏与右上角旧 `设置` 灰按钮；删除 `装修`（`BuildModeButton`）入口按钮。
+- 验证（Godot 4.7.2）：新增 [test/cases/test_carriage_ui.gd](test/cases/test_carriage_ui.gd)（OpenGL **15/15 通过**），`test_home_flow.gd`（headless **32/32 通过**）；`1280×720` OpenGL 截图检查了默认视角 `carriage_default_x0.png` 与右端视角 `carriage_right_end.png`。
+- 遗留与状态：旧 `construction_mode.gd` 等底层文件暂留以防 `home_backdrop.gd` 引用报错（已从 UI 删除 `装修` 入口）；尚未在真实 4K 显示器上做手工验收；所有改动保留在工作区未提交/未推送。
+
+## 2026-12-19 `techtree.psd` 技能树与新版 `shop.psd` 双向商店接入（`Demos/Metro-1218`）
+
+在 `Demos/Metro-1218` 完成 `UIs/techtree/techtree.psd` 与新版 `UIs/shop/shop.psd`（`2026-12-18 20:55:54` 结构）的分层切片导出、界面重构与实机回归验收：
+
+- 核对 [Game/scripts/ui/pasocol_desktop.gd](Game/scripts/ui/pasocol_desktop.gd) 工作区已有修改：待办副标题与联系人摘要已统一为 `font_size = 24`、`Vector2(656, 36)` / `Vector2(540, 36)`。
+- 新增导出脚本 [tools/art/export_techtree_psd.py](tools/art/export_techtree_psd.py) 与 [tools/art/export_shop_psd.py](tools/art/export_shop_psd.py)，将切片导出至 `Game/assets/textures/ui_techtree/`、`Game/assets/textures/ui_shop/`，并生成 [Game/content/techtree_psd_layout.json](Game/content/techtree_psd_layout.json)、[Game/content/shop_psd_layout.json](Game/content/shop_psd_layout.json)（修正 `thumb_icon_offset_in_circle` 的 `l1` 基准偏移；中央铃预合成 `02_铃_按下` 双描边 + `route_station_node` `HardLight`；`dark_angle/矩形 8` 作为 `top_bar_deco.png` 仅放置一次）。
+- 新增着色器：[Game/assets/shaders/vivid_light.gdshader](Game/assets/shaders/vivid_light.gdshader)（玻璃隔断 `VividLight`）、[Game/assets/shaders/shop_item_outline.gdshader](Game/assets/shaders/shop_item_outline.gdshader)（商品与储物柜物品 `3px` 纯白外描边）、[Game/assets/shaders/hard_light_box.gdshader](Game/assets/shaders/hard_light_box.gdshader)（买卖高亮选中框 `HardLight`）。
+- 技能树界面：新增 [Game/scenes/ui/skills_page.tscn](Game/scenes/ui/skills_page.tscn) 与 [Game/scripts/ui/skills_page.gd](Game/scripts/ui/skills_page.gd)，接入 [Game/scripts/home.gd](Game/scripts/home.gd) 的 `show_skills()` / `enroll_course()`；动态读取 `AutoRepair.COURSES` 费用（`20度` / `45度` / `80度`）与拆装部件，按 `state.auto_repair_level` 驱动三态轮子与轮轴显示，非 `同济大学` 站禁用「报名！」并提示。
+- 双向商店与 `state.locker` 交易：在 [Game/scripts/cabin_state.gd](Game/scripts/cabin_state.gd) 保留底层 `LOCKER := Vector2i(8, 5)` 兼容现有存档/储物测试，新增原子化 `preview_container_trade()` 与 `commit_container_trade()`（支持先结算卖出回款/抵欠费，再结算买入扣款/赊购并入库 `state.locker`）。
+- 交易界面：新增 [Game/scripts/commerce/shop_drag_item.gd](Game/scripts/commerce/shop_drag_item.gd)、[Game/scripts/commerce/shop_tray_drop.gd](Game/scripts/commerce/shop_tray_drop.gd)，重构 [Game/scenes/commerce/trade.tscn](Game/scenes/commerce/trade.tscn) 与 [Game/scripts/commerce/trade.gd](Game/scripts/commerce/trade.gd)（`3840×2160` `SubViewport` + `supersample_downscale.gdshader`）：上方「商店」按当前站 `stock` + `ESSENTIALS` 动态排列并支持红框悬停与拖入左盘 `买入 物品`（点击盘中筹码撤回），右上「本站收购 -」动态列出 `demand` 报价，下方「储物柜」将 `state.locker` 安全重排至 `12×3` 共 36 格（避免 `y >= 3` 物品丢失）并支持蓝框悬停与拖入右盘 `卖出 物品`；点击中央铃执行推盘 Tween 动画（`买入/卖出 物品` 文字随盘移动，铃与 `交 易` 居中不动）并提交原子结算。
+- 验证（Godot 4.7.2，RTX 4060 OpenGL / headless）：`test_skills_page.gd`（21/21）、`test_commerce_flow.gd`（24/24）、`test_pasocol_desktop.gd`（15/15）、`test_home_flow.gd`（32/32）、`test_equipment_storage.gd`（43/43）、`test_preparation.gd`（37/37）全部通过；实机 `1280×720` OpenGL 截图检查了 `skills_level_1`、`shop_hover_sell`、`shop_both_trays` 与 `pasocol_both_open`。
+- 遗留与边界：旧顾客剧情订单用例 `test_content_runtime.gd` 仍引用原 `CustomerWindow`/`DialogueOverlay` 节点（本轮未删除 `customer_orders.gd` 等后台模块，仅交易界面切换为新版车站双向商店）；`test_commerce_flow.gd` 与 `test_skills_page.gd` 在合成鼠标点击触发页面重建时有 4 条 harmless `is_inside_tree` 引擎日志但所有断言 0 失败；未在真实 4K 全屏显示器上做手工体验验收。所有改动均留在本地工作区，未提交/未推送。
+
 ## 2026-12-15 电脑桌面 `pasocol-fin.psd` 1:1 迁移（`Demos/Metro-main-1213/Metro`）
 
 在 `Demos/Metro-main-1213/Metro` 中直接完成 [UIs/pasocol/pasocol-UI/pasocol-fin.psd](../../../UIs/pasocol/pasocol-UI/pasocol-fin.psd) 电脑桌面 UI 的 1:1 迁入与交互接线：

@@ -234,10 +234,10 @@ func _render_todos() -> void:
 
 		var sub_lbl := Label.new()
 		sub_lbl.position = Vector2(34, y + 48.0)
-		sub_lbl.size = Vector2(640, 26)
+		sub_lbl.size = Vector2(656, 36)
 		sub_lbl.text = str(item.sub)
 		sub_lbl.add_theme_font_override("font", _f_reg_50)
-		sub_lbl.add_theme_font_size_override("font_size", 18)
+		sub_lbl.add_theme_font_size_override("font_size", 24)
 		sub_lbl.add_theme_color_override("font_color", COLOR_INK)
 		_todo_rows_box.add_child(sub_lbl)
 
@@ -332,10 +332,10 @@ func _render_contacts() -> void:
 
 		var sub_lbl := Label.new()
 		sub_lbl.position = Vector2(180, 119)
-		sub_lbl.size = Vector2(540, 26)
+		sub_lbl.size = Vector2(540, 36)
 		sub_lbl.text = str(c.snippet)
 		sub_lbl.add_theme_font_override("font", _f_reg_50)
-		sub_lbl.add_theme_font_size_override("font_size", 18)
+		sub_lbl.add_theme_font_size_override("font_size", 24)
 		sub_lbl.add_theme_color_override("font_color", COLOR_INK)
 		row.add_child(sub_lbl)
 

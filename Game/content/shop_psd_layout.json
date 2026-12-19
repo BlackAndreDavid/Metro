@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "psd_canvas": [
+    3840,
+    2160
+  ],
+  "dark_angle_opacities": [
+    0.6,
+    0.6
+  ],
+  "glass_opacity": 0.6,
+  "cell_size": 180,
+  "locker_cols": 12,
+  "locker_rows": 3,
+  "rects": {
+    "counter_table": [
+      150,
+      0,
+      3540,
+      1300
+    ],
+    "locker_bottom": [
+      339,
+      1394,
+      3162,
+      631
+    ],
+    "top_bar_deco": [
+      595,
+      162,
+      2171,
+      35
+    ],
+    "locker_grid": [
+      840,
+      1440,
+      2160,
+      540
+    ],
+    "glass_overlay": [
+      0,
+      576,
+      3840,
+      474
+    ],
+    "tray_buy": [
+      998,
+      809,
+      624,
+      368
+    ],
+    "tray_sell": [
+      2218,
+      809,
+      624,
+      368
+    ],
+    "mainchr": [
+      0,
+      1029,
+      843,
+      1131
+    ],
+    "bell_louver": [
+      1665,
+      1121,
+      511,
+      133
+    ],
+    "bell_btn": [
+      1725,
+      795,
+      390,
+      390
+    ],
+    "buy_label_rel_to_tray": [
+      121,
+      159,
+      394,
+      46
+    ],
+    "sell_label_rel_to_tray": [
+      117,
+      159,
+      394,
+      46
+    ],
+    "trade_label": [
+      1800,
+      1141,
+      240,
+      72
+    ],
+    "demand_panel": [
+      2757,
+      154,
+      821,
+      591
+    ],
+    "shop_panel_bg": [
+      244,
+      227,
+      2521,
+      519
+    ],
+    "shop_goods_area": [
+      390,
+      273,
+      2242,
+      360
+    ],
+    "namebox_shop": [
+      246,
+      125,
+      379,
+      118
+    ],
+    "namebox_return": [
+      3381,
+      1874,
+      379,
+      118
+    ],
+    "namebox_demand": [
+      2724,
+      114,
+      428,
+      115
+    ],
+    "demand_badge_circle": [
+      2773,
+      132,
+      81,
+      81
+    ],
+    "shop_title": [
+      400,
+      159,
+      93,
+      46
+    ],
+    "locker_title": [
+      517,
+      1411,
+      189,
+      58
+    ],
+    "return_title": [
+      3537,
+      1913,
+      93,
+      45
+    ],
+    "demand_title": [
+      2861,
+      148,
+      224,
+      46
+    ],
+    "demand_list_start": [
+      2826,
+      253
+    ],
+    "demand_list_right": 3503,
+    "demand_row_step": 63,
+    "locker_name_badge": [
+      438,
+      1369,
+      351,
+      138
+    ],
+    "drag_hint_badge": [
+      3015,
+      1387,
+      392,
+      84
+    ],
+    "drag_hint_text": [
+      3077,
+      1415,
+      287,
+      24
+    ]
+  },
+  "colors": {
+    "selection_sell_fill": "41639c",
+    "selection_sell_border": "815450",
+    "selection_buy_fill": "90524f",
+    "selection_buy_border": "4e6399",
+    "selection_opacity": 0.8,
+    "shop_goods_border": "9a9b9e",
+    "trade_text_outer": "f15a24",
+    "trade_text_inner": "f7931e"
+  },
+  "typography": {
+    "section_title": {
+      "font": "Medium",
+      "size": 48,
+      "tracking": 25,
+      "color": "cccccc"
+    },
+    "locker_title": {
+      "font": "Medium",
+      "size": 48,
+      "tracking": 100,
+      "color": "342743"
+    },
+    "tray_label": {
+      "font": "Bold",
+      "size": 48,
+      "tracking": 25,
+      "color": "ffffff"
+    },
+    "trade_btn_label": {
+      "font": "Bold",
+      "size": 72,
+      "tracking": 100,
+      "color": "f7931e"
+    },
+    "item_caption": {
+      "font": "Medium",
+      "size": 36,
+      "tracking": 25,
+      "color": "ffffff"
+    },
+    "demand_row": {
+      "font": "Medium",
+      "size": 36,
+      "tracking": 100,
+      "color": "342743"
+    },
+    "drag_hint": {
+      "font": "Medium",
+      "size": 24,
+      "tracking": 100,
+      "color": "ffffff"
+    },
+    "locker_title_v2": {
+      "font": "Medium",
+      "size": 60,
+      "tracking": 100,
+      "color": "cccccc"
+    }
+  }
+}

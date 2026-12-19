@@ -1,0 +1,302 @@
+{
+  "version": 2,
+  "panorama_size": [
+    5080,
+    2160
+  ],
+  "viewport_size": [
+    3840,
+    2160
+  ],
+  "max_scroll_x": 1240,
+  "dark_angle_opacities": [
+    0.6,
+    0.6
+  ],
+  "rects": {
+    "layers": {
+      "trade_window": [
+        2641,
+        597,
+        1066,
+        633
+      ],
+      "seat_group": [
+        2397,
+        558,
+        1422,
+        1075
+      ],
+      "wall_screen": [
+        1377,
+        745,
+        209,
+        193
+      ],
+      "laptop": [
+        1197,
+        1117,
+        335,
+        187
+      ],
+      "main_door": [
+        1619,
+        617,
+        720,
+        1062
+      ],
+      "locker": [
+        3852,
+        745,
+        630,
+        936
+      ],
+      "charging": [
+        3863,
+        474,
+        602,
+        248
+      ],
+      "desk": [
+        702,
+        1263,
+        883,
+        471
+      ],
+      "bag": [
+        1593,
+        1403,
+        230,
+        292
+      ],
+      "bed": [
+        3129,
+        1379,
+        1047,
+        345
+      ]
+    },
+    "hits": {
+      "wall_screen": [
+        1383,
+        751,
+        197,
+        182
+      ],
+      "laptop": [
+        1203,
+        1123,
+        323,
+        175
+      ],
+      "desk": [
+        708,
+        1269,
+        871,
+        459
+      ],
+      "bag": [
+        1592,
+        1402,
+        232,
+        294
+      ],
+      "main_door": [
+        1625,
+        623,
+        708,
+        1050
+      ],
+      "trade_window": [
+        2657,
+        613,
+        1034,
+        601
+      ],
+      "bed": [
+        3135,
+        1385,
+        1035,
+        333
+      ],
+      "charging": [
+        3869,
+        480,
+        590,
+        236
+      ],
+      "locker": [
+        3858,
+        751,
+        618,
+        924
+      ]
+    },
+    "settings_btn": [
+      3273,
+      1937,
+      416,
+      86
+    ],
+    "led_clip_left": [
+      122,
+      453,
+      1226,
+      86
+    ],
+    "led_clip_center": [
+      1638,
+      453,
+      696,
+      86
+    ],
+    "led_clip_right": [
+      2621,
+      453,
+      1117,
+      86
+    ],
+    "desk_water": [
+      892,
+      1138,
+      92,
+      152
+    ],
+    "desk_ration": [
+      1016,
+      1180,
+      146,
+      108
+    ]
+  },
+  "walk_targets": {
+    "wall_screen": {
+      "player_x": 1520,
+      "camera_x": 0
+    },
+    "desk": {
+      "player_x": 1160,
+      "camera_x": 0
+    },
+    "laptop": {
+      "player_x": 1350,
+      "camera_x": 0
+    },
+    "bag": {
+      "player_x": 1730,
+      "camera_x": 0
+    },
+    "main_door": {
+      "player_x": 2080,
+      "camera_x": 0
+    },
+    "trade_window": {
+      "player_x": 3170,
+      "camera_x": 920
+    },
+    "bed": {
+      "player_x": 3560,
+      "camera_x": 1240
+    },
+    "charging": {
+      "player_x": 4080,
+      "camera_x": 1240
+    },
+    "locker": {
+      "player_x": 4160,
+      "camera_x": 1240
+    }
+  },
+  "hover_labels": {
+    "wall_screen": {
+      "text": "技能",
+      "rect": [
+        1438,
+        706,
+        74,
+        35
+      ]
+    },
+    "laptop": {
+      "text": "电脑",
+      "rect": [
+        1369,
+        1079,
+        71,
+        35
+      ]
+    },
+    "bag": {
+      "text": "背包",
+      "rect": [
+        1665,
+        1349,
+        74,
+        35
+      ]
+    },
+    "main_door": {
+      "text": "出发探索",
+      "rect": [
+        1927,
+        1252,
+        150,
+        35
+      ]
+    },
+    "bed": {
+      "text": "休息",
+      "rect": [
+        3400,
+        1346,
+        75,
+        35
+      ]
+    },
+    "charging": {
+      "text": "充电",
+      "rect": [
+        4133,
+        623,
+        74,
+        35
+      ]
+    },
+    "locker": {
+      "text": "仓库",
+      "rect": [
+        4038,
+        1183,
+        74,
+        35
+      ]
+    }
+  },
+  "typography": {
+    "led_center": {
+      "font": "Bold",
+      "size": 60,
+      "tracking": 100,
+      "outer": "f15a24",
+      "inner": "f7931e"
+    },
+    "led_side": {
+      "font": "Medium",
+      "size": 48,
+      "tracking": 100,
+      "color": "f7931e"
+    },
+    "hover_label": {
+      "font": "Medium",
+      "size": 36,
+      "tracking": 100,
+      "color": "342743"
+    },
+    "settings": {
+      "font": "Bold",
+      "size": 48,
+      "tracking": 25,
+      "color": "3d384c"
+    }
+  }
+}

@@ -8,7 +8,7 @@ const AutoRepair = preload("res://scripts/auto_repair.gd")
 const START_STATION := "邮电新村"
 const SMALL := Vector2i(5, 4)
 const LARGE := Vector2i(6, 5)
-const LOCKER := Vector2i(8, 5)
+const LOCKER := Vector2i(12, 7)
 const FOOTPRINTS := {
 	"computer": Vector2i(2, 2), "copper": Vector2i(1, 2), "tools": Vector2i(3, 1),
 	"book": Vector2i(1, 2), "meds": Vector2i(2, 2),
@@ -482,6 +482,117 @@ func purchase(kind: String) -> String:
 	record_trade("stock", kind)
 	return ""
 
+func preview_container_trade(buy_kinds: Array, sell_ids: Array, container: String = "locker") -> Dictionary:
+	var result := {
+		"buy_total": 0.0,
+		"sell_total": 0.0,
+		"net_delta": 0.0,
+		"shortfall": 0.0,
+		"buy_items": [],
+		"sell_items": [],
+		"problem": "",
+	}
+	if trip_active or not game_over_reason.is_empty():
+		result.problem = "回到车厢后可交易。"
+		return result
+	if buy_kinds.is_empty() and sell_ids.is_empty():
+		result.problem = "请先将物品拖入交易盘。"
+		return result
+
+	var sell_counts := {}
+	var seen_sell := {}
+	var sell_total := 0.0
+	var sell_entries: Array[Dictionary] = []
+	for raw_id in sell_ids:
+		var id := int(raw_id)
+		if seen_sell.has(id):
+			result.problem = "卖出盘存在重复物品。"
+			return result
+		seen_sell[id] = true
+		var entry := find_entry(container, id)
+		if entry.is_empty():
+			result.problem = "储物柜中找不到待出售物品。"
+			return result
+		var offer := market_offer("demand", entry.kind, station, int(entry.get("charge", FULL_CHARGE)))
+		if offer.is_empty():
+			result.problem = "本站不收购%s。" % item_name(entry.kind)
+			return result
+		sell_counts[entry.kind] = int(sell_counts.get(entry.kind, 0)) + 1
+		if int(sell_counts[entry.kind]) > int(offer.remaining):
+			result.problem = "本站今日%s收购额度已满。" % item_name(entry.kind)
+			return result
+		sell_total += float(offer.price)
+		sell_entries.append(entry)
+		result.sell_items.append({"id": id, "kind": entry.kind, "price": float(offer.price)})
+
+	var buy_counts := {}
+	var buy_total := 0.0
+	for raw_kind in buy_kinds:
+		var kind := ItemCatalog.runtime_id(str(raw_kind))
+		var offer := market_offer("stock", kind)
+		if offer.is_empty():
+			result.problem = "本站不出售%s。" % item_name(kind)
+			return result
+		buy_counts[kind] = int(buy_counts.get(kind, 0)) + 1
+		if int(buy_counts[kind]) > int(offer.remaining):
+			result.problem = "%s今日库存不足。" % item_name(kind)
+			return result
+		buy_total += float(offer.price)
+		result.buy_items.append({"kind": kind, "price": float(offer.price)})
+
+	# Verify post-sale capacity in target container atomically.
+	var simulated: Array[Dictionary] = []
+	for entry in entries(container):
+		if not seen_sell.has(int(entry.id)):
+			simulated.append(entry.duplicate(true))
+	var bounds := grid_size(container)
+	for raw_kind in buy_kinds:
+		var kind := ItemCatalog.runtime_id(str(raw_kind))
+		var placement := Storage.first_free(ITEM_DEFINITIONS, simulated, bounds, kind, false)
+		if placement.is_empty():
+			result.problem = "储物柜空间不足，无法放入全部买入物品。"
+			return result
+		simulated.append({"id": -1 - simulated.size(), "kind": kind, "x": placement.cell.x, "y": placement.cell.y, "rotated": placement.rotated, "mirrored": false})
+
+	buy_total = snappedf(buy_total, 0.1)
+	sell_total = snappedf(sell_total, 0.1)
+	var net_delta := snappedf(sell_total - buy_total, 0.1)
+	var available_after_sell := account + maxf(0.0, sell_total - debt)
+	result.buy_total = buy_total
+	result.sell_total = sell_total
+	result.net_delta = net_delta
+	result.shortfall = snappedf(maxf(0.0, buy_total - available_after_sell), 0.1)
+	return result
+
+func commit_container_trade(buy_kinds: Array, sell_ids: Array, container: String = "locker") -> Dictionary:
+	var quote := preview_container_trade(buy_kinds, sell_ids, container)
+	if not quote.problem.is_empty():
+		return quote
+	var old_debt := debt
+	for item in quote.sell_items:
+		var entry := find_entry(container, int(item.id))
+		if not entry.is_empty():
+			entries(container).erase(entry)
+			record_trade("demand", entry.kind)
+	for item in quote.buy_items:
+		add_supply(str(item.kind), container)
+		record_trade("stock", str(item.kind))
+	var sell_total := float(quote.sell_total)
+	var repaid := minf(sell_total, debt)
+	if sell_total > 0.0:
+		debt = snappedf(debt - repaid, 0.1)
+		account = snappedf(account + sell_total - repaid, 0.1)
+	var buy_total := float(quote.buy_total)
+	var added_debt := 0.0
+	if buy_total > 0.0:
+		var before_buy_debt := debt
+		spend_or_owe(buy_total)
+		added_debt = snappedf(debt - before_buy_debt, 0.1)
+	quote.repaid = snappedf(repaid, 0.1)
+	quote.added_debt = added_debt
+	quote.old_debt = old_debt
+	return quote
+
 func first_free_placement(kind: String, container: String, mirrored:bool=false) -> Dictionary:
 	return Storage.first_free(ITEM_DEFINITIONS,entries(container),grid_size(container),ItemCatalog.runtime_id(kind),mirrored)
 
@@ -650,7 +761,7 @@ func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> S
 	if packed.is_empty():return "已装备背包无法容纳这些物品，请先转移到仓库或口袋。"
 	inventory.assign(packed.entries)
 	loadout.wide=bag_size()==LARGE
-	spend_or_owe(suit_rent(loadout.heavy))
+	spend_or_owe(suit_rent(bool(loadout.get("heavy", false))))
 	gear = loadout.duplicate()
 	gear.wrench = auto_repair_level > 0 and loadout.get("wrench", false)
 	gear.wrench_equipped = gear.wrench
@@ -855,6 +966,8 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	# Saves before capacity snapshots used fixed defaults, even if content differed.
 	for legacy in [["locker",LOCKER],["preparation",PREPARATION]]:
 		if not loaded_sizes.has(legacy[0]):loaded_sizes[legacy[0]]=[legacy[1].x,legacy[1].y]
+	if loaded_sizes.has("locker") and int(loaded_sizes.locker[0]) < LOCKER.x or int(loaded_sizes.locker[1]) < LOCKER.y:
+		loaded_sizes.locker = [maxi(int(loaded_sizes.locker[0]), LOCKER.x), maxi(int(loaded_sizes.locker[1]), LOCKER.y)]
 	var loaded_extra: Dictionary={}
 	var raw_extra: Variant=data.get("furniture_storage",{}) if version>=18 else {}
 	if not raw_extra is Dictionary:return false

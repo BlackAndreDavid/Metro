@@ -1,148 +1,242 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=10 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/authored_cabin.gd" id="r1"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/shell.png" id="r2"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/door.png" id="r3"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/curtains.png" id="r4"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/shelf.png" id="r5"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/locker.png" id="r6"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/desk.png" id="r7"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/computer.png" id="r8"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/window.png" id="r9"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/screen.png" id="r10"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/bed.png" id="r11"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/foreground.png" id="r12"]
+[ext_resource type="Script" path="res://scripts/ui/authored_cabin.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/supersample_downscale.gdshader" id="2"]
+[ext_resource type="Shader" path="res://assets/shaders/soft_light.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/bg_outer.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/settings_btn.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/dark_angle_0.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/dark_angle_1.png" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/cabin_player.tscn" id="8"]
 
-[sub_resource type="StyleBoxEmpty" id="Empty"]
+[sub_resource type="ShaderMaterial" id="downscale_mat"]
+shader = ExtResource("2")
+shader_parameter/source_size = Vector2(3840, 2160)
 
-[sub_resource type="StyleBoxFlat" id="Hover"]
-bg_color = Color(1, 0.86, 0.66, 0.17)
+[sub_resource type="ShaderMaterial" id="dark_angle_mat"]
+shader = ExtResource("3")
+shader_parameter/layer_b = ExtResource("7")
+shader_parameter/opacity_a = 0.6
+shader_parameter/opacity_b = 0.6
 
 [node name="CabinArtwork" type="Control"]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-clip_contents = true
-script = ExtResource("r1")
+mouse_filter = 1
+script = ExtResource("1")
 
-[node name="Paper" type="ColorRect" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.20, 0.20, 0.24, 1)
+[node name="ViewportContainer" type="SubViewportContainer" parent="."]
+material = SubResource("downscale_mat")
+texture_filter = 2
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+scale = Vector2(0.333333, 0.333333)
+mouse_filter = 1
+
+[node name="Viewport" type="SubViewport" parent="ViewportContainer"]
+transparent_bg = false
+handle_input_locally = false
+size = Vector2i(3840, 2160)
+render_target_update_mode = 4
+
+[node name="Root3840" type="Control" parent="ViewportContainer/Viewport"]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
 mouse_filter = 2
 
-[node name="Art" type="Node2D" parent="."]
+[node name="BgOuter" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_right = 4200.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("4")
 
-[node name="车厢本体" type="Sprite2D" parent="Art"]
-texture = ExtResource("r2")
-centered = false
-position = Vector2(0, 0)
+[node name="CarriageWorld" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
 
-[node name="门" type="Sprite2D" parent="Art"]
-texture = ExtResource("r3")
-centered = false
-position = Vector2(675, 350)
+[node name="ArtLayers" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
 
-[node name="Hit" type="Button" parent="Art/门"]
-offset_right = 253.0
-offset_bottom = 371.0
-tooltip_text = "出站整备"
-mouse_default_cursor_shape = 2
+[node name="DeskSupplies" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="PlayerLayer" type="Node2D" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+
+[node name="Player" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer" instance=ExtResource("8")]
+position = Vector2(2102, 1718)
+scale = Vector2(2.4, 2.4)
+walk_speed = 385.0
+walk_limits = Vector2(280, 4440)
+
+[node name="ForegroundLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="LedLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="LeftClip" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 122.0
+offset_top = 453.0
+offset_right = 1348.0
+offset_bottom = 539.0
+mouse_filter = 2
+
+[node name="NewsLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer/LeftClip"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 2400.0
+offset_bottom = 86.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
+text = ""
+vertical_alignment = 1
+
+[node name="CenterClip" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 1638.0
+offset_top = 453.0
+offset_right = 2334.0
+offset_bottom = 539.0
+mouse_filter = 2
+
+[node name="CenterShadow" type="Label" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer/CenterClip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.352941, 0.141176, 1)
+theme_override_colors/font_outline_color = Color(0.945098, 0.352941, 0.141176, 0.9)
+theme_override_constants/outline_size = 6
+text = "当前位于： 邮电新村"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer/CenterClip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
+text = "当前位于： 邮电新村"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightClip" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 2621.0
+offset_top = 453.0
+offset_right = 3738.0
+offset_bottom = 539.0
+mouse_filter = 2
+
+[node name="PowerLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/LedLayer/RightClip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HitsLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="HoverLabelsLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="SettingsBtn" type="TextureButton" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 3273.0
+offset_top = 1937.0
+offset_right = 3689.0
+offset_bottom = 2023.0
 focus_mode = 0
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
-
-[node name="窗帘等" type="Sprite2D" parent="Art"]
-texture = ExtResource("r4")
-centered = false
-position = Vector2(131, 312)
-
-[node name="架子" type="Sprite2D" parent="Art"]
-texture = ExtResource("r5")
-centered = false
-position = Vector2(1486, 358)
-
-[node name="Hit" type="Button" parent="Art/架子"]
-offset_right = 225.0
-offset_bottom = 208.0
-tooltip_text = "预备仓库"
 mouse_default_cursor_shape = 2
-focus_mode = 0
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
+texture_normal = ExtResource("5")
+ignore_texture_size = true
+stretch_mode = 0
 
-[node name="柜子" type="Sprite2D" parent="Art"]
-texture = ExtResource("r6")
-centered = false
-position = Vector2(187, 343)
+[node name="SettingsLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/SettingsBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 36.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.23923, 0.2196, 0.29803, 1)
+text = "游戏设置"
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Hit" type="Button" parent="Art/柜子"]
-offset_right = 224.0
-offset_bottom = 387.0
-tooltip_text = "柜子与背包"
-mouse_default_cursor_shape = 2
-focus_mode = 0
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
+[node name="ToastLabel" type="Label" parent="ViewportContainer/Viewport/Root3840"]
+visible = false
+layout_mode = 0
+offset_left = 1120.0
+offset_top = 1928.0
+offset_right = 2720.0
+offset_bottom = 2020.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
+theme_override_colors/font_outline_color = Color(0.10, 0.09, 0.14, 0.90)
+theme_override_constants/outline_size = 8
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="桌椅" type="Sprite2D" parent="Art"]
-texture = ExtResource("r7")
-centered = false
-position = Vector2(380, 586)
+[node name="DarkAngleCopy" type="BackBufferCopy" parent="ViewportContainer/Viewport/Root3840"]
+copy_mode = 2
 
-[node name="电脑" type="Sprite2D" parent="Art"]
-texture = ExtResource("r8")
-centered = false
-position = Vector2(531, 541)
-
-[node name="Hit" type="Button" parent="Art/电脑"]
-offset_right = 109.0
-offset_bottom = 63.0
-tooltip_text = "地铁线路图"
-mouse_default_cursor_shape = 2
-focus_mode = 0
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
-
-[node name="窗户" type="Sprite2D" parent="Art"]
-texture = ExtResource("r9")
-centered = false
-position = Vector2(998, 364)
-
-[node name="Hit" type="Button" parent="Art/窗户"]
-offset_right = 433.0
-offset_bottom = 185.0
-tooltip_text = "交易窗口"
-mouse_default_cursor_shape = 2
-focus_mode = 0
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
-
-[node name="电子屏" type="Sprite2D" parent="Art"]
-texture = ExtResource("r10")
-centered = false
-position = Vector2(586, 390)
-
-[node name="床" type="Sprite2D" parent="Art"]
-texture = ExtResource("r11")
-centered = false
-position = Vector2(1248, 602)
-
-[node name="Hit" type="Button" parent="Art/床"]
-offset_right = 451.0
-offset_bottom = 153.0
-tooltip_text = "休息"
-mouse_default_cursor_shape = 2
-focus_mode = 0
-theme_override_styles/normal = SubResource("Empty")
-theme_override_styles/hover = SubResource("Hover")
-theme_override_styles/pressed = SubResource("Hover")
-
-[node name="前景" type="Sprite2D" parent="Art"]
-texture = ExtResource("r12")
-centered = false
-position = Vector2(0, 274)
+[node name="DarkAngle" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+material = SubResource("dark_angle_mat")
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("6")

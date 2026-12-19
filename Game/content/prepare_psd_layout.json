@@ -1,0 +1,63 @@
+{
+  "dark_angle_opacities": [
+    0.6,
+    0.6
+  ],
+  "locker_viewport": [
+    264,
+    540,
+    1080,
+    1260
+  ],
+  "locker_view_cols": 6,
+  "locker_view_rows": 7,
+  "cell_size": 180,
+  "bag_origin": [
+    2476,
+    540
+  ],
+  "bag_cols": 6,
+  "bag_rows": 4,
+  "weapons_origin": [
+    2476,
+    1531
+  ],
+  "weapons_cols": 6,
+  "weapons_rows": 1,
+  "start_bar": [
+    949,
+    1807,
+    1942,
+    353
+  ],
+  "start_hit": [
+    1639,
+    1904,
+    580,
+    119
+  ],
+  "suit_normal": [
+    2497,
+    1740,
+    511,
+    120
+  ],
+  "suit_heavy": [
+    3012,
+    1740,
+    511,
+    120
+  ],
+  "drag_hint_badge": [
+    460,
+    355,
+    392,
+    84
+  ],
+  "location_text_rect": [
+    1542,
+    248,
+    743,
+    78
+  ]
+}

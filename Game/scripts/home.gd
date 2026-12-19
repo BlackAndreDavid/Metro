@@ -44,6 +44,9 @@ var settings_opened_ms := 0
 var settings_was_paused := false
 var focused_carriage := 0
 var use_authored_cabin := true
+var _pending_cabin_message := ""
+var active_overlay_ui: Control
+var _saved_cabin_view: Dictionary = {}
 const Construction = preload("res://scripts/construction/construction_mode.gd")
 const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
 var construction: Construction
@@ -133,6 +136,8 @@ func _input(event: InputEvent) -> void:
 		view.set_pack_open(false)
 	elif event.keycode == KEY_ESCAPE and screen == "rules":
 		dismiss_rules()
+	elif event.keycode == KEY_ESCAPE and is_instance_valid(active_overlay_ui):
+		close_overlay_ui()
 	elif event.keycode == KEY_ESCAPE and screen not in ["cabin", "surface", "game_over"]:
 		show_cabin()
 	else:
@@ -155,11 +160,16 @@ func cabin_art() -> void:
 		view.add_child(cabin)
 		view.move_child(cabin, 0)
 		if screen == "cabin":
-			cabin.configure(self)
+			cabin.configure(self, _pending_cabin_message)
+			cabin.restore_view(_saved_cabin_view)
+			_pending_cabin_message = ""
 		else:
 			cabin.mouse_filter = MOUSE_FILTER_IGNORE
 			cabin.process_mode = Node.PROCESS_MODE_DISABLED
-	if screen == "cabin" and view.get_node_or_null("CabinVignette") == null:
+	var show_top_settings := not (screen == "cabin" and use_authored_cabin and state.carriage_count == 1)
+	if has_node("SettingsButton"):
+		$SettingsButton.visible = show_top_settings
+	if screen == "cabin" and not (use_authored_cabin and state.carriage_count == 1) and view.get_node_or_null("CabinVignette") == null:
 		var vignette := ColorRect.new()
 		vignette.name = "CabinVignette"
 		vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -171,8 +181,16 @@ func cabin_art() -> void:
 		view.move_child(vignette, 1)
 
 func begin_page(kind: String, scene: PackedScene = null) -> void:
+	close_overlay_ui()
+	if is_instance_valid(view):
+		var old_cabin := view.get_node_or_null("CabinArtwork")
+		if old_cabin != null and old_cabin.has_method("capture_view"):
+			_saved_cabin_view = old_cabin.capture_view()
 	home_backdrop = null
 	if is_instance_valid(view):
+		var tr := get_node_or_null("/root/SceneTransition")
+		if tr != null and screen != kind and not screen.is_empty():
+			tr.capture_crossfade(0.22)
 		view.hide()
 		remove_child(view)
 		view.queue_free()
@@ -218,8 +236,14 @@ func show_cabin(message: String = "") -> void:
 	if is_instance_valid(map_scene) and map_scene.active:
 		map_scene.exit(message)
 		return
+	var authored_active := use_authored_cabin and state.carriage_count == 1
+	_pending_cabin_message = message if authored_active else ""
 	begin_page("cabin", preload("res://scenes/game/cabin_page.tscn"))
 	cabin_art()
+	if authored_active:
+		view.get_node("BaseTitle").hide()
+		view.get_node("StationStatus").hide()
+		return
 	view.get_node("BaseTitle").text = "终末地铁 · %s" % state.base_name
 	view.get_node("StationStatus").text = "%s / %s / %s" % [state.station, state.date_text(), state.weather()]
 	power(view, Vector2(641, 8), "车内电源", car_power_text(), MINT)
@@ -235,18 +259,12 @@ func show_cabin(message: String = "") -> void:
 		show_charger.bind("") if has_charger else find_charger)
 	action(view, "电池充电", Rect2(428, 78, 122, 32), show_battery_charger.bind(""))
 	action(view, "汽修培训" if state.station == AutoRepair.STATION else "技能", Rect2(560, 78, 122, 32), show_skills.bind(""))
-	var build_button := action(view, "装修", Rect2(692, 78, 122, 32), construction.enter)
-	build_button.name = "BuildModeButton"
-	build_button.visible = not construction.active
-	if not construction.active:
-		label(view, "%d 节车厢 · 行车 %d 度/站 · 每日 %s 度" % [state.carriage_count, state.travel_cost_per_stop(), energy_text(state.daily_power_cost())], Rect2(32, 116, 1100, 25), 15, MINT)
+	label(view, "%d 节车厢 · 行车 %d 度/站 · 每日 %s 度" % [state.carriage_count, state.travel_cost_per_stop(), energy_text(state.daily_power_cost())], Rect2(32, 116, 1100, 25), 15, MINT)
 	if state.debt > 0:
 		label(view, "欠费 %s 度" % energy_text(state.debt), Rect2(964, 82, 268, 32), 16, AMBER)
 	if not message.is_empty():
 		plate(view, Rect2(208, 647, 864, 38), Color("252527e8"), BORDER)
 		label(view, message, Rect2(222, 647, 836, 38), 16, MINT, HORIZONTAL_ALIGNMENT_CENTER)
-
-	construction.refresh_ui()
 
 func use_supply(kind: String) -> void:
 	var problem := state.consume_supply(kind)
@@ -254,39 +272,11 @@ func use_supply(kind: String) -> void:
 	show_cabin(success if problem.is_empty() else problem)
 
 func show_skills(message: String = "") -> void:
-	begin_page("skills")
-	var panel := modal("技能树", Rect2(168, 94, 944, 530))
-	var at_school := state.station == AutoRepair.STATION
-	label(panel, "同济大学站 · 汽修培训", Rect2(24, 81, 470, 30), 18, MINT)
-	label(panel, "账户余额 %s 度" % energy_text(state.account), Rect2(575, 81, 345, 30), 17, AMBER, HORIZONTAL_ALIGNMENT_RIGHT)
-	for branch in range(4):
-		var x := 24 + branch * 226
-		var active := branch == 0
-		plate(panel, Rect2(x, 124, 218, 44), Color("454548") if active else Color("303032"), AMBER if active else BORDER)
-		if active:
-			label(panel, "汽修  ·  %d 级" % state.auto_repair_level, Rect2(x, 124, 218, 44), 19, AMBER, HORIZONTAL_ALIGNMENT_CENTER)
-		for index in range(AutoRepair.COURSES.size()):
-			var level := index + 1
-			var y := 181 + index * 91
-			var learned := active and level <= state.auto_repair_level
-			var available := active and level == state.auto_repair_level + 1
-			var edge := MINT if learned else AMBER if available else BORDER
-			plate(panel, Rect2(x + 108, y - 13, 2, 13), edge)
-			plate(panel, Rect2(x, y, 218, 78), Color("363638") if active else Color("303032"), edge)
-			if not active:
-				continue
-			var course: Dictionary = AutoRepair.COURSES[index]
-			label(panel, "%d 级 · %s" % [level, course.name], Rect2(x + 10, y + 3, 198, 24), 15, MINT if learned else TEXT)
-			label(panel, AutoRepair.course_parts(course), Rect2(x + 10, y + 28, 198, 21), 13, MUTED)
-			if available and at_school:
-				var enroll := action(panel, "报名 · %d 度" % course.fee, Rect2(x + 10, y + 49, 198, 24), enroll_course.bind(level), true)
-				enroll.add_theme_font_size_override("font_size", 13)
-				enroll.disabled = state.account < course.fee
-			else:
-				var caption := "已掌握" if learned else "到同济大学站报名" if available else "需先学习上一级"
-				label(panel, caption, Rect2(x + 10, y + 50, 198, 22), 12, MINT if learned else MUTED)
-	status = label(panel, "", Rect2(24, 457, 896, 39), 16, AMBER)
-	report(message)
+	if screen != "skills" or not is_instance_valid(view) or view.scene_file_path != "res://scenes/ui/skills_page.tscn":
+		begin_page("skills", preload("res://scenes/ui/skills_page.tscn"))
+		view.back_requested.connect(show_cabin.bind(""))
+		view.enroll_requested.connect(enroll_course)
+	view.configure(self, message)
 
 func enroll_course(level: int) -> void:
 	var problem := state.enroll_auto_repair(level)
@@ -295,9 +285,37 @@ func enroll_course(level: int) -> void:
 		message += " 培训点已发放扳手，可在出站时携带。"
 	show_skills(message if problem.is_empty() else problem)
 
+func close_overlay_ui() -> void:
+	if is_instance_valid(active_overlay_ui):
+		var old_ov := active_overlay_ui
+		active_overlay_ui = null
+		var tr := get_node_or_null("/root/SceneTransition")
+		if tr != null:
+			tr.fade_out_free(old_ov, 0.14)
+		else:
+			old_ov.queue_free()
+	if screen == "cabin" and is_instance_valid(view):
+		var cabin := view.get_node_or_null("CabinArtwork")
+		if cabin != null and cabin.has_method("refresh_dynamic"):
+			cabin.refresh_dynamic("")
+
+func open_overlay_ui(node: Control) -> void:
+	close_overlay_ui()
+	active_overlay_ui = node
+	add_child(node)
+	if has_node("SettingsButton"):
+		move_child(node, $SettingsButton.get_index())
+	var tr := get_node_or_null("/root/SceneTransition")
+	if tr != null:
+		tr.fade_in_node(node, 0.18)
+
+func _is_live_psd_cabin() -> bool:
+	return use_authored_cabin and state.carriage_count == 1 and screen == "cabin" and is_instance_valid(view) and view.get_node_or_null("CabinArtwork") != null
+
 func use_hotspot(kind: String) -> void:
 	match kind:
 		"locker": show_locker()
+		"bag": show_bag()
 		"trade":
 			trade_supplies = false
 			show_trade()
@@ -309,6 +327,16 @@ func use_hotspot(kind: String) -> void:
 			show_gear()
 		"news":
 			show_computer()
+
+func show_bag() -> void:
+	if _is_live_psd_cabin():
+		var ov := preload("res://scripts/ui/bag_overlay.gd").new()
+		ov.name = "BagOverlay"
+		ov.configure(self)
+		ov.closed.connect(close_overlay_ui)
+		open_overlay_ui(ov)
+		return
+	show_locker()
 
 func modal(title: String, bounds: Rect2, on_close: Callable = Callable()) -> Panel:
 	cabin_art()
@@ -346,6 +374,13 @@ func dismiss_rules() -> void:
 	show_cabin()
 
 func show_charger(message: String = "") -> void:
+	if _is_live_psd_cabin():
+		var ov := preload("res://scripts/ui/charging_overlay.gd").new()
+		ov.name = "ChargingOverlay"
+		ov.configure(self, false, message)
+		ov.closed.connect(close_overlay_ui)
+		open_overlay_ui(ov)
+		return
 	begin_page("charger")
 	var panel := modal("车辆充电 · %s" % state.station, Rect2(300, 148, 680, 424))
 	var supply := state.charger_stock(state.station)
@@ -386,6 +421,13 @@ func charge_vehicle(requested: float) -> void:
 	show_charger(message if amount > 0.0 else "当前无法向车辆充电。")
 
 func show_battery_charger(message: String = "") -> void:
+	if _is_live_psd_cabin():
+		var ov := preload("res://scripts/ui/charging_overlay.gd").new()
+		ov.name = "BatteryChargingOverlay"
+		ov.configure(self, true, message)
+		ov.closed.connect(close_overlay_ui)
+		open_overlay_ui(ov)
+		return
 	begin_page("battery_charger")
 	var panel := modal("电池充电 · 车内电源", Rect2(300, 126, 680, 478))
 	label(panel, "半电池补满消耗 1 度，空电池消耗 2 度。", Rect2(24, 83, 620, 27), 17, MINT)
@@ -440,6 +482,17 @@ func find_charger() -> void:
 		open_market_map(nearest)
 
 func show_rest() -> void:
+	if _is_live_psd_cabin():
+		var ov := preload("res://scripts/ui/rest_overlay.gd").new()
+		ov.name = "RestOverlay"
+		ov.configure(self)
+		ov.closed.connect(close_overlay_ui)
+		ov.slept.connect(func():
+			close_overlay_ui()
+			sleep_and_save()
+		)
+		open_overlay_ui(ov)
+		return
 	begin_page("rest")
 	var panel := modal("休息与存档", Rect2(340, 180, 600, 360))
 	label(panel, "醒来日期   %s" % state.date_text(1), Rect2(24, 85, 480, 34), 20, MINT)
@@ -467,6 +520,13 @@ func sleep_and_save() -> void:
 		report("存档写入失败（%s）。" % error_string(err))
 
 func show_game_over() -> void:
+	if use_authored_cabin and state.carriage_count == 1:
+		var ov := preload("res://scripts/ui/gameover_overlay.gd").new()
+		ov.name = "GameOverOverlay"
+		ov.configure(self)
+		ov.restart_requested.connect(restart_game)
+		open_overlay_ui(ov)
+		return
 	begin_page("game_over")
 	cabin_art()
 	overlay(view, Color("111113c9"))
@@ -569,6 +629,13 @@ func cargo_title(target: String) -> String:
 	return "%s   %d / %d 格" % ["柜子" if target == "locker" else "背包", state.used_cells(target), dimensions.x * dimensions.y]
 
 func show_locker(message: String = "") -> void:
+	if _is_live_psd_cabin():
+		var ov := preload("res://scripts/ui/locker_overlay.gd").new()
+		ov.name = "LockerOverlay"
+		ov.configure(self)
+		ov.closed.connect(close_overlay_ui)
+		open_overlay_ui(ov)
+		return
 	begin_page("locker")
 	var panel := modal("柜子与背包", Rect2(130, 113, 1020, 495))
 	preload("res://scripts/ui/metro_artwork.gd").add_to(panel)
@@ -670,6 +737,13 @@ func move_cargo(target: String, cell: Vector2i) -> void:
 		show_surface(message)
 
 func show_gear(message: String = "") -> void:
+	if use_authored_cabin and state.carriage_count == 1:
+		begin_page("gear")
+		var prep := preload("res://scripts/ui/prepare_page.gd").new()
+		prep.name = "PreparePage"
+		view.add_child(prep)
+		prep.configure(self, message)
+		return
 	begin_page("gear", preload("res://scenes/game/exploration_setup.tscn"))
 	view.configure(self, message)
 
