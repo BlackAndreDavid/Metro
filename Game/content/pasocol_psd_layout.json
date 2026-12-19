@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "psd_canvas": [
+    3840,
+    2160
+  ],
+  "rects": {
+    "ico_todo": [
+      1441,
+      330,
+      228,
+      224
+    ],
+    "ico_contact": [
+      2209,
+      325,
+      228,
+      229
+    ],
+    "ico_map": [
+      1440,
+      1561,
+      229,
+      227
+    ],
+    "emoji_bar": [
+      1725,
+      1725,
+      372,
+      92
+    ],
+    "todo_panel": [
+      575,
+      179,
+      769,
+      1081
+    ],
+    "checkbox_checked_size": [
+      36,
+      36
+    ],
+    "map_inner": [
+      575,
+      1345,
+      769,
+      635
+    ],
+    "map_frame": [
+      575,
+      1345,
+      769,
+      635
+    ],
+    "map_header": [
+      575,
+      1345,
+      770,
+      89
+    ],
+    "contact_panel": [
+      2496,
+      180,
+      768,
+      1800
+    ],
+    "contact_rows": [
+      [
+        2495,
+        359,
+        769,
+        181
+      ],
+      [
+        2495,
+        540,
+        769,
+        181
+      ],
+      [
+        2495,
+        721,
+        769,
+        181
+      ]
+    ],
+    "unread_dot_size": [
+      9,
+      9
+    ]
+  },
+  "typography": {
+    "panel_title": {
+      "font": "Bold",
+      "size": 48,
+      "tracking": 100,
+      "color": "ced4d5"
+    },
+    "item_title": {
+      "font": "Medium",
+      "size": 36,
+      "tracking": 100,
+      "color": "342743"
+    },
+    "app_label": {
+      "font": "Regular",
+      "size": 24,
+      "tracking": 50,
+      "color": "ffffff"
+    },
+    "unread_label": {
+      "font": "Medium",
+      "size": 24,
+      "tracking": 100,
+      "color": "ced4d5"
+    },
+    "item_sub": {
+      "font": "Regular",
+      "size": 18,
+      "tracking": 50,
+      "color": "342743"
+    }
+  }
+}

@@ -1,0 +1,437 @@
+extends Control
+## PSD-faithful 3840x2160 pasocol desktop rendered inside a SubViewport so font sizes and tracking match Photoshop 1:1.
+
+const Rail = preload("res://scripts/cabin_map.gd")
+
+signal open_map_requested
+signal back_requested
+
+const PSD_LAYOUT_PATH := "res://content/pasocol_psd_layout.json"
+const MAP_LAYOUT_PATH := "res://content/metro_psd_layout.json"
+
+const COLOR_TITLE := Color("ced4d5")
+const COLOR_INK := Color("342743")
+const COLOR_WHITE := Color("ffffff")
+
+const MINI_MAP_SCALE := 0.56
+
+var state: RefCounted
+var _f_bold_100: FontVariation
+var _f_med_100_36: FontVariation
+var _f_med_100_24: FontVariation
+var _f_reg_50: FontVariation
+
+var _todo_panel: Control
+var _contact_panel: Control
+var _todo_rows_box: Control
+var _unread_label: Label
+var _unread_dot: TextureRect
+var _contact_detail_title: Label
+var _contact_detail_body: Label
+var _mini_map_world: Node2D
+var _mini_map_header: Label
+
+var _todo_items: Array[Dictionary] = []
+var _contacts: Array[Dictionary] = []
+var _selected_contact := -1
+
+
+func _ready() -> void:
+	_ensure_fonts()
+	var back_btn := $BackButton as Button
+	_style_back_button(back_btn)
+	back_btn.pressed.connect(func(): back_requested.emit())
+
+	var root3840 := $DesktopViewportContainer/DesktopViewport/Root3840
+	_todo_panel = root3840.get_node("TodoPanel")
+	_contact_panel = root3840.get_node("ContactPanel")
+	_todo_rows_box = _todo_panel.get_node("TodoRows")
+	_unread_label = _contact_panel.get_node("UnreadLabel")
+	_unread_dot = _contact_panel.get_node("UnreadDot")
+	_contact_detail_title = _contact_panel.get_node("DetailTitle")
+	_contact_detail_body = _contact_panel.get_node("DetailBody")
+	_mini_map_world = root3840.get_node("MapMiniWidget/MapClip/MiniMapWorld")
+	_mini_map_header = root3840.get_node("MapMiniWidget/MapHeaderLabel")
+
+	# Default state: TodoPanel & ContactPanel collapsed; MapMiniWidget visible
+	_todo_panel.visible = false
+	_contact_panel.visible = false
+	root3840.get_node("MapMiniWidget").visible = true
+
+	_apply_psd_fonts(root3840)
+
+	root3840.get_node("TodoIconBtn").pressed.connect(_toggle_todo)
+	root3840.get_node("ContactIconBtn").pressed.connect(_toggle_contact)
+	root3840.get_node("MapIconBtn").pressed.connect(func(): open_map_requested.emit())
+	var map_hit := root3840.get_node("MapMiniWidget/MapHitBtn") as Button
+	map_hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	var map_hv := StyleBoxFlat.new()
+	map_hv.bg_color = Color(1, 1, 1, 0.08)
+	map_hv.border_color = Color(0.95, 0.72, 0.30, 0.75)
+	map_hv.set_border_width_all(3)
+	map_hit.add_theme_stylebox_override("hover", map_hv)
+	map_hit.add_theme_stylebox_override("pressed", map_hv)
+	map_hit.pressed.connect(func(): open_map_requested.emit())
+
+
+func setup(cabin_state: RefCounted) -> void:
+	state = cabin_state
+	if not is_node_ready():
+		await ready
+	_build_todos()
+	_build_contacts()
+	_build_mini_map()
+
+
+func is_todo_open() -> bool:
+	return _todo_panel != null and _todo_panel.visible
+
+
+func is_contact_open() -> bool:
+	return _contact_panel != null and _contact_panel.visible
+
+
+func _toggle_todo() -> void:
+	_todo_panel.visible = not _todo_panel.visible
+
+
+func _toggle_contact() -> void:
+	_contact_panel.visible = not _contact_panel.visible
+
+
+func _ensure_fonts() -> void:
+	if _f_bold_100 != null:
+		return
+	var bold_base := load("res://assets/fonts/NotoSansSC-Bold.ttf") as Font
+	var med_base := load("res://assets/fonts/NotoSansSC-Medium.ttf") as Font
+	var reg_base := load("res://assets/fonts/NotoSansSC-Regular.ttf") as Font
+
+	_f_bold_100 = FontVariation.new()
+	_f_bold_100.base_font = bold_base
+	_f_bold_100.spacing_glyph = 5
+
+	_f_med_100_36 = FontVariation.new()
+	_f_med_100_36.base_font = med_base
+	_f_med_100_36.spacing_glyph = 4
+
+	_f_med_100_24 = FontVariation.new()
+	_f_med_100_24.base_font = med_base
+	_f_med_100_24.spacing_glyph = 2
+
+	_f_reg_50 = FontVariation.new()
+	_f_reg_50.base_font = reg_base
+	_f_reg_50.spacing_glyph = 1
+
+
+func _apply_psd_fonts(root3840: Control) -> void:
+	for node_path in ["TodoIconLabel", "ContactIconLabel", "MapIconLabel"]:
+		var lbl := root3840.get_node(node_path) as Label
+		lbl.add_theme_font_override("font", _f_reg_50)
+		lbl.add_theme_font_size_override("font_size", 24)
+		lbl.add_theme_color_override("font_color", COLOR_WHITE)
+
+	var emoji_lbl := root3840.get_node("EmojiBar/EmojiLabel") as Label
+	emoji_lbl.add_theme_font_override("font", _f_bold_100)
+	emoji_lbl.add_theme_font_size_override("font_size", 48)
+	emoji_lbl.add_theme_color_override("font_color", COLOR_TITLE)
+
+	var todo_title := _todo_panel.get_node("TodoTitle") as Label
+	todo_title.add_theme_font_override("font", _f_bold_100)
+	todo_title.add_theme_font_size_override("font_size", 48)
+	todo_title.add_theme_color_override("font_color", COLOR_TITLE)
+
+	_mini_map_header.add_theme_font_override("font", _f_med_100_36)
+	_mini_map_header.add_theme_font_size_override("font_size", 36)
+	_mini_map_header.add_theme_color_override("font_color", COLOR_INK)
+
+	var contact_title := _contact_panel.get_node("ContactTitle") as Label
+	contact_title.add_theme_font_override("font", _f_bold_100)
+	contact_title.add_theme_font_size_override("font_size", 48)
+	contact_title.add_theme_color_override("font_color", COLOR_TITLE)
+
+	_unread_label.add_theme_font_override("font", _f_med_100_24)
+	_unread_label.add_theme_font_size_override("font_size", 24)
+	_unread_label.add_theme_color_override("font_color", COLOR_TITLE)
+
+	_contact_detail_title.add_theme_font_override("font", _f_med_100_36)
+	_contact_detail_title.add_theme_font_size_override("font_size", 36)
+	_contact_detail_title.add_theme_color_override("font_color", COLOR_INK)
+
+	_contact_detail_body.add_theme_font_override("font", _f_reg_50)
+	_contact_detail_body.add_theme_font_size_override("font_size", 24)
+	_contact_detail_body.add_theme_color_override("font_color", COLOR_INK)
+
+
+func _style_back_button(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.14, 0.16, 0.20, 0.88)
+	normal.border_color = Color(0.55, 0.60, 0.68, 0.85)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.22, 0.25, 0.31, 0.95)
+	hover.border_color = Color(0.95, 0.72, 0.30, 0.95)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.10, 0.12, 0.15, 0.95)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", COLOR_TITLE)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	var f_back := FontVariation.new()
+	f_back.base_font = load("res://assets/fonts/NotoSansSC-Bold.ttf") as Font
+	btn.add_theme_font_override("font", f_back)
+	btn.add_theme_font_size_override("font_size", 14)
+
+
+func _build_todos() -> void:
+	var station_name := str(state.station) if state != null else "邮电新村"
+	var trips := int(state.successful_trips) if state != null else 0
+	var car_power := float(state.car_power) if state != null else 100.0
+	var car_cap := 500
+	var need_power := maxi(0, 200 - int(round(car_power)))
+
+	_todo_items = [
+		{
+			"title": "核对站点停靠 · %s" % station_name,
+			"sub": "已接入第 %d 日线路信息与周边站行情" % (int(state.day) if state != null else 1),
+			"done": true,
+		},
+		{
+			"title": "前往周边站点探索",
+			"sub": "打开线路图前往四平路、江浦路等站（已出站 %d 次）" % trips,
+			"done": trips > 0,
+		},
+		{
+			"title": "储备车厢电力与整备",
+			"sub": "电力%s（当前 %d/%d 度）" % [("已达标" if need_power == 0 else "还需%d/%d度" % [int(car_power), 200]), int(car_power), car_cap],
+			"done": car_power >= 200.0,
+		},
+	]
+	_render_todos()
+
+
+func _render_todos() -> void:
+	for child in _todo_rows_box.get_children():
+		_todo_rows_box.remove_child(child)
+		child.queue_free()
+
+	var tex_checked := load("res://assets/textures/ui_pasocol/checkbox_checked.png") as Texture2D
+	var tex_unchecked := load("res://assets/textures/ui_pasocol/checkbox_unchecked.png") as Texture2D
+
+	for i in range(_todo_items.size()):
+		var item: Dictionary = _todo_items[i]
+		var y := 120.0 + float(i) * 100.0
+
+		var title_lbl := Label.new()
+		title_lbl.position = Vector2(32, y)
+		title_lbl.size = Vector2(640, 42)
+		title_lbl.text = str(item.title)
+		title_lbl.add_theme_font_override("font", _f_med_100_36)
+		title_lbl.add_theme_font_size_override("font_size", 36)
+		title_lbl.add_theme_color_override("font_color", COLOR_INK)
+		_todo_rows_box.add_child(title_lbl)
+
+		var sub_lbl := Label.new()
+		sub_lbl.position = Vector2(34, y + 48.0)
+		sub_lbl.size = Vector2(640, 26)
+		sub_lbl.text = str(item.sub)
+		sub_lbl.add_theme_font_override("font", _f_reg_50)
+		sub_lbl.add_theme_font_size_override("font_size", 18)
+		sub_lbl.add_theme_color_override("font_color", COLOR_INK)
+		_todo_rows_box.add_child(sub_lbl)
+
+		var cb_btn := TextureButton.new()
+		cb_btn.name = "TodoCheck_%d" % i
+		cb_btn.position = Vector2(698, y + 2.0)
+		cb_btn.size = Vector2(36, 36)
+		cb_btn.texture_normal = tex_checked if bool(item.done) else tex_unchecked
+		cb_btn.ignore_texture_size = true
+		cb_btn.stretch_mode = TextureButton.STRETCH_SCALE
+		cb_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		cb_btn.pressed.connect(_on_toggle_todo_item.bind(i))
+		_todo_rows_box.add_child(cb_btn)
+
+
+func _on_toggle_todo_item(index: int) -> void:
+	if index < 0 or index >= _todo_items.size():
+		return
+	_todo_items[index].done = not bool(_todo_items[index].done)
+	_render_todos()
+
+
+func _build_contacts() -> void:
+	_contacts = [
+		{
+			"name": "不知名的着急母亲",
+			"snippet": "太麻烦你了！",
+			"detail": "如果路过江浦路医院附近，请帮我留意一下纱布和换药包，站内急需医疗耗材。",
+			"unread": false,
+			"row_tex": "res://assets/textures/ui_pasocol/contact_row_0.png",
+		},
+		{
+			"name": "神秘小孩",
+			"snippet": "*表情*",
+			"detail": "（发来了一张涂鸦：画着一辆亮着灯的地铁车厢停在四平路站台旁。）",
+			"unread": true,
+			"row_tex": "res://assets/textures/ui_pasocol/contact_row_1.png",
+		},
+		{
+			"name": "复旦站值守员",
+			"snippet": "通讯模块有余货",
+			"detail": "18号线复旦大学站目前留有车载通讯模块，也收购各类电子零件与旧书资料。",
+			"unread": false,
+			"row_tex": "res://assets/textures/ui_pasocol/contact_row_2.png",
+		},
+	]
+	_render_contacts()
+
+
+func _render_contacts() -> void:
+	var rows_container := _contact_panel.get_node("ContactRows")
+	for child in rows_container.get_children():
+		rows_container.remove_child(child)
+		child.queue_free()
+
+	var unread_cnt := 0
+	for c in _contacts:
+		if bool(c.unread):
+			unread_cnt += 1
+
+	_unread_label.text = "有 %d 条消息未读" % unread_cnt
+	_unread_dot.visible = unread_cnt > 0
+	var text_w := _f_med_100_24.get_string_size(_unread_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	_unread_dot.position = Vector2(28.0 + text_w + 10.0, 140.0)
+
+	var dot_tex := load("res://assets/textures/ui_pasocol/unread_dot.png") as Texture2D
+
+	for i in range(_contacts.size()):
+		var c: Dictionary = _contacts[i]
+		var row := Control.new()
+		row.name = "ContactRow_%d" % i
+		row.position = Vector2(0, 179.0 + float(i) * 181.0)
+		row.size = Vector2(769, 181)
+
+		var bg := TextureRect.new()
+		bg.position = Vector2.ZERO
+		bg.size = Vector2(769, 181)
+		bg.texture = load(str(c.row_tex)) as Texture2D
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(bg)
+
+		var name_lbl := Label.new()
+		name_lbl.position = Vector2(180, 37)
+		name_lbl.size = Vector2(540, 42)
+		name_lbl.text = str(c.name)
+		name_lbl.add_theme_font_override("font", _f_med_100_36)
+		name_lbl.add_theme_font_size_override("font_size", 36)
+		name_lbl.add_theme_color_override("font_color", COLOR_INK)
+		row.add_child(name_lbl)
+
+		var sub_lbl := Label.new()
+		sub_lbl.position = Vector2(180, 119)
+		sub_lbl.size = Vector2(540, 26)
+		sub_lbl.text = str(c.snippet)
+		sub_lbl.add_theme_font_override("font", _f_reg_50)
+		sub_lbl.add_theme_font_size_override("font_size", 18)
+		sub_lbl.add_theme_color_override("font_color", COLOR_INK)
+		row.add_child(sub_lbl)
+
+		if bool(c.unread):
+			var dot := TextureRect.new()
+			dot.position = Vector2(136, 100)
+			dot.size = Vector2(9, 9)
+			dot.texture = dot_tex
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(dot)
+
+		var hit := Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.position = Vector2.ZERO
+		hit.size = Vector2(769, 181)
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		var hv := StyleBoxFlat.new()
+		hv.bg_color = Color(1, 1, 1, 0.14)
+		hit.add_theme_stylebox_override("hover", hv)
+		hit.add_theme_stylebox_override("pressed", hv)
+		hit.pressed.connect(_on_select_contact.bind(i))
+		row.add_child(hit)
+
+		rows_container.add_child(row)
+
+	if _selected_contact >= 0 and _selected_contact < _contacts.size():
+		var sel: Dictionary = _contacts[_selected_contact]
+		_contact_detail_title.text = str(sel.name)
+		_contact_detail_body.text = str(sel.detail)
+	else:
+		_contact_detail_title.text = ""
+		_contact_detail_body.text = "点击上方联系人查看终端消息。"
+
+
+func _on_select_contact(index: int) -> void:
+	if index < 0 or index >= _contacts.size():
+		return
+	_selected_contact = index
+	_contacts[index].unread = false
+	_render_contacts()
+
+
+func _build_mini_map() -> void:
+	var station_name := str(state.station) if state != null else "邮电新村"
+	_mini_map_header.text = "当前位于：%s" % station_name
+
+	for child in _mini_map_world.get_children():
+		_mini_map_world.remove_child(child)
+		child.queue_free()
+
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAP_LAYOUT_PATH))
+	if not (raw is Dictionary):
+		return
+	var layers: Dictionary = raw.get("layers", {})
+	var stations: Dictionary = raw.get("stations", {})
+
+	# 1. Grey base lines
+	_spawn_map_tiles(_mini_map_world, layers.get("line_grey", []))
+
+	# 2. Highlight lines belonging to current station
+	var active_lines := Rail.station_lines(station_name)
+	var hi_dict: Dictionary = layers.get("highlight_lines", {})
+	for lnum in active_lines:
+		if not Rail.line_connected(int(lnum)):
+			continue
+		var key := str(int(lnum))
+		if hi_dict.has(key):
+			_spawn_map_tiles(_mini_map_world, hi_dict[key])
+
+	# 3. Station symbols & rasterized names
+	_spawn_map_tiles(_mini_map_world, layers.get("station_symbols", []))
+	_spawn_map_tiles(_mini_map_world, layers.get("station_names", []))
+
+	# 4. Position current station centered in the visible mini-map body (below header 89px)
+	if stations.has(station_name):
+		var meta: Dictionary = stations[station_name]
+		var center_psd := Vector2(float(meta.center[0]), float(meta.center[1]))
+		var marker := Node2D.new()
+		marker.draw.connect(func():
+			marker.draw_arc(center_psd, 44.0, 0.0, TAU, 40, Color(0.96, 0.72, 0.25, 0.95), 5.0, true)
+		)
+		_mini_map_world.add_child(marker)
+		_mini_map_world.scale = Vector2.ONE * MINI_MAP_SCALE
+		var body_center := Vector2(761.0 * 0.5, 89.0 + (627.0 - 89.0) * 0.5)
+		_mini_map_world.position = body_center - center_psd * MINI_MAP_SCALE
+
+
+func _spawn_map_tiles(parent: Node2D, tile_list: Array) -> void:
+	for tile in tile_list:
+		var tex := load(str(tile.texture)) as Texture2D
+		if tex == null:
+			continue
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.position = Vector2(float(tile.rect[0]), float(tile.rect[1]))
+		parent.add_child(sp)

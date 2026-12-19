@@ -15,8 +15,7 @@
 [node name="StreetTwo" type="Node2D" unique_id=1520526962]
 script = ExtResource("r1")
 display_name = "街道 2"
-street_id = "street_two"
-minimap_cell = Vector2i(0, -1)
+minimap_cell = Vector2i(1, 0)
 walk_range = Vector2(24, 2876)
 view_width = 1500.0
 camera_limits = Vector2(0, 2900)
@@ -43,11 +42,10 @@ polygon = PackedVector2Array(0, 874, 2900, 874, 2900, 2100, 0, 2100)
 [node name="街道路面" parent="Middle" unique_id=1026243155 instance=ExtResource("r4")]
 position = Vector2(0, 874)
 
-[node name="前往邮电新村" parent="Middle" unique_id=1903323343 instance=ExtResource("r5")]
+[node name="西口" parent="Middle" unique_id=1903323343 instance=ExtResource("r5")]
 position = Vector2(155, 874)
-title = "前往邮电新村"
-pair_id = "postal_street_two"
-other_street_id = "street_postal"
+title = "西口"
+pair_id = "01"
 
 [node name="树2" parent="Middle" unique_id=657542082 instance=ExtResource("r6")]
 position = Vector2(530, 874)
@@ -62,13 +60,12 @@ position = Vector2(590, 874)
 
 [node name="地铁站" parent="Middle" unique_id=1629177492 instance=ExtResource("r9")]
 position = Vector2(2570, 874)
-kind = 0
+station_name = "四平路"
 
-[node name="前往街道 3" parent="Middle" unique_id=405944930 instance=ExtResource("r5")]
+[node name="后街口" parent="Middle" unique_id=405944930 instance=ExtResource("r5")]
 position = Vector2(1020, 874)
-title = "前往街道 3"
-pair_id = "street_two_three"
-other_street_id = "street_three"
+title = "后街口"
+pair_id = "02"
 
 [node name="Front" type="Node2D" parent="." unique_id=1943192906]
 z_index = 4

@@ -1,9 +1,8 @@
 [gd_scene load_steps=10 format=3]
 [ext_resource type="Script" path="res://scripts/exploration.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/exploration/authored_surface.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/surface_block.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/surface_minimap.gd" id="3"]
-[ext_resource type="Resource" path="res://scenes/exploration/authored/street_district.tres" id="4"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/street/player.png" id="6"]
+[ext_resource type="Script" path="res://scripts/exploration/active_slot.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/exploration/loadout_bar.gd" id="5"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/player.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui/exploration_loadout_panel.png" id="7"]
@@ -83,15 +82,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("2")
-district = ExtResource("4")
-
-[node name="AuthoredRooms" type="Node2D" parent="StreetFrame/SurfaceBlock"]
-
-[node name="Explorer" type="Sprite2D" parent="StreetFrame/SurfaceBlock/AuthoredRooms"]
-z_index = 3
-texture = ExtResource("6")
-offset = Vector2(0, -56.5)
-
+player_texture = ExtResource("6")
 
 [node name="Minimap" type="Control" parent="."]
 z_index = 10
@@ -100,12 +91,11 @@ anchor_right = 1.0
 offset_left = -206.0
 offset_top = 61.0
 offset_right = -24.0
-offset_bottom = 229.0
+offset_bottom = 243.0
 mouse_filter = 2
 script = ExtResource("3")
 
 [node name="InteractionPrompt" type="Label" parent="."]
-z_index = 20
 offset_left = 24.0
 offset_top = 594.0
 offset_right = 760.0
@@ -127,7 +117,6 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("Frame")
 
 [node name="Status" type="Label" parent="."]
-z_index = 20
 offset_left = 24.0
 offset_top = 626.0
 offset_right = 800.0
@@ -136,7 +125,6 @@ mouse_filter = 2
 theme_override_font_sizes/font_size = 16
 
 [node name="StaminaLabel" type="Label" parent="."]
-z_index = 20
 offset_left = 24.0
 offset_top = 92.0
 offset_right = 330.0
@@ -146,7 +134,6 @@ theme_override_font_sizes/font_size = 14
 text = "体力 100 / 100 · Shift跑步"
 
 [node name="Stamina" type="ProgressBar" parent="."]
-z_index = 20
 offset_left = 24.0
 offset_top = 120.0
 offset_right = 260.0

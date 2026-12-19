@@ -17,6 +17,8 @@ extends Node2D
 	set(value):
 		camera_center_y = value
 		queue_redraw()
+## Keep the player on the screen's horizontal centerline within Camera Limits.
+@export var center_player_horizontally := true
 @export_range(0, 800, 1) var camera_dead_zone := 135.0
 @export_range(0.5, 30, 0.1) var camera_response := 5.0
 @export var camera_ease: Curve

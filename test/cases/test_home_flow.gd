@@ -90,11 +90,10 @@ func run() -> void:
 	home.use_hotspot("gear")
 	check(home.view.scene_file_path == "res://scenes/game/exploration_setup.tscn", "separate departure setup scene")
 	home.state.installed_charge = 100
-	home.state.station = "邮电新村"
 	home.confirm_departure()
 	await process_frame
 	check(home.state.trip_active and home.screen == "surface", "departure enters exploration")
-	check(home.view.scene_file_path == "res://scenes/game/exploration.tscn", "authored exploration scene")
+	check(home.view.scene_file_path == "res://scenes/exploration/authored/exploration.tscn", "authored exploration scene")
 	check(home.surface_block == home.view.get_node("StreetFrame/SurfaceBlock"), "editable street node")
 	check(home.surface_pack.get_parent() == home.view.get_node("PackAnchor"), "pack anchored by scene")
 	var street = home.surface_block
@@ -122,7 +121,7 @@ func run() -> void:
 	panel.close()
 	check(not paused, "settings resumes gameplay")
 	check(absi(home.state.remaining_ms() - remaining) < 80, "settings time excluded from trip deadline")
-	home.extract_from_block(home.state.station)
+	home.return_to_cabin()
 	check(home.screen == "cabin" and not home.state.trip_active, "return from exploration")
 	home.queue_free()
 	await process_frame

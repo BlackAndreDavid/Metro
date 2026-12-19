@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/obstacle.png" id="r2"]
 
 [sub_resource type="RectangleShape2D" id="BodyRect"]
-resource_local_to_scene = true
 size = Vector2(140, 115)
 
 [node name="障碍物" type="Node2D"]
