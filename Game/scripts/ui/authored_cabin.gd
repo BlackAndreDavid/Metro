@@ -5,14 +5,19 @@ extends Control
 @export var start_center := Vector2(1010, 525)
 @export_range(0.1, 3.0, 0.05) var drag_speed := 1.0
 @export_range(1.0, 30.0, 0.1) var easing := 11.0
+## 小人在镜头中心左右各走出这段距离后，镜头才跟随。
+@export_range(0, 500, 1) var camera_dead_zone := 90.0
 
 var camera_x := 0.0
 var target_x := 0.0
 var dragging := false
 @onready var art: Node2D = $Art
+@onready var player := $Art/Player
 
 func _ready() -> void:
-	camera_x = clamp_center(start_center.x)
+	# Keep the full drawing accessible when editing the scene.
+	clip_contents = true
+	camera_x = follow_center(start_center.x)
 	target_x = camera_x
 	resized.connect(refresh_view)
 	refresh_view()
@@ -30,6 +35,22 @@ func clamp_center(at: float) -> float:
 		return (travel_edges.x + travel_edges.y) / 2.0
 	return clampf(at, travel_edges.x + view_width / 2.0, travel_edges.y - view_width / 2.0)
 
+func follow_center(at: float) -> float:
+	var x: float = player.position.x
+	return clamp_center(clampf(at, x - camera_dead_zone, x + camera_dead_zone))
+
+func capture_view() -> Dictionary:
+	return {"x": player.position.x, "left": player.art.flip_h, "camera": camera_x, "target": target_x}
+
+func restore_view(saved: Dictionary) -> void:
+	if saved.is_empty() or saved.has("cars"):
+		return
+	player.position.x = saved.x
+	player.art.flip_h = saved.left
+	camera_x = clamp_center(saved.camera)
+	target_x = clamp_center(saved.target)
+	refresh_view()
+
 func pan_by(pixels: float) -> void:
 	target_x = clamp_center(target_x + pixels * drag_speed)
 
@@ -46,8 +67,8 @@ func _input(event: InputEvent) -> void:
 		dragging = false
 
 func _process(delta: float) -> void:
-	if Input.is_physical_key_pressed(KEY_LEFT): pan_by(-300.0 * delta)
-	if Input.is_physical_key_pressed(KEY_RIGHT): pan_by(300.0 * delta)
+	if player.walking and not dragging:
+		target_x = follow_center(target_x)
 	camera_x = lerpf(camera_x, target_x, 1 - exp(-easing * delta))
 	refresh_view()
 

@@ -14,7 +14,7 @@ var slow_remaining := 0.0
 var slow_multiplier := 0.8
 var recovery_delay := 0.0
 
-func step(delta: float, axis: float, shift: bool) -> float:
+func step(delta: float, axis: float, shift: bool, walk_speed := WALK_SPEED, run_speed := WALK_SPEED * RUN_MULTIPLIER) -> float:
 	delta = maxf(delta,0)
 	slow_remaining = maxf(0,slow_remaining-delta)
 	moving = not is_zero_approx(axis)
@@ -27,7 +27,8 @@ func step(delta: float, axis: float, shift: bool) -> float:
 	else:
 		recovery_delay = maxf(0,recovery_delay-delta)
 		if recovery_delay <= 0: stamina = minf(MAX_STAMINA,stamina+REGEN*delta)
-	return axis * WALK_SPEED * (RUN_MULTIPLIER if running else 1.0) * (slow_multiplier if slow_remaining > 0 else 1.0)
+	var speed := run_speed if running else walk_speed
+	return axis * speed * (slow_multiplier if slow_remaining > 0 else 1.0)
 
 func noise_radius() -> float:
 	return BODY_SIZE.y*(1.5 if running else 0.5) if moving else 0.0

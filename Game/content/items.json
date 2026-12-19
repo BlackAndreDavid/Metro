@@ -588,6 +588,54 @@
         "width": 5,
         "height": 4
       }
+    },
+    {
+      "id": "gauze",
+      "name": "纱布",
+      "width": 1,
+      "height": 1,
+      "price": 18,
+      "category": "supplies",
+      "texture": "res://assets/textures/temp/items/bandage.png",
+      "rarity": 0,
+      "enabled": true,
+      "protected": true,
+      "active_use": {
+        "action": "heal",
+        "amount": 15
+      }
+    },
+    {
+      "id": "dressing_pack",
+      "name": "换药包",
+      "width": 2,
+      "height": 1,
+      "price": 42,
+      "category": "supplies",
+      "texture": "res://assets/textures/temp/items/medkit.png",
+      "rarity": 1,
+      "enabled": true,
+      "protected": true,
+      "active_use": {
+        "action": "heal",
+        "amount": 30
+      }
+    },
+    {
+      "id": "comm_module",
+      "name": "车载通讯模块",
+      "width": 2,
+      "height": 2,
+      "price": 135,
+      "category": "materials",
+      "texture": "res://assets/textures/temp/items/beacon.png",
+      "rarity": 2,
+      "enabled": true,
+      "protected": true,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      }
     }
   ]
 }

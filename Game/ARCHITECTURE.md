@@ -43,6 +43,7 @@ Game/
 | `cabin_map.gd`、`cabin_markets.gd` | 地铁路线、站点设施、供需和报价 |
 | `ui/ui_builder.gd` | 动态界面通用控件与样式 |
 | `ui/home_backdrop.gd` | 背景/车厢分层、家具视图、视角拖动与回中 |
+| `ui/authored_cabin.gd`、`ui/cabin_player.gd` | 单节车厢镜头和热点、便装人物恒速移动、碰撞和帧动画 |
 | `items/item_catalog.gd` | 读取物品JSON并实例化所有 MetroItem，供背包和交易使用 |
 | `exploration/player_motion.gd`、`enemy.gd` | 体力/跑步/噪声与敌人行为、警觉、扑击 |
 | `exploration/loot_table.gd`、`container_panel.gd` | 建筑加权物资与柜子领取窗口 |
@@ -61,10 +62,10 @@ Game/
 | `content/exploration_building.gd` | 建筑实例类，封装门、楼梯和占用边界几何 |
 | `commerce/meeting_dialogue.gd` | 封装一次见面中的 NPC 轮次和玩家回答，供交易/探索共用 |
 | `content/network_catalog.gd` | 双层线路图 JSON 的运行时读取；坐标转换与图层数据 |
-| `content/content_registry.gd` | 共享 JSON 内容目录读取 |
+| `content/content_registry.gd` | JSON 读取、站点到关卡和场景的映射 |
 | `content/npc_interaction.gd`、`preview_level.gd` | 探索 NPC 对话窗口、隔离的关卡预览会话 |
 | `ui/exploration_setup.gd`、`exploration.gd` | 整备界面和探索场景接线 |
-| `exploration/authored_surface.gd`、`surface_minimap.gd` | 街区世界、交互与拓扑小地图 |
+| `surface_block.gd`、`surface_minimap.gd` | 街区世界、交互/绘制和拓扑小地图 |
 | `auto_repair.gd` | 汽修培训等级、费用和可拆零件 |
 | `main.gd`、`world.gd`、`player.gd`、`state.gd` | 早期横版原型；state 仍是 cabin_state 的基类 |
 
@@ -72,13 +73,13 @@ Game/
 
 ```mermaid
 flowchart TD
-    Menu[main_menu.tscn] --> Saves[save_select.tscn]
-    Saves --> Home[home.tscn]
-    Home --> Trade[commerce/trade.tscn]
-    Home --> Gear[exploration_setup.tscn]
-    Gear --> Explore[登记的原生街景]
-    Home <--> Build[construction_mode.tscn]
-    Home <--> Map[metro_map.tscn]
+	Menu[main_menu.tscn] --> Saves[save_select.tscn]
+	Saves --> Home[home.tscn]
+	Home --> Trade[commerce/trade.tscn]
+	Home --> Gear[exploration_setup.tscn]
+	Gear --> Explore[登记的探索场景 / 简化搜刮]
+	Home <--> Build[construction_mode.tscn]
+	Home <--> Map[metro_map.tscn]
 ```
 
 Home 持有同一个 cabin_state 对象。交易、整备和探索由 Home 加载为页面；装修和线路图是与 Home 同级的独立场景，进入时隐藏并停用来源场景，返回时恢复。装修只提供自身按钮，不继承 Home 工具栏，也不提供线路图入口。
@@ -105,11 +106,16 @@ Home 持有同一个 cabin_state 对象。交易、整备和探索由 Home 加�
 
 ## 车厢、家具与装修
 
+单节主界面用 `cabin_artwork.tscn` 的 `Art/Player`，多节总览用下方的 `Carriage/Player`，装修模式禁用人物。两个实例共用 `pieces/cabin_player.tscn`。移动在父节点坐标系内计算，按碰撞框外缘限制左右范围，转换到全局坐标执行物理碰撞。镜头只移动场景层，HUD 保持固定。Home 切页时在内存中保留站位、朝向及镜头，新游戏清空，不改变存档格式。
+
+`player_casual_atlas.png` 直接使用 `player_walk_v5.spine` 原版动画，15 列 × 7 行，每格 264 × 552。帧序为待机 48 帧（15 fps）、起步 12 帧、走路 30 帧、停步 15 帧（后三段 30 fps）。四段共用同一导出边界，324 × 680 的原帧缩至 248 × 520 后统一放在格内 (1, 8)，保留 V5 的双脚轨迹。待机及起步接地时左鞋底在第 508 行（从 0 开始）。
+
 ```text
 HomeBackdrop
 ├─ Background                  BG_Afternoon，后层视差
 └─ Carriage                    整列车的变换父节点
    ├─ Texture / Carriage2 / Carriage3
+   ├─ Player                   多节车厢的便装小人
    ├─ Fixtures                 固定交易窗，复用高亮
    ├─ FurnitureGrid / FurnitureSlots / FloorPreview
    └─ HangingFixtures          前景挂点、屏幕与放置预览
@@ -170,12 +176,15 @@ HomeBackdrop 仍使用原窗户热点，不显示客户。客户窗口448×360�
 | 数据文件 | 职责 |
 | --- | --- |
 | `content/items.json`、`enemies.json` | 物品定义及怪物素材/碰撞/行动/警觉/攻击参数 |
-| `scenes/exploration/authored/pieces/` | 可复用的建筑、柜子、怪物、车辆和物资部件 |
+| `content/building_templates.json` | 可在各站拖入复用的建筑素材类定义 |
 | `content/customers.json` | 稳定角色目录、独立贴图、预算、权重、阵营与剧情 |
 | `content/stations.json` | 内容编辑器可选的地铁站列表 |
-| `scenes/exploration/authored/street_district.tres` | 正式探索的三站场景登记 |
+| `content/registry.json` | 站点到关卡 JSON 及 tscn 的映射 |
+| `content/levels/postal.json` | 邮电街区默认定义和编辑模板 |
+| `content/levels/station_<hash>.json` | 独立站点地图；包含街道起点、建筑柜子、汽车、NPC及怪物位置 |
+| `scenes/exploration/stations/station_<hash>.tscn` | 编辑器生成的基础探索场景实例 |
 
-正式探索使用 Godot 原生街景，柜子、怪物、汽车、物资点和 NPC 由街道节点承载。独立编辑器将街景改动写回同一批 .tscn。详见 [探索架构](EXPLORATION_ARCHITECTURE.md)及[编辑器手册](../tools/editors/README.md#原生街道编辑)。
+`content_registry.gd` 读取映射，Home 加载对应场景，SurfaceBlock.apply_level() 将 JSON 转为实例数据；绘图、交互和小地图共用同一数据。各街道长度独立，移动边界按当前街道限制，小地图不生成缺失格子的连接。未登记站点继续简化搜刮。作者操作与接口参数见 [编辑器 README](../tools/editors/README.md)。
 
 ## 存档与验证
 

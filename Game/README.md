@@ -15,7 +15,7 @@ Windows 启动入口：
 
 `启动Demo.cmd` 和 `打开编辑器.cmd` 优先读取环境变量 `GODOT_EXE` 指定的 Godot 4.7.2 可执行文件。变量未设置时，在 `PATH` 中依次查找 `Godot_v4.7.2-stable_win64.exe` 和 `godot.exe`。`project.godot` 是工程配置文件，可通过 Godot 项目管理器打开。
 
-游戏配置 3840×2160 窗口输出覆盖，保留 1280×720 逻辑坐标并按画布缩放。实际全屏分辨率取决于显示器。
+本 UI 副本配置 3840×2160 窗口输出覆盖，保留 1280×720 逻辑坐标并按画布缩放；实际全屏分辨率取决于显示器，画质与交互仍需在目标设备上验收。UI 来源、修改范围和测试边界见 [UI 首版交接](../HANDOFF.md#2026-12-10-ui-首版副本交接)。
 
 ## Home 车厢
 
@@ -29,7 +29,14 @@ Windows 启动入口：
 | 屏幕悬停 | 查看当天信息；点击不打开线路图 |
 | 装修 | 进入独立装修界面 |
 | 右上角设置 | 音量、全屏、返回主菜单 |
-| 按住鼠标左键拖动 | 轻拖视角，偏移最多为视口的10%；松开以匀速回到最近车厢中心 |
+| A / D 或 ← / → | 在车厢内匀速走动，松开即停。镜头在车厢两端停止跟随 |
+| 按住鼠标左键拖动空白处 | 查看车厢，继续走动时恢复跟随。多节总览松手回到最近车厢中心 |
+
+单节车厢打开 [cabin_artwork.tscn](scenes/exploration/authored/cabin_artwork.tscn)，选中 `Art/Player`。多节总览打开 [home_backdrop.tscn](scenes/game/home_backdrop.tscn)，选中 `Carriage/Player`。两处共用 [cabin_player.tscn](scenes/exploration/authored/pieces/cabin_player.tscn)，也可把它直接拖到其他 2D 场景里。
+
+- 拖动 `Player` 调整脚底位置，等比改 `Scale` 调整整个人物。展开 `CollisionShape2D`，拖动形状手柄或修改 `Shape > Size` 与节点位置。碰撞框会跟随人物缩放。
+- `Walk Speed` 默认 144 个场景单位/秒，`Animation Speed` 默认 1.25 倍。两项独立，Shift 不加速。`Walk Limits` 是父节点坐标下的左右墙位置，多节总览自动延长右边界。
+- 单节场景根节点的 `Camera Dead Zone` 控制镜头跟随前可自由走动的距离，`Travel Edges` 控制取景边界。家具仍可直接点击，小人不会拦截点击。要挡住行走路线可另放 `StaticBody2D` 和碰撞形状。
 
 新档电脑作为物品存放；默认家具若与当前素材占位冲突，会移入临时收纳，进入装修后需重新摆放或分解。正常模式悬停家具显示白色描边和功能说明。喝水、进食、充电等操作使用车厢工具栏；连续缺水、缺食或欠费会结束本轮。
 
@@ -51,11 +58,9 @@ Windows 启动入口：
 
 ## 出站探索
 
-车门旁的预备仓库容量由家具目录配置（可在装修中移动，距门不能超过目录配置的6个家具格）；点击预备仓库打开与其他储物家具一致的储物界面；只有点击车门进入出站整备界面，在仓库与随身背包间拖拽物品，决定携带或留下。只保留普通/加强防护服租赁（30/50度）。手电筒、撬棍、扳手、大背包都是实体物品，存放仓库时不生效；背包位置装备小背包时为5×4，大背包为6×5；背包物品仅放在普通储物格中不会扩容。未装备背包时没有背包储物格，卸下前须清空，切换背包容量不足时保留原状。允许不带手电出发，使用照明仍需携带手电并安装有电电池。目前海伦路、邮电新村、四平路、同济大学、五角场和四川北路开放原生街道探索。其他站点仍可行车到达，整备页暂不允许出发。
+车门旁的预备仓库容量由家具目录配置（可在装修中移动，距门不能超过目录配置的6个家具格）；点击预备仓库打开与其他储物家具一致的储物界面；只有点击车门进入出站整备界面，在仓库与随身背包间拖拽物品，决定携带或留下。只保留普通/加强防护服租赁（30/50度）。手电筒、撬棍、扳手、大背包都是实体物品，存放仓库时不生效；背包位置装备小背包时为5×4，大背包为6×5；背包物品仅放在普通储物格中不会扩容。未装备背包时没有背包储物格，卸下前须清空，切换背包容量不足时保留原状。允许不带手电出发，使用照明仍需携带手电并安装有电电池。
 
-美术可直接打开 [海伦路](scenes/exploration/authored/street_hailun_road.tscn)、[邮电新村](scenes/exploration/authored/street_1.tscn) 或 [四平路](scenes/exploration/authored/street_siping_road.tscn) 编辑场景树。三站已布置原生柜子、车辆和物资点，邮电新村已放置变异老鼠。剧情 NPC 用同目录的部件放置，接入客户剧情目录。操作见[原生街道编辑](../tools/editors/README.md#原生街道编辑)。
-
-独立内容编辑器的「站点与关卡」读写相同场景，右侧可打开 Godot 或试玩本站。探索中按 E 打开柜子，Esc 关闭。
+点击「确认出发」进入 `street_district.tres` 登记的原生街景。目前可从邮电新村、四平路、同济大学、五角场和四川北路出站。没有原生站口的站点会显示「本站暂无可探索的街景」，出发按钮不可用。独立内容编辑器的 JSON 地图可以通过编辑器的预览入口查看。
 
 | 按键或操作 | 功能 |
 | --- | --- |
@@ -86,25 +91,31 @@ Windows 启动入口：
 
 ### 在 Godot 搭建街道
 
-读取单节车厢存档会直接显示分层车厢，可拖动或用方向键移动镜头。在下列站点点击车门，再点「确认出发」，即可加载该站在 Godot 中可直接编辑的街道。靠近切换点、站口或建筑入口按 E 交互。
+读取单节车厢存档会直接显示分层车厢，可拖动镜头或操控便装小人行走。在邮电新村、四平路、同济大学、五角场或四川北路点击车门，再点「确认出发」，即可加载该站在 Godot 中可直接编辑的街道。其余站点通过共享地图出发。靠近切换点、站口或建筑入口按 E 交互。
 
 | 出发站 | 编辑场景 |
 | --- | --- |
 | 邮电新村 | `street_1.tscn` |
-| 海伦路 | `street_hailun_road.tscn` |
 | 四平路 | `street_siping_road.tscn` |
 | 同济大学 | `street_tongji_university.tscn` |
 | 五角场 | `street_wujiaochang.tscn` |
 | 四川北路 | `street_sichuan_north_road.tscn` |
 
-街景位于 `res://scenes/exploration/authored/`。邮电新村可步行往返海伦路、四平路和街道 2，街道 2 连到街道 3。同济大学、五角场和四川北路已开放各自出站口，街道连接可在编辑器里配置。
+四份独立场景以街道 1 为模板，放在 `res://scenes/exploration/authored/`。每份的东口留作日后配对。邮电新村通过原东口可前往 `street_2.tscn` 和 `street_3.tscn`。
 
 1. 打开 `res://scenes/exploration/authored/street_1.tscn`，在 2D 视图中改贴图、前中后景、灯光、碰撞或交互范围。创建新街道可将一条现有街道另存为新场景，再加入 `street_district.tres` 的 `Streets` 数组。根节点的 `Display Name` 可独立改名，`Minimap Cell` 为该街道在小地图上的格坐标。
 2. 将 `authored/pieces/` 中的建筑、地铁站、地库入口、车、拾取物或围栏拖进街道。地铁站的 `Station Name`、对话文字和图片可在检视器编辑。打开建筑时启用 `Preview Interior` 编辑剖面，在 `Interior` 下布置室内拾取物。修改单个实例的子节点时，可启用「可编辑子节点」。
+   地铁站的 `Arrival` 标记可直接在 2D 视图移动。出站时玩家脚底对齐标记的横纵坐标，并在这条街的室外持续沿标记的高度行走。回到这条街的室外时恢复这个高度。行走范围、障碍和交互判定沿用街道的配置，标记应放在可行走范围内的空地。
 3. 相邻街道各放一个 `link_front.tscn` 或 `link_back.tscn`，两端填同一个 `Pair Id`，将各自的 `Spawn` 摆到落点。用 `street_district.tres` 的「检查出口配对」检查缺失的配对和重复格子。运行时小地图以当前街道为中心显示周围至多九格。
-4. 在街道根节点调整 `View Width`、`Camera Limits`、`Camera Center Y`、跟随死区和响应曲线，各景层可独立设置视差速度和偏移。单节分层车厢的镜头范围和部件在 `cabin_artwork.tscn` 调整。线路停运状态在线路图编辑器中配置。
+4. 在街道根节点调整 `View Width`、`Camera Limits` 和 `Camera Center Y`。`Center Player Horizontally` 默认开启，玩家在镜头可滚动范围内保持横向居中。关闭后可通过 `Camera Dead Zone` 和响应曲线调整横向缓跟。各景层可独立设置视差速度和偏移。单节分层车厢的镜头范围和部件在 `cabin_artwork.tscn` 调整。线路停运状态在 `res://content/line_availability.tres` 配置。
 5. 街道 1 的地库位于 `Middle/地库`，可在同一张地图里编辑。入口的 `Garage Path` 指向街道下的地库节点，地库的 `Spawn` 是下去后的落点。出口默认回到入口的 `Arrival`，也可在出口的 `Exit Landing` 指定同一街道里的其他落点。进入后暂停辐射计时，回到地面时重新计时。
 6. `street_1.tscn` 已启用地库及各判定部件的「可编辑子节点」。选汽车或道具的根节点可移动整个物件，选其 `Interaction` 节点可单独挪动按 E 的判定区。可复用的地库原场景位于 `res://scenes/exploration/authored/pieces/garage.tscn`，入口贴图与触发区位于同目录的 `garage_entry.tscn`。
+
+### 调整和预览玩家
+
+- 打开 `authored/pieces/exploration_player.tscn`，选根节点 `Explorer`。在检查器的 **Movement** 调整 `Walk Speed`（走路）和 `Run Speed`（Shift 跑步），单位为街道坐标的像素／秒。在 **Animation** 用 `Animation Speed` 单独调整动作播放倍率。角色大小在根节点的 **Transform → Scale** 调整，原点对齐脚底。
+- 把人物场景从文件系统拖进街道的 2D 视图可查看人物和场景的比例。`street_1.tscn` 的 `玩家比例预览` 已放在出生点，可拖动。街道里的预览实例会在游戏运行时隐藏。游戏角色使用 `authored/exploration.tscn` 里的 `Explorer` 实例，通用参数在独立人物场景中修改。
+- 在 **Suit Textures** 下，`Normal Suit Texture` 对应普通防护服，`Advanced Suit Texture` 对应加强防护服。两项目前共用已有的动画图集。普通套装完成后，只需把新图集拖入 `Normal Suit Texture`，沿用原图集的 10 列 × 6 行（每格 304 × 644 像素）、帧顺序和每帧脚底位置。`Preview Suit` 控制编辑器里查看哪套外观。
 
 ## 存档与设置
 

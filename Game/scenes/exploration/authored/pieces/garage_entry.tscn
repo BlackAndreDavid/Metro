@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/garage_entry.png" id="r2"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
-resource_local_to_scene = true
 size = Vector2(180, 160)
 
 [node name="地库入口" type="Node2D"]

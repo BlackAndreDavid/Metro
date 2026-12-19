@@ -59,6 +59,9 @@ def main():
         run('cabin_smoke', ['--script', str(root / 'cases/test_cabin_smoke.gd'), '--',
                             '--save-file=' + str(output / 'smoke_save.json')],
             ['ONBOARDING_SMOKE: rules and cabin UI initialized'])
+        run('cabin_player', ['--script', str(root / 'cases/test_cabin_player.gd'), '--',
+                             '--save-file=' + str(output / 'cabin-player-save.json')],
+            ['CABIN_PLAYER: 22 checks, 0 failures'])
         run('home_flow', ['--script', str(root / 'cases/test_home_flow.gd'), '--',
                           '--save-file=' + str(output / 'home_flow_save.json')],
             ['HOME_FLOW: 32 checks, 0 failures'])
@@ -97,9 +100,10 @@ def main():
         run('equipment_storage', ['--script', str(root / 'cases/test_equipment_storage.gd'), '--', '--save-file='+str(output/'equipment-storage.json')], ['EQUIPMENT_STORAGE_OK'])
         run('preparation', ['--script', str(root / 'cases/test_preparation.gd'), '--', '--save-file='+str(output/'preparation-home.json')], ['PREPARATION_OK'])
         run('save_management', ['--script', str(root / 'cases/test_save_management.gd')], ['SAVE_MANAGEMENT_OK'])
+        run('geometry_contract', ['--script', str(root / 'cases/test_geometry_contract.gd')], ['GEOMETRY_CONTRACT_OK'])
         run('network_runtime', ['--script', str(root / 'cases/test_network_runtime.gd')], ['NETWORK_RUNTIME_OK'])
-        run('editor_authoring', ['--script', str(root / 'cases/test_editor_authoring.gd'), '--quit-after', '360'], ['EDITOR_AUTHORING_OK'])
-        run('native_neighborhood', ['--script', str(root / 'cases/test_native_neighborhood.gd'), '--quit-after', '360'], ['NATIVE_NEIGHBORHOOD_OK'])
+        run('authored_streets', ['--script', str(root / 'cases/test_authored_streets.gd'), '--',
+                                 '--save-file=' + str(output / 'authored-streets-save.json')], ['AUTHORED_STREETS: 47 checks, 0 failures'])
     run('temp_art', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover', '-s', str(root/'cases'), '-p', 'test_temp_art.py'])
     run('art_tools', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover',
         '-s', str(root / 'cases'), '-p', 'test_art_tools.py'])

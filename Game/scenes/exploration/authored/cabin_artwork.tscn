@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/authored_cabin.gd" id="r1"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/shell.png" id="r2"]
@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/screen.png" id="r10"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/bed.png" id="r11"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/foreground.png" id="r12"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/cabin_player.tscn" id="player"]
 
 [sub_resource type="StyleBoxEmpty" id="Empty"]
 
@@ -21,7 +22,6 @@ bg_color = Color(1, 0.86, 0.66, 0.17)
 [node name="CabinArtwork" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-clip_contents = true
 script = ExtResource("r1")
 
 [node name="Paper" type="ColorRect" parent="."]
@@ -142,7 +142,13 @@ theme_override_styles/normal = SubResource("Empty")
 theme_override_styles/hover = SubResource("Hover")
 theme_override_styles/pressed = SubResource("Hover")
 
+[node name="Player" parent="Art" instance=ExtResource("player")]
+position = Vector2(1080, 738)
+walk_limits = Vector2(218, 1718)
+
 [node name="前景" type="Sprite2D" parent="Art"]
 texture = ExtResource("r12")
 centered = false
 position = Vector2(0, 274)
+
+[editable path="Art/Player"]

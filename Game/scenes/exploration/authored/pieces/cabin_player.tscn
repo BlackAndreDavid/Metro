@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/cabin_player.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/player_casual_atlas.png" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Body"]
+resource_local_to_scene = true
+size = Vector2(84, 292)
+
+[node name="Player" type="CharacterBody2D"]
+motion_mode = 1
+input_pickable = false
+script = ExtResource("1")
+metadata/_edit_group_ = true
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0.08, 0.055, 0.09, 0.22)
+polygon = PackedVector2Array(-74, -4, -66, -9, -43, -13, 0, -15, 43, -13, 66, -9, 74, -4, 66, 0, 43, 3, 0, 4, -43, 3, -66, 0)
+antialiased = true
+
+[node name="Art" type="Sprite2D" parent="."]
+texture_filter = 2
+scale = Vector2(0.62, 0.62)
+texture = ExtResource("2")
+offset = Vector2(0, -252)
+hframes = 15
+vframes = 7
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -146)
+shape = SubResource("Body")

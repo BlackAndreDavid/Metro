@@ -3,6 +3,7 @@ extends Control
 ## Line geometry follows the central area of the Shentong Metro D202501 diagram.
 
 const Network = preload("res://scripts/content/network_catalog.gd")
+const LINE_AVAILABILITY = preload("res://content/line_availability.tres")
 static var _network: Dictionary = Network.read_network()
 static var STATIONS: Dictionary = _network.get("stations",{})
 static var LINES: Array = _network.get("lines",[])
@@ -101,6 +102,9 @@ static func route(from: String, to: String) -> Array:
 		return []
 	return routes_from(from, to).get(to, [])
 
+static func line_connected(line_number: int) -> bool:
+	return LINE_AVAILABILITY.connected(line_number)
+
 static func line_color(line: Array) -> Color:
 	return Color(line[1]) if line_connected(line[0]) else CLOSED_LINE
 
@@ -114,8 +118,7 @@ static func routes_from(from: String, until: String = "") -> Dictionary:
 		if here == until:
 			break
 		for line in LINES:
-			if not line_connected(line[0]):
-				continue
+			if not line_connected(line[0]): continue
 			var stops: Array = line[2].filter(func(point: Variant) -> bool: return point is String)
 			if stops.size() < 2: continue
 			var loop: bool = stops.front() == stops.back()
@@ -134,12 +137,6 @@ static func routes_from(from: String, until: String = "") -> Dictionary:
 					paths[next] = paths[here] + [next]
 					frontier.append(next)
 	return paths
-
-static func line_connected(id: int) -> bool:
-	return id not in _network.get("closed_lines", [])
-
-static func map_text(key: String) -> String:
-	return _network.get(key, "")
 
 func layout_captions() -> void:
 	var used: Array[Rect2] = []
