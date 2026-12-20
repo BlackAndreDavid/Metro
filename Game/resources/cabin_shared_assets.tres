@@ -1,0 +1,47 @@
+[gd_resource type="Resource" load_steps=26 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/carriage_base.png" id="carriage_base"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/trade_window_fill.png" id="trade_window_fill"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/trade_window_stroke.png" id="trade_window_stroke"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/seat_group.png" id="seat_group"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/wall_screen.png" id="wall_screen"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/main_door.png" id="main_door"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/locker.png" id="locker"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/charging.png" id="charging"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/desk.png" id="desk"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/laptop.png" id="laptop"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/bag.png" id="bag"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/bed.png" id="bed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/front_overlay.png" id="front_overlay"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/bg_outer.png" id="bg_outer"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/settings_btn.png" id="settings_btn"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/dark_angle_0.png" id="dark_angle_0"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_carriage/dark_angle_1.png" id="dark_angle_1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/player_casual_atlas.png" id="player"]
+[ext_resource type="Texture2D" path="res://assets/textures/BG_Afternoon.png" id="old_background"]
+[ext_resource type="Texture2D" path="res://assets/textures/Carriage.png" id="old_carriage"]
+[ext_resource type="Texture2D" path="res://assets/textures/Rail.png" id="rail"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Bold.ttf" id="led_bold"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Medium.ttf" id="led_medium"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="text_regular"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="text_bold"]
+
+[resource]
+metadata/layer_textures = {
+"carriage_base.png": ExtResource("carriage_base"),
+"trade_window_fill.png": ExtResource("trade_window_fill"),
+"trade_window_stroke.png": ExtResource("trade_window_stroke"),
+"seat_group.png": ExtResource("seat_group"),
+"wall_screen.png": ExtResource("wall_screen"),
+"main_door.png": ExtResource("main_door"),
+"locker.png": ExtResource("locker"),
+"charging.png": ExtResource("charging"),
+"desk.png": ExtResource("desk"),
+"laptop.png": ExtResource("laptop"),
+"bag.png": ExtResource("bag"),
+"bed.png": ExtResource("bed"),
+"front_overlay.png": ExtResource("front_overlay")
+}
+metadata/led_bold = ExtResource("led_bold")
+metadata/led_medium = ExtResource("led_medium")
+metadata/scene_textures_and_fonts = [ExtResource("bg_outer"), ExtResource("settings_btn"), ExtResource("dark_angle_0"), ExtResource("dark_angle_1"), ExtResource("player"), ExtResource("old_background"), ExtResource("old_carriage"), ExtResource("rail"), ExtResource("text_regular"), ExtResource("text_bold")]

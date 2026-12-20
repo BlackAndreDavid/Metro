@@ -11,15 +11,38 @@ func run()->void:
 	session.save_directory=OS.get_environment("METRO_TEST_RESULTS").path_join("save-management-%d-%d" % [int(Time.get_unix_time_from_system()),Time.get_ticks_usec()])
 	check(session.create_slot(1,"待修复基地")==OK,"create isolated save")
 	var path:String=session.slot_path(1);var state:=State.new();var raw:Dictionary=state.save_data().duplicate(true)
+	check(FileAccess.file_exists(path + ".summary.json") and session.slot_summary(1).name == "待修复基地",
+		"slot picker can read the saved summary")
+	check(session.create_slot(2, "第二栏位") == OK and session.create_slot(3, "第三栏位") == OK, "all three slots remain available")
+	var legacy_path: String = session.slot_path(2)
+	DirAccess.remove_absolute(legacy_path + ".summary.json")
+	check(session.slot_summary(2).name == "第二栏位" and FileAccess.file_exists(legacy_path + ".summary.json"),
+		"old saves without a sidecar rebuild a display-only summary")
+	var broken_path: String = session.slot_path(3)
+	var broken := FileAccess.open(broken_path, FileAccess.WRITE)
+	broken.store_string("broken")
+	broken.close()
+	check(session.slot_summary(3).get("invalid", false), "a stale summary cannot disguise malformed JSON")
 	raw.bag[1].x=raw.bag[0].x;raw.bag[1].y=raw.bag[0].y
 	state.write_save(path,raw);var original:=FileAccess.get_file_as_string(path)
 	check(session.slot_info(1).get("invalid",false),"changed geometry overlap remains rejected by normal loading")
 	var screen=load("res://scenes/ui/save_select.tscn").instantiate();root.add_child(screen)
 	check(FileAccess.get_file_as_string(path)==original,"opening the save selector does not rewrite an invalid save")
+	check(screen.find_child("LoadBtn_1", true, false) != null, "the summary can describe a slot with invalid inventory")
+	screen.load_slot(1)
+	check(screen.message.text.contains("暂时无法读取"), "clicking read still performs strict validation")
 	var result:Dictionary=session.repair_slot(1)
 	check(result.get("ok",false),"explicit repair repacks conflicting items")
 	check(FileAccess.get_file_as_string(result.get("backup",""))==original,"repair backup preserves the exact original bytes")
 	var loaded:=State.new();check(loaded.load_cabin(path,session.Rail.STATIONS.keys()),"repaired save loads through strict validation")
+	check(session.select_slot(1), "selecting a repaired slot prepares the validated state")
+	var selected: State = session._selected_state
+	var home = load("res://scenes/game/home.tscn").instantiate()
+	root.add_child(home)
+	check(home.state == selected and session.take_selected_state(path) == null,
+		"Home consumes the exact validated state once")
+	home.queue_free()
+	await process_frame
 	check(loaded.inventory.size()+loaded.locker.size()==raw.bag.size()+raw.locker.size() and loaded.account==raw.account,"repair preserves item count and funds")
 	var legacy:=loaded.save_data().duplicate(true)
 	legacy.version=20
@@ -45,6 +68,7 @@ func run()->void:
 	check(FileAccess.file_exists(path),"cancel leaves save intact")
 	screen.find_child("DelBtn_1",true,false).pressed.emit();screen.get_node("DeleteSaveConfirmation").confirmed.emit();await process_frame
 	check(not FileAccess.file_exists(path) and session.active_save_path.is_empty(),"confirm deletes only the selected slot and clears its active path")
+	check(not FileAccess.file_exists(path + ".summary.json"), "deleting a slot discards its display cache")
 	check(DirAccess.get_files_at(session.save_directory.path_join("deleted")).size()==1,"deleted save is recoverable from the local deleted directory")
 	check(session.delete_slot(0)==ERR_INVALID_PARAMETER and session.delete_save("user://unrelated.json")==ERR_INVALID_PARAMETER,"deletion is limited to configured save slots")
 	check(session.create_slot(1,"新基地")==OK,"deleted slot can be reused")

@@ -5,6 +5,7 @@ var base_name: String = "未命名基地"
 const Markets = preload("res://scripts/cabin_markets.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
+const SaveSummary = preload("res://scripts/core/save_summary.gd")
 const START_STATION := "邮电新村"
 const SMALL := Vector2i(5, 4)
 const LARGE := Vector2i(6, 5)
@@ -875,6 +876,8 @@ func write_save(path: String, data: Dictionary) -> Error:
 		err = DirAccess.rename_absolute(temp, path)
 	if err != OK:
 		DirAccess.remove_absolute(temp)
+	else:
+		SaveSummary.write(path, data)
 	return err
 
 func restore_vitals(data: Dictionary) -> void:

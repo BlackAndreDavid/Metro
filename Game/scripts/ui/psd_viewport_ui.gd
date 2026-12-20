@@ -47,9 +47,13 @@ func build_viewport(transparent: bool = true) -> Control:
 
 
 func add_tex(parent: Control, node_name: String, path: String, rect: Rect2) -> TextureRect:
+	return add_texture(parent, node_name, load(path) as Texture2D, rect)
+
+
+func add_texture(parent: Control, node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.name = node_name
-	tr.texture = load(path) as Texture2D
+	tr.texture = texture
 	tr.position = rect.position
 	tr.size = rect.size
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

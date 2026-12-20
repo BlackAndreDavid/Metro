@@ -3,7 +3,7 @@ extends Control
 ## native MULTIPLY trade-window glass, strict info-screen clipping rects, and auto-pan + walk interaction.
 
 const LAYOUT_PATH := "res://content/carriage_psd_layout.json"
-const TEX_DIR := "res://assets/textures/ui_carriage/"
+const SHARED_ASSETS = preload("res://resources/cabin_shared_assets.tres")
 
 const COLOR_HOVER_INK := Color("342743")
 const MARQUEE_SPEED := 95.0
@@ -34,10 +34,11 @@ var _pending_cam_target := 0.0
 var _pending_elapsed := 0.0
 var _pending_min_delay := 0.16
 
-var _f_led_center_60: FontVariation
-var _f_led_side_48: FontVariation
-var _f_hover_36: FontVariation
-var _f_settings_48: FontVariation
+# Font settings are shared by every cabin instance.
+static var _f_led_center_60: FontVariation
+static var _f_led_side_48: FontVariation
+static var _f_hover_36: FontVariation
+static var _f_settings_48: FontVariation
 
 var _bg_outer: TextureRect
 var _world: Control
@@ -164,9 +165,9 @@ func _apply_led_clip_rects() -> void:
 		_right_clip.size = rr.size
 
 
-func _make_font(path: String, size_px: int, tracking_em_1000: int) -> FontVariation:
+func _make_font(base_font: Font, size_px: int, tracking_em_1000: int) -> FontVariation:
 	var fv := FontVariation.new()
-	fv.base_font = load(path) as Font
+	fv.base_font = base_font
 	fv.spacing_glyph = roundi(float(size_px) * float(tracking_em_1000) / 1000.0)
 	return fv
 
@@ -174,12 +175,12 @@ func _make_font(path: String, size_px: int, tracking_em_1000: int) -> FontVariat
 func _ensure_fonts() -> void:
 	if _f_led_center_60 != null:
 		return
-	const BOLD := "res://assets/fonts/NotoSansSC-Bold.ttf"
-	const MED := "res://assets/fonts/NotoSansSC-Medium.ttf"
-	_f_led_center_60 = _make_font(BOLD, 60, 100)
-	_f_led_side_48 = _make_font(MED, 48, 100)
-	_f_hover_36 = _make_font(MED, 36, 100)
-	_f_settings_48 = _make_font(BOLD, 48, 25)
+	var bold: Font = SHARED_ASSETS.get_meta("led_bold")
+	var medium: Font = SHARED_ASSETS.get_meta("led_medium")
+	_f_led_center_60 = _make_font(bold, 60, 100)
+	_f_led_side_48 = _make_font(medium, 48, 100)
+	_f_hover_36 = _make_font(medium, 36, 100)
+	_f_settings_48 = _make_font(bold, 48, 25)
 
 
 func _apply_fonts() -> void:
@@ -210,14 +211,11 @@ func _rect_from(arr: Array) -> Rect2:
 	return Rect2(float(arr[0]), float(arr[1]), float(arr[2]), float(arr[3]))
 
 
-func _tex(fname: String) -> Texture2D:
-	return load(TEX_DIR + fname) as Texture2D
-
-
 func _add_layer(parent: Control, node_name: String, fname: String, r: Rect2) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.name = node_name
-	tr.texture = _tex(fname)
+	var textures: Dictionary = SHARED_ASSETS.get_meta("layer_textures")
+	tr.texture = textures.get(fname)
 	tr.position = r.position
 	tr.size = r.size
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

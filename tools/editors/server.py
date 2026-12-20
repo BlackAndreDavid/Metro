@@ -430,11 +430,15 @@ def godot_action(data):
     resolved=shutil.which(executable) or str(Path(executable).expanduser().resolve())
     require(Path(resolved).is_file(),'Godot 可执行文件不存在')
     action=data.get('action','probe')
-    require(action in ['probe','editor','game','preview','street-editor','dialogue-preview'],'未知 Godot 操作')
+    require(action in ['probe','editor','game','preview','street-editor','dialogue-preview','dialogue-scene-editor','dialogue-scene-play'],'未知 Godot 操作')
     probe=subprocess.run([resolved,'--version'],capture_output=True,text=True,timeout=10,check=True)
     if action=='probe': return {'ok':True,'version':probe.stdout.strip(),'project':str(GAME)}
     args=[resolved,'--path',str(GAME)]
     if action=='editor': args+=['--editor']
+    if action in ('dialogue-scene-editor','dialogue-scene-play'):
+        scene_id = data.get('scene')
+        path = DIALOGUE_SCENES[scene_id][1] if isinstance(scene_id,str) and scene_id in DIALOGUE_SCENES else dialogue_scene_path(data.get('path'))
+        args += ['--editor',path] if action=='dialogue-scene-editor' else [path]
     if action in ('preview','street-editor'):
         station=data.get('station','')
         path=native_street_scenes().get(station)
@@ -474,6 +478,23 @@ LEGACY_DIALOGUE_SPEAKERS = {
     '{钼钼}':'momo', '心如止水':'still_water', '旁白':'narrator',
 }
 DEFAULT_DIALOGUE_PORTRAIT = 'res://assets/textures/ui_shop/mainchr.png'
+DIALOGUE_SCENES = {
+    'portrait': ('立绘对白', 'res://scenes/ui/cabin_dialogue.tscn'),
+    'radio': ('随行字幕', 'res://scenes/ui/exploration_subtitle.tscn'),
+    'computer': ('车厢电脑', 'res://scenes/ui/pasocol_desktop.tscn'),
+    'cabin': ('车厢剧情交互', 'res://scenes/exploration/authored/cabin_artwork.tscn'),
+    'zone': ('街景剧情触发区', 'res://scenes/exploration/authored/pieces/story_zone.tscn'),
+}
+DIALOGUE_SCENE_PREVIEWS = {
+    'cabin': 'res://assets/textures/ui_carriage/carriage_base.png',
+    'computer': 'res://assets/textures/ui_pasocol/desktop_bg.png',
+}
+
+def dialogue_scene_path(path):
+    require(isinstance(path,str) and path.startswith('res://scenes/') and path.endswith('.tscn'), '请填写工程 scenes/ 内的 .tscn 路径')
+    target = resource(path)
+    require(target.is_relative_to((GAME/'scenes').resolve()) and target.is_file(), '剧情场景文件不存在')
+    return 'res://' + target.relative_to(GAME.resolve()).as_posix()
 
 def upgrade_dialogue(data):
     characters = data.setdefault('characters', {})
@@ -500,10 +521,21 @@ def upgrade_dialogue(data):
 def dialogue_document():
     raw = (GAME/'content/dialogue.json').read_bytes()
     return {'definition':upgrade_dialogue(json.loads(raw)), 'revision':hashlib.sha256(raw).hexdigest(),
-            'layout':read(GAME/'content/dialogue_layout.json')}
+            'layout':read(GAME/'content/dialogue_layout.json'),
+            'scenes':[{'id':key, 'name':name, 'path':path, 'preview':DIALOGUE_SCENE_PREVIEWS.get(key,'')}
+                      for key,(name,path) in DIALOGUE_SCENES.items()]}
 
 def validate_dialogue(data):
     require(isinstance(data,dict) and data.get('version') == 1, '剧情文件版本不匹配')
+    scenes = data.get('editor_scenes', [])
+    require(isinstance(scenes,list) and len(scenes) <= 100, '场景目录格式无效')
+    paths = set(path for _,path in DIALOGUE_SCENES.values())
+    for scene in scenes:
+        require(isinstance(scene,dict) and isinstance(scene.get('name'),str) and scene['name'].strip(), '请填写场景名称')
+        path = dialogue_scene_path(scene.get('path'))
+        require(path not in paths, '场景已登记')
+        paths.add(path)
+        validate_texture(scene.get('preview',''),True)
     nodes = data.get('nodes')
     require(isinstance(nodes,dict) and nodes and isinstance(data.get('events'),list), '需要剧情节点和入口列表')
     cast = data.get('characters')
@@ -580,8 +612,26 @@ def validate_dialogue(data):
 
 def save_dialogue(data):
     with DIALOGUE_LOCK:
-        require(data.get('revision') == dialogue_document()['revision'],'文件已被其他人修改，请先保留草稿并重新打开。')
-        atomic(GAME/'content/dialogue.json',validate_dialogue(data['definition']))
+        current = dialogue_document()
+        require(data.get('revision') == current['revision'],'文件已被其他人修改，请先保留草稿并重新打开。')
+        definition = validate_dialogue(data['definition'])
+        nodes = definition['nodes']
+        new_segments = nodes.keys() - current['definition']['nodes'].keys()
+        if new_segments:
+            pending = [event['id'] for event in definition['events']]
+            reachable = set()
+            while pending:
+                key = pending.pop()
+                if key in reachable:
+                    continue
+                reachable.add(key)
+                node = nodes[key]
+                if node.get('next'):
+                    pending.append(node['next'])
+                pending.extend(edge['next'] for group in ('branches','choices') for edge in node.get(group,[]))
+            orphaned = sorted(new_segments - reachable)
+            require(not orphaned,'新增对话段必须接入某一幕：'+'、'.join(orphaned))
+        atomic(GAME/'content/dialogue.json',definition)
         return dialogue_document()
 
 class Handler(BaseHTTPRequestHandler):
