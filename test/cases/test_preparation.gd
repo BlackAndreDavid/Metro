@@ -25,7 +25,7 @@ func cargo_point(grid: Control,entry: Dictionary)->Vector2:
 	return grid.global_position+(Vector2(entry.x,entry.y)+Vector2(.5,.5))*grid.cell_size
 func run()->void:
 	var state:=State.new()
-	check(state.grid_size("preparation")==state.Furniture.DEFINITIONS.preparation.storage and state.preparation.size()==4,"warehouse honors authored capacity and contains four physical starter tools")
+	check(state.grid_size("preparation")==State.PREPARATION and state.preparation.size()==4,"fixed warehouse contains four physical starter tools")
 	check(not state.carried_tools().light and not state.carried_tools().wide,"stored tools grant no carried capability")
 	var lamp:Dictionary=state.preparation.filter(func(e):return e.kind=="flashlight")[0]
 	check(state.auto_place({"source":"preparation","id":lamp.id,"rotated":false},"bag").is_empty() and state.carried_tools().light,"warehouse to bag grants flashlight capability")
@@ -48,7 +48,6 @@ func run()->void:
 	var identities: Array=state.preparation.map(func(e):return e.id)
 	check(state.sort_container("preparation").is_empty() and state.preparation.all(func(e):return e.id in identities),"sorting warehouse preserves item identities")
 	var materials:=State.new()
-	materials.resize_furniture_storage("preparation",Vector2i(8,6))
 	for kind in materials.EXPANSION_COST:
 		for n in range(materials.EXPANSION_COST[kind]):materials.add_supply(kind,"preparation")
 	check(materials.expand_carriage().is_empty() and materials.material_count("steel_plate")==0 and materials.material_count("bolts")==0 and materials.material_count("tools")==0,"expansion consumes warehouse materials exactly once")
@@ -57,7 +56,7 @@ func run()->void:
 	var saved:=state.save_data().duplicate(true)
 	var loaded:=State.new()
 	check(loaded.load_data(saved,Rail.STATIONS.keys()) and loaded.preparation.size()==4,"warehouse persists in v17 saves")
-	saved.version=16;saved.furniture_layout.erase("preparation");saved.furniture_layout.erase("window");saved.erase("preparation")
+	saved.version=16;saved.erase("preparation")
 	check(loaded.load_data(saved,Rail.STATIONS.keys()) and loaded.preparation.size()==4,"v16 migrates existing cargo plus new starter warehouse")
 	check(loaded.depart({"heavy":false,"inventory_tools":true},0).is_empty() and not loaded.gear.light,"may deliberately depart without a flashlight")
 	check(not loaded.toggle_flashlight().is_empty(),"missing physical flashlight cannot light")
@@ -70,21 +69,7 @@ func run()->void:
 	var home=load("res://scenes/game/home.tscn").instantiate()
 	home.use_authored_cabin = false
 	root.add_child(home);await process_frame
-	home.show_cabin();home.state.Furniture.DEFINITIONS.preparation.perform(home);await process_frame
-	check(home.screen=="cabin" and home.find_child("StorageDock",true,false)!=null,"preparation furniture opens ordinary storage instead of departure")
-	var storage_editor: Control
-	for child in home.get_children():
-		if child.get_script()==load("res://scripts/construction/storage_editor.gd"):storage_editor=child
-	if is_instance_valid(storage_editor) and storage_editor.grids.size()==2:
-		var warehouse_grid: Control=storage_editor.grids[0]
-		var bag_grid: Control=storage_editor.grids[1]
-		check(warehouse_grid.cell_size>=60 and bag_grid.cell_size>=60,"storage grids scale up to use the available panel space")
-		check(not warehouse_grid.get_global_rect().intersects(bag_grid.get_global_rect()) and storage_editor.panel.get_global_rect().encloses(warehouse_grid.get_global_rect()) and storage_editor.panel.get_global_rect().encloses(bag_grid.get_global_rect()),"both storage grids fit without overlap")
-	else:check(false,"storage view contains warehouse and equipped backpack grids")
-	for child in home.get_children():
-		if child.get_script()==load("res://scripts/construction/storage_editor.gd"):child.queue_free()
-	await process_frame
-	home.state.Furniture.DEFINITIONS.door.perform(home);await process_frame
+	home.show_cabin();home.use_hotspot("gear");await process_frame
 	check(home.screen=="gear", "only the door action opens departure")
 	home.view.set_bag_open(true);await process_frame
 	var targets:Array=[]

@@ -15,14 +15,21 @@ func run()->void:
 	state.write_save(path,raw);var original:=FileAccess.get_file_as_string(path)
 	check(session.slot_info(1).get("invalid",false),"changed geometry overlap remains rejected by normal loading")
 	var screen=load("res://scenes/ui/save_select.tscn").instantiate();root.add_child(screen)
-	screen.rows.get_node("Slot1/Repair").pressed.emit()
-	check(FileAccess.get_file_as_string(path)==original and screen.has_node("RepairSaveConfirmation"),"repair requires confirmation before touching the file")
-	screen.get_node("RepairSaveConfirmation").canceled.emit();await process_frame
+	check(FileAccess.get_file_as_string(path)==original,"opening the save selector does not rewrite an invalid save")
 	var result:Dictionary=session.repair_slot(1)
 	check(result.get("ok",false),"explicit repair repacks conflicting items")
 	check(FileAccess.get_file_as_string(result.get("backup",""))==original,"repair backup preserves the exact original bytes")
 	var loaded:=State.new();check(loaded.load_cabin(path,session.Rail.STATIONS.keys()),"repaired save loads through strict validation")
 	check(loaded.inventory.size()+loaded.locker.size()==raw.bag.size()+raw.locker.size() and loaded.account==raw.account,"repair preserves item count and funds")
+	var legacy:=loaded.save_data().duplicate(true)
+	legacy.version=20
+	legacy.customer_visits={"old_station":{"active":{"visitor":17}}}
+	legacy.furniture_storage={"retired_fixture":[{"kind":"water","x":0,"y":0,"rotated":false}]}
+	var migrated:=State.new()
+	check(migrated.load_data(legacy,session.Rail.STATIONS.keys()) and migrated.preparation.any(func(entry): return entry.kind=="water"),
+		"v20 cargo in retired storage migrates into fixed storage")
+	check(not migrated.save_data().has("customer_visits") and not migrated.save_data().has("furniture_storage"),
+		"new saves contain no customer orders or configurable furniture")
 	var missing:Dictionary=raw.duplicate(true);missing.bag[0].kind="missing_definition";state.write_save(path,missing);original=FileAccess.get_file_as_string(path)
 	check(session.repair_slot(1).has("error") and FileAccess.get_file_as_string(path)==original,"unknown items stop repair without replacement or overwrite")
 	var full:Dictionary=raw.duplicate(true);full.bag=[]
@@ -32,11 +39,11 @@ func run()->void:
 	var invalid:Dictionary=raw.duplicate(true);invalid.account=-100;state.write_save(path,invalid);original=FileAccess.get_file_as_string(path)
 	check(session.repair_slot(1).has("error") and FileAccess.get_file_as_string(path)==original,"repair does not bypass core finance validation")
 	state.write_save(path,loaded.save_data());screen.refresh_rows();session.select_slot(1)
-	screen.rows.get_node("Slot1/Delete").pressed.emit()
+	screen.find_child("DelBtn_1",true,false).pressed.emit()
 	check(FileAccess.file_exists(path) and screen.has_node("DeleteSaveConfirmation"),"delete button opens confirmation and retains the file")
 	screen.get_node("DeleteSaveConfirmation").canceled.emit();await process_frame
 	check(FileAccess.file_exists(path),"cancel leaves save intact")
-	screen.rows.get_node("Slot1/Delete").pressed.emit();screen.get_node("DeleteSaveConfirmation").confirmed.emit();await process_frame
+	screen.find_child("DelBtn_1",true,false).pressed.emit();screen.get_node("DeleteSaveConfirmation").confirmed.emit();await process_frame
 	check(not FileAccess.file_exists(path) and session.active_save_path.is_empty(),"confirm deletes only the selected slot and clears its active path")
 	check(DirAccess.get_files_at(session.save_directory.path_join("deleted")).size()==1,"deleted save is recoverable from the local deleted directory")
 	check(session.delete_slot(0)==ERR_INVALID_PARAMETER and session.delete_save("user://unrelated.json")==ERR_INVALID_PARAMETER,"deletion is limited to configured save slots")

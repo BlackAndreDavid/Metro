@@ -6,7 +6,6 @@ extends Resource
 @export_multiline var description := ""
 @export var inventory_size := Vector2i.ONE
 @export_file("*.png") var texture_path := ""
-@export var furniture_kind := ""
 @export var price := 0.0
 @export var category := "none"
 @export var rarity := 0
@@ -26,7 +25,7 @@ var _texture: Texture2D
 var texture: Texture2D:
 	get:
 		if _texture == null:
-			_texture = preload("res://scripts/commerce/customer_catalog.gd").load_texture(texture_path) if not texture_path.is_empty() else null
+			_texture = preload("res://scripts/content/project_texture.gd").load_texture(texture_path) if not texture_path.is_empty() else null
 		return _texture
 func footprint(rotated: bool = false) -> Vector2i:
 	return Vector2i(inventory_size.y, inventory_size.x) if rotated else inventory_size
@@ -52,7 +51,6 @@ static func from_data(data: Dictionary) -> Resource:
 	result.texture_binding = data.get("texture_binding",{}).duplicate(true)
 	result.texture_path = data.get("texture","")
 	result.price = float(data.get("price",0))
-	result.furniture_kind = data.get("furniture_kind","computer" if result.id=="computer" else "")
 	result.category = data.get("category","none")
 	result.rarity = int(data.get("rarity",0))
 	result.tags.assign(data.get("tags",[]))

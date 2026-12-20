@@ -6,6 +6,8 @@
 [ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="4"]
 [ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="5"]
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_skip"]
+
 [node name="CabinDialogue" type="Control"]
 z_index = 20
 layout_mode = 3
@@ -24,11 +26,11 @@ color = Color(0.09, 0.08, 0.19, 0.4)
 
 [node name="Portrait" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 797.0
-offset_top = 40.0
-offset_right = 1197.0
-offset_bottom = 577.0
-pivot_offset = Vector2(200, 537)
+z_index = 1
+offset_left = 60.0
+offset_top = 285.0
+offset_right = 310.0
+offset_bottom = 675.0
 mouse_filter = 2
 texture = ExtResource("1")
 expand_mode = 1
@@ -37,20 +39,21 @@ flip_h = true
 
 [node name="TextBox" type="TextureRect" parent="."]
 layout_mode = 0
-offset_left = 64.0
-offset_top = 490.0
-offset_right = 1216.0
-offset_bottom = 691.0
+offset_left = 195.0
+offset_top = 480.0
+offset_right = 1255.0
+offset_bottom = 675.0
 mouse_filter = 2
 texture = ExtResource("2")
 expand_mode = 1
 
 [node name="Speaker" type="TextureRect" parent="TextBox"]
+z_index = 2
 layout_mode = 0
-offset_left = 51.0
-offset_top = -36.0
-offset_right = 281.0
-offset_bottom = 36.0
+offset_left = 105.0
+offset_top = -42.0
+offset_right = 273.0
+offset_bottom = -6.0
 mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
@@ -61,7 +64,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme_override_fonts/font = ExtResource("5")
-theme_override_font_sizes/font_size = 29
+theme_override_font_sizes/font_size = 20
 text = "你"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -71,9 +74,9 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 104.0
-offset_top = 52.0
-offset_right = -126.0
+offset_left = 105.0
+offset_top = 29.0
+offset_right = -70.0
 offset_bottom = -24.0
 theme_override_colors/font_color = Color(0.18, 0.17, 0.25, 1)
 theme_override_fonts/font = ExtResource("4")
@@ -82,6 +85,28 @@ text = "小A，我进来啦！"
 autowrap_mode = 3
 
 [node name="Continue" type="Polygon2D" parent="TextBox"]
-position = Vector2(1030, 150)
+position = Vector2(990, 150)
 color = Color(0.25, 0.22, 0.34, 1)
 polygon = PackedVector2Array(-10, -5, 10, -5, 0, 8)
+
+[node name="Skip" type="Button" parent="TextBox"]
+z_index = 2
+layout_mode = 0
+offset_left = 830.0
+offset_top = -32.0
+offset_right = 1045.0
+offset_bottom = 13.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("4")
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_hover_color = Color(1, 0.87, 0.67, 1)
+theme_override_styles/hover = SubResource("StyleBoxEmpty_skip")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_skip")
+text = "跳过剧情"
+flat = true
+
+[node name="Slant" type="Polygon2D" parent="TextBox/Skip"]
+show_behind_parent = true
+color = Color(0.13, 0.11, 0.17, 1)
+polygon = PackedVector2Array(25, 0, 215, 0, 190, 45, 0, 45)

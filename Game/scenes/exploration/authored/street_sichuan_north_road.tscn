@@ -60,6 +60,7 @@ camera_center_y = 165.0
 position = Vector2(1602, 399)
 
 [node name="地库出口" parent="Middle/地库/Middle" index="4"]
+highlight_art = NodePath("../出口标记")
 position = Vector2(692, 434)
 
 [node name="Shape" parent="Middle/地库/Middle/地库出口/Interaction" index="0"]

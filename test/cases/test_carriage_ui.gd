@@ -48,6 +48,8 @@ func run() -> void:
 	var r: Control = cabin.get_node("ViewportContainer/Viewport/Root3840")
 	check("邮电新村" in r.get_node("CarriageWorld/LedLayer/CenterClip/CenterLabel").text, "center LED shows current station")
 	check("100/500" in r.get_node("CarriageWorld/LedLayer/RightClip/PowerLabel").text, "right LED shows power and balance")
+	check(r.get_node("CarriageWorld/ForegroundLayer").get_index() > r.get_node("CarriageWorld/LedLayer").get_index()
+		and r.has_node("CarriageWorld/ForegroundLayer/FrontOverlay"), "foreground bulbs render in front of the scrolling LED text")
 	check(r.get_node("CarriageWorld/DeskSupplies").get_child_count() == 0, "desk supplies stay empty")
 	check(not r.has_node("CarriageWorld/HitsLayer/Hit_desk"), "no invisible desk button")
 

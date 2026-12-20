@@ -21,6 +21,8 @@ func configure(home: Control) -> void:
 	home.surface_block = $StreetFrame/SurfaceBlock
 	$BackpackButton.pressed.connect(toggle_pack)
 	$LoadoutBar.configure(home)
+	$CellName/HideTimer.timeout.connect($CellName.hide)
+	$StreetFrame/SurfaceBlock.map_cell_entered.connect(show_cell_name)
 	$StreetFrame/SurfaceBlock.setup(home.state, home.font)
 	$StreetFrame/SurfaceBlock.pickup_requested.connect(home.pick_up_surface_item)
 	$StreetFrame/SurfaceBlock.extraction_requested.connect(home.extract_from_block)
@@ -33,8 +35,7 @@ func configure(home: Control) -> void:
 	$StreetFrame/SurfaceBlock.motion_updated.connect(update_stamina)
 	$StreetFrame/SurfaceBlock.player_attacked.connect(on_player_attacked)
 	$StreetFrame/SurfaceBlock.moved.connect(home.update_surface_position)
-	$Minimap.use_psd_panel = true
-	$Minimap.setup($StreetFrame/SurfaceBlock, home.font)
+	$Minimap.setup($StreetFrame/SurfaceBlock)
 	$Minimap.z_index = 22
 	_setup_psd_hud(home)
 	for label in [$Timer, $InteractionPrompt, $Status]:
@@ -44,6 +45,11 @@ func configure(home: Control) -> void:
 	for label in [$InteractionPrompt, $Status, $Timer, $StaminaLabel]:
 		label.add_theme_color_override("font_outline_color", Color("252527"))
 		label.add_theme_constant_override("outline_size", 5)
+
+func show_cell_name(display_name: String) -> void:
+	$CellName.text = display_name
+	$CellName.show()
+	$CellName/HideTimer.start()
 
 func _setup_psd_hud(home: Control) -> void:
 	_hud_overlay = HudOverlayScript.new()
@@ -103,10 +109,7 @@ func confirm_station(station: String, message: String, _picture: Texture2D) -> v
 		overlay.queue_free())
 
 func show_npc(id: String) -> void:
-	if $StreetFrame/SurfaceBlock.interacting_npc: return
-	var panel := preload("res://scripts/content/npc_interaction.gd").new()
-	interaction_panels.add_child(panel)
-	panel.setup(controller.state,$StreetFrame/SurfaceBlock,id)
+	controller.story.start_character_encounter(id)
 
 func update_stamina(value: float, running: bool, slowed: float) -> void:
 	$Stamina.value = value

@@ -1,6 +1,5 @@
 extends SceneTree
 const State=preload("res://scripts/cabin_state.gd")
-const Catalog=preload("res://scripts/items/furniture_catalog.gd")
 var checks:=0
 var failures:=0
 func check(ok:bool,message:String)->void:
@@ -29,7 +28,7 @@ func run()->void:
 	var restored_warehouse:=State.new()
 	check(restored_warehouse.load_data(legacy_warehouse,state.Rail.STATIONS.keys()) and restored_warehouse.grid_size("preparation")==Vector2i(8,6),"old warehouse capacity without a snapshot survives authored default changes without losing cargo")
 	state=State.new()
-	check(restored_warehouse.load_data(state.save_data(),state.Rail.STATIONS.keys()) and restored_warehouse.grid_size("preparation")==state.Furniture.DEFINITIONS.preparation.storage,"new furniture storage capacities persist independently of later defaults")
+	check(restored_warehouse.load_data(state.save_data(),state.Rail.STATIONS.keys()) and restored_warehouse.grid_size("preparation")==state.PREPARATION,"fixed storage capacities persist independently of later defaults")
 	var restore_storage:=State.new()
 	state=State.new()
 	var Item=load("res://scripts/items/item_definition.gd")
@@ -46,8 +45,6 @@ func run()->void:
 	check(not state.place({"source":"preparation","id":small.id,"rotated":false},"backpack",Vector2i.ZERO) and state.save_data()==custom_before,"a smaller storage item cannot replace equipment when contents exceed capacity")
 	check(state.sort_container("bag").is_empty() and state.inventory.size()==21,"tagged item storage uses shared lossless sorting")
 	check(not state.place({"source":"backpack","id":custom.id,"rotated":false},"preparation",Vector2i(6,0)),"tagged storage equipment must be emptied before removal")
-	var storage_furniture: Resource=state.Furniture.DEFINITIONS.preparation
-	check(storage_furniture.storage_component.get_script()==state.ITEM_DEFINITIONS.storage_probe.storage_component.get_script() and storage_furniture.storage_component.size==storage_furniture.storage,"furniture and item storage use the same component class")
 	state=State.new()
 	var definition=load("res://scripts/items/item_definition.gd").from_data({"id":"mask_probe","name":"空白占位测试","width":8,"height":8,"cells":[[0,0]]})
 	state.ITEM_DEFINITIONS.mask_probe=definition
@@ -86,11 +83,6 @@ func run()->void:
 	legacy_wide.preparation=legacy_wide.preparation.filter(func(e):return e.kind!="large_backpack")
 	legacy_wide.active_item={"kind":"large_backpack","x":0,"y":0,"rotated":false}
 	check(restored.load_data(legacy_wide,state.Rail.STATIONS.keys()) and restored.backpack_item.kind=="large_backpack" and restored.active_item.is_empty() and restored.material_count("large_backpack")==0,"legacy active backpack becomes the equipped backpack without duplication")
-	var screen:Resource=Catalog.DEFINITIONS.screen;var old_anchor:Vector2=screen.hanging_anchor;screen.hanging_anchor=Vector2(.1,.8)
-	var at:Dictionary={"car":0,"mount":1,"x":0,"y":0};var bounds:Rect2=Catalog.visual_rect("screen",Catalog.placement_rect("screen",at))
-	var delta:Vector2=((screen.hanging_anchor-Vector2(.5,.5))*bounds.size).rotated(deg_to_rad(float(screen.texture_binding.get("rotation",0))))
-	check((bounds.get_center()+delta).is_equal_approx(Catalog.mount_position(0,1)),"the edited single anchor lands on the carriage mounting point")
-	screen.hanging_anchor=old_anchor
 	# The scrollable equipment page belongs to the legacy carriage.
 	var home=load("res://scenes/game/home.tscn").instantiate()
 	home.use_authored_cabin = false
@@ -130,23 +122,5 @@ func run()->void:
 	home.select_cargo("preparation",storage_ui.id);home.move_cargo("backpack",Vector2i.ZERO);await process_frame
 	var large_grid: Control=home.grids.filter(func(g):return g.container=="bag")[0]
 	check(home.view.bag_open and large_grid.size==Vector2(16,16)*uniform and large_grid.get_parent() is ScrollContainer and large_grid.get_parent().size.y<large_grid.size.y,"custom 16x16 storage scrolls within the central page instead of covering its actions")
-	home.show_cabin()
-	# Let the old gear screen finish crossfading before sampling cabin pixels.
-	if DisplayServer.get_name() != "headless": await create_timer(0.35).timeout
-	var furniture: Control = home.home_backdrop.carriage.get_node("FurnitureSlots/Door")
-	furniture.set_highlighted(true)
-	check(not furniture.caption.z_as_relative and furniture.caption.z_index>home.home_backdrop.carriage.get_node("Rails").z_index,"furniture action captions draw above the rails")
-	if DisplayServer.get_name()!="headless" and not OS.get_environment("METRO_TEST_RESULTS").is_empty():
-		var blocker:=ColorRect.new();blocker.color=Color.RED;blocker.mouse_filter=Control.MOUSE_FILTER_IGNORE;blocker.z_index=999;home.add_child(blocker);blocker.global_position=furniture.caption.get_global_rect().position;blocker.size=furniture.caption.get_global_rect().size
-		await process_frame;await RenderingServer.frame_post_draw
-		var region:=root.get_texture().get_image().get_region(Rect2i(blocker.get_global_rect()))
-		var glyphs:=0
-		for y in range(region.get_height()):
-			for x in range(region.get_width()):
-				var color:=region.get_pixel(x,y)
-				if color.r>.8 and color.g>.8 and color.b>.75:glyphs+=1
-		check(glyphs>20,"tooltip glyphs render above an opaque higher world layer")
-		blocker.queue_free();await process_frame;await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(OS.get_environment("METRO_TEST_RESULTS").path_join("furniture-tooltip-top-layer.png"))
 	home.queue_free();await process_frame
 	print("EQUIPMENT_STORAGE_OK: %d checks, %d failures"%[checks,failures]);quit(1 if failures else 0)

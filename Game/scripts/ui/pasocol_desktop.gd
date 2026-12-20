@@ -9,6 +9,7 @@ signal back_requested
 
 const PSD_LAYOUT_PATH := "res://content/pasocol_psd_layout.json"
 const MAP_LAYOUT_PATH := "res://content/metro_psd_layout.json"
+const RailMapArtwork = preload("res://scripts/map/psd_rail_map.gd")
 
 const COLOR_TITLE := Color("ced4d5")
 const COLOR_INK := Color("342743")
@@ -419,7 +420,7 @@ func _build_mini_map() -> void:
 	var stations: Dictionary = raw.get("stations", {})
 
 	# 1. Grey base lines
-	_spawn_map_tiles(_mini_map_world, layers.get("line_grey", []))
+	RailMapArtwork.spawn_tiles(_mini_map_world, layers.get("line_grey", []))
 
 	# 2. Highlight lines belonging to current station
 	var active_lines := Rail.station_lines(station_name)
@@ -429,11 +430,11 @@ func _build_mini_map() -> void:
 			continue
 		var key := str(int(lnum))
 		if hi_dict.has(key):
-			_spawn_map_tiles(_mini_map_world, hi_dict[key])
+			RailMapArtwork.spawn_tiles(_mini_map_world, hi_dict[key])
 
 	# 3. Station symbols & rasterized names
-	_spawn_map_tiles(_mini_map_world, layers.get("station_symbols", []))
-	_spawn_map_tiles(_mini_map_world, layers.get("station_names", []))
+	RailMapArtwork.spawn_tiles(_mini_map_world, layers.get("station_symbols", []))
+	RailMapArtwork.spawn_tiles(_mini_map_world, layers.get("station_names", []))
 
 	# 4. Position current station centered in the visible mini-map body (below header 89px)
 	if stations.has(station_name):
@@ -447,15 +448,3 @@ func _build_mini_map() -> void:
 		_mini_map_world.scale = Vector2.ONE * MINI_MAP_SCALE
 		var body_center := Vector2(761.0 * 0.5, 89.0 + (627.0 - 89.0) * 0.5)
 		_mini_map_world.position = body_center - center_psd * MINI_MAP_SCALE
-
-
-func _spawn_map_tiles(parent: Node2D, tile_list: Array) -> void:
-	for tile in tile_list:
-		var tex := load(str(tile.texture)) as Texture2D
-		if tex == null:
-			continue
-		var sp := Sprite2D.new()
-		sp.texture = tex
-		sp.centered = false
-		sp.position = Vector2(float(tile.rect[0]), float(tile.rect[1]))
-		parent.add_child(sp)

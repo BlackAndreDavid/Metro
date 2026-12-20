@@ -2,6 +2,7 @@ extends "res://scripts/surface_block.gd"
 ## Adapts authored Godot rooms to the existing Home and expedition state.
 
 signal station_confirmation_requested(station: String, message: String, picture: Texture2D)
+signal map_cell_entered(display_name: String)
 
 const Street = preload("res://scripts/exploration/street_map.gd")
 const Piece = preload("res://scripts/exploration/street_piece.gd")
@@ -26,13 +27,26 @@ var camera_x := 0.0
 var camera_y := 0.0
 var camera_width := 1.0
 var room_pieces: Dictionary = {}
+var outlined_pieces: Array[Piece] = []
+const OUTDOOR_BRIGHTNESS := 0.75
+var outdoor_colors: Dictionary[CanvasItem, Color] = {}
 var warnings: PackedStringArray = []
+const CharacterBook = preload("res://scripts/content/content_registry.gd")
+const Enemy = preload("res://scripts/exploration/enemy.gd")
+const LootTable = preload("res://scripts/exploration/loot_table.gd")
+var characters: Dictionary
+var enemy_specs: Dictionary = {}
+var enemies_by_room: Dictionary = {}
+var cabinet_ids: Dictionary = {}
 @onready var world: Node2D = $AuthoredRooms
 @onready var world_hero: Player = $AuthoredRooms/Explorer
 
 func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	state = owner_state
 	font = ui_font
+	characters = CharacterBook.read_json("res://content/dialogue.json").get("characters", {})
+	for spec: Dictionary in CharacterBook.read_json("res://content/enemies.json").get("enemies", []):
+		enemy_specs[spec.id] = spec
 	shade = ColorRect.new()
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	shade.z_index = 6
@@ -41,7 +55,6 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	shade.material = lighting
 	add_child(shade)
 	LOOT.clear()
-	STATIONS.clear()
 	state.trip_loot.clear()
 	state.trip_loot_keys.clear()
 	for scene in district.streets:
@@ -97,7 +110,7 @@ func register_street(scene: PackedScene) -> void:
 	street.hide()
 	register_area(street, id)
 	for piece: Piece in room_pieces[street]:
-		if piece.kind == Piece.Kind.STATION and SharedMap.Rail.STATIONS.has(piece.station_name):
+		if piece.kind == Piece.Kind.STATION and Rail.STATIONS.has(piece.station_name):
 			station_nodes[piece.station_name] = piece
 		if piece.kind == Piece.Kind.LINK:
 			if piece.pair_id.is_empty():
@@ -120,15 +133,67 @@ func register_area(room: Street, key: String) -> void:
 	var found: Array[Piece] = []
 	find_pieces(room, found)
 	room_pieces[room] = found
+	enemies_by_room[room] = []
 	for piece in found:
-		if piece.kind != Piece.Kind.PICKUP: continue
 		var id := key + "/" + piece_key(room, piece)
-		var available: bool = state.station_roll(id, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
-		loot_slots[piece] = LOOT.size()
-		loot_pieces.append(piece)
-		LOOT.append({"id": id})
-		state.trip_loot_keys.append("street-loot/" + id)
-		state.trip_loot.append(piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
+		match piece.kind:
+			Piece.Kind.PICKUP:
+				var available: bool = state.station_roll(id, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
+				loot_slots[piece] = LOOT.size()
+				add_loot(piece, {"id": id}, piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
+			Piece.Kind.CABINET:
+				cabinet_ids[piece] = id
+				var choices: Array = []
+				for kind in piece.loot_weights:
+					if state.ITEM_DEFINITIONS.has(kind):
+						choices.append({"kind": kind, "weight": piece.loot_weights[kind]})
+				for index in piece.loot_rolls:
+					var point := {"id": "%s/%d" % [id, index], "cabinet": id, "roll": index, "chance": piece.spawn_chance, "choices": choices}
+					add_loot(piece, point, LootTable.roll(state, point, state.station, index))
+			Piece.Kind.ENEMY:
+				register_enemy(room, piece, id)
+
+func add_loot(piece: Piece, point: Dictionary, item: String) -> void:
+	loot_pieces.append(piece)
+	LOOT.append(point)
+	state.trip_loot_keys.append("street-loot/" + point.id)
+	state.trip_loot.append(item)
+
+func register_enemy(room: Street, piece: Piece, id: String) -> void:
+	var spec: Dictionary = enemy_specs.get(piece.enemy_id, {})
+	var art := piece.get_node_or_null("Art") as Sprite2D
+	if spec.is_empty() or not spec.get("enabled", true) or art == null:
+		piece.hide()
+		return
+	var actor := Enemy.new(spec, {"id": id, "x": room.to_local(piece.global_position).x, "facing": piece.initial_facing})
+	var sprite := actor.sprite()
+	art.texture = preload("res://scripts/content/project_texture.gd").load_texture(sprite.texture)
+	if art.texture != null:
+		art.hframes = int(sprite.frames)
+		art.scale = Vector2(sprite.width * art.hframes, sprite.height) / art.texture.get_size()
+		art.position.y = -float(sprite.height) * 0.5
+	enemies_by_room[room].append({"piece": piece, "actor": actor, "art": art, "floor": room.to_local(piece.global_position).y})
+
+func tick_enemies(delta: float) -> void:
+	var area := active_area()
+	var player := area.to_local(current_street.to_global(Vector2(player_x, floor_in_street())))
+	for enemy: Dictionary in enemies_by_room[area]:
+		var actor: Enemy = enemy.actor
+		var piece: Piece = enemy.piece
+		if not belongs_here(piece):
+			continue
+		var hit := actor.step(delta, {"row": 0, "x": player.x, "indoors": inside != null,
+			"moving": motion.moving, "noise_radius": motion.noise_radius()}, area.walk_range, area.floor_y)
+		piece.global_position = area.to_global(Vector2(actor.x, enemy.floor))
+		var art: Sprite2D = enemy.art
+		var sprite := actor.sprite()
+		art.frame = int(actor.animation_clock * float(sprite.fps)) % art.hframes
+		art.flip_h = (actor.facing < 0.0) != bool(sprite.get("faces_left", true))
+		art.position.y = -float(sprite.height) * 0.5 - actor.attack_jump()
+		if not hit.is_empty() and state.sheltered_ms < 0:
+			state.trip_deadline_ms -= int(float(hit.time_penalty) * 1000.0)
+			motion.apply_slow(float(hit.slow_seconds), float(hit.slow_multiplier))
+			player_attacked.emit(float(hit.time_penalty))
 
 func find_pieces(node: Node, found: Array[Piece]) -> void:
 	for child in node.get_children():
@@ -146,8 +211,11 @@ func validate_pairs() -> void:
 			warnings.append("街道连接 %s 应有两端，目前为 %d 端。" % [pair_id, passages[pair_id].size()])
 			continue
 		for endpoint in passages[pair_id]:
-			if destination(endpoint[1]).is_empty():
+			var other := destination(endpoint[1])
+			if other.is_empty():
 				warnings.append("街道连接 %s 的目标与另一端不符。" % pair_id)
+				continue
+			endpoint[1].apply_link_direction(Piece.direction_to_cell(endpoint[0].minimap_cell, other[0].minimap_cell))
 
 func destination(piece: Piece) -> Array:
 	var pair: Array = passages.get(piece.pair_id, [])
@@ -159,7 +227,10 @@ func destination(piece: Piece) -> Array:
 	return other
 
 func change_street(room: Street, at: Vector2) -> void:
+	var entered_cell := current_street == null or current_street.minimap_cell != room.minimap_cell
 	if is_instance_valid(current_street): current_street.hide()
+	if inside != null: inside.show_interior(false)
+	restore_outdoor_colors()
 	current_street = room
 	visited[room.minimap_cell] = true
 	inside = null
@@ -171,6 +242,7 @@ func change_street(room: Street, at: Vector2) -> void:
 	camera_y = room.camera_center_y
 	camera_width = room.view_width
 	refresh_scene()
+	if entered_cell: map_cell_entered.emit(room.display_name)
 	moved.emit()
 
 func active_area() -> Street:
@@ -206,6 +278,8 @@ func _process(delta: float) -> void:
 	var right := Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 	var axis := 0.0 if blocked else float(right) - float(left)
 	move_horizontal(axis, delta, not blocked and Input.is_physical_key_pressed(KEY_SHIFT))
+	if not blocked:
+		tick_enemies(delta)
 	var area := active_area()
 	var excess := player_x - camera_x
 	var weight := 1.0 - exp(-area.camera_response * delta)
@@ -273,9 +347,31 @@ func refresh_scene() -> void:
 	world_hero.place(Vector2(player_x, player_feet_y()), facing)
 	for slot in range(loot_pieces.size()):
 		var piece: Piece = loot_pieces[slot]
-		piece.visible = not state.ground_kind(slot).is_empty() and belongs_here(piece)
+		if piece.kind == Piece.Kind.PICKUP:
+			piece.visible = not state.ground_kind(slot).is_empty() and belongs_here(piece)
+	refresh_outlines()
 	update_lighting()
 	auto_manage_flashlight()
+
+func dim_outdoors(node: Node, interior: Node) -> void:
+	if node == interior:
+		return
+	var item := node as CanvasItem
+	if item != null:
+		var color := item.self_modulate
+		outdoor_colors[item] = color
+		item.self_modulate = Color(color.r * OUTDOOR_BRIGHTNESS, color.g * OUTDOOR_BRIGHTNESS,
+			color.b * OUTDOOR_BRIGHTNESS, color.a)
+	for child in node.get_children():
+		dim_outdoors(child, interior)
+
+func restore_outdoor_colors() -> void:
+	for item: CanvasItem in outdoor_colors:
+		if is_instance_valid(item):
+			var color: Color = outdoor_colors[item]
+			color.a = item.self_modulate.a
+			item.self_modulate = color
+	outdoor_colors.clear()
 
 func apply_parallax(area: Street) -> void:
 	var local_x := area.to_local(current_street.to_global(Vector2(camera_x, camera_y))).x
@@ -302,10 +398,49 @@ func can_take(slot: int) -> bool:
 	return slot >= 0 and slot < loot_pieces.size() and in_reach(loot_pieces[slot])
 
 func in_reach(piece: Piece) -> bool:
-	return is_instance_valid(current_street) and piece.is_visible_in_tree() and belongs_here(piece) and piece.area_bounds(current_street, "Interaction/Shape").has_point(Vector2(player_x, floor_in_street() - 45.0))
+	if not is_instance_valid(current_street) or not piece.is_visible_in_tree() or not belongs_here(piece):
+		return false
+	var zone := piece.get_node_or_null("Interaction/Shape") as CollisionShape2D
+	var body := world_hero.interaction_shape
+	if zone == null or zone.disabled or zone.shape == null or body.disabled or body.shape == null:
+		return false
+	var feet := world_hero.transform
+	feet.origin = Vector2(player_x, floor_in_street())
+	var to_street := current_street.global_transform.affine_inverse()
+	var body_transform := world_hero.global_transform.affine_inverse() * body.global_transform
+	return body.shape.collide(to_street * world.global_transform * feet * body_transform, zone.shape, to_street * zone.global_transform)
+
+func interactions_blocked() -> bool:
+	return not is_instance_valid(current_street) or not state.trip_active or interacting_npc or inspecting_pack or inspecting_container or inspecting_vehicle or get_viewport().gui_is_dragging()
+
+func refresh_outlines() -> void:
+	var current: Array[Piece] = []
+	if not interactions_blocked():
+		for piece: Piece in room_pieces[active_area()]:
+			if not in_reach(piece):
+				continue
+			match piece.kind:
+				Piece.Kind.LINK:
+					if destination(piece).is_empty(): continue
+				Piece.Kind.GARAGE_ENTRY:
+					if not garage_entries.has(piece): continue
+				Piece.Kind.GARAGE_EXIT:
+					if active_garage == null: continue
+				Piece.Kind.INTERIOR_EXIT:
+					if inside == null: continue
+				Piece.Kind.NPC:
+					if not characters.has(piece.character_id): continue
+				Piece.Kind.STATION, Piece.Kind.BUILDING, Piece.Kind.VEHICLE, Piece.Kind.CABINET: pass
+				_: continue
+			current.append(piece)
+			piece.set_interaction_highlighted(true)
+	for piece in outlined_pieces:
+		if not current.has(piece):
+			piece.set_interaction_highlighted(false)
+	outlined_pieces = current
 
 func interaction() -> Dictionary:
-	if not is_instance_valid(current_street) or interacting_npc or inspecting_pack or inspecting_container or inspecting_vehicle: return {}
+	if interactions_blocked(): return {}
 	var result := {}
 	var distance := INF
 	for piece: Piece in room_pieces[active_area()]:
@@ -323,6 +458,10 @@ func interaction() -> Dictionary:
 				if state.ground_kind(loot_slots[piece]).is_empty(): continue
 				caption = "拾取 " + state.item_name(piece.item_kind)
 			Piece.Kind.VEHICLE: caption = "检查汽车"
+			Piece.Kind.CABINET: caption = "打开 " + caption
+			Piece.Kind.NPC:
+				if not characters.has(piece.character_id): continue
+				caption = "交谈 · " + str(characters[piece.character_id].name)
 			Piece.Kind.GARAGE_ENTRY:
 				if not garage_entries.has(piece): caption = "地库入口尚未连接"
 			Piece.Kind.GARAGE_EXIT, Piece.Kind.INTERIOR_EXIT: pass
@@ -345,14 +484,20 @@ func interact() -> void:
 			station_confirmation_requested.emit(piece.station_name, piece.station_message, piece.station_picture)
 		Piece.Kind.PICKUP: pickup_requested.emit(loot_slots[piece])
 		Piece.Kind.VEHICLE: vehicle_requested.emit(vehicle_key(piece))
+		Piece.Kind.CABINET: cabinet_requested.emit(cabinet_ids[piece])
+		Piece.Kind.NPC: npc_requested.emit(piece.character_id)
 		Piece.Kind.BUILDING:
 			inside = piece
 			inside.show_interior(true)
+			dim_outdoors(current_street, inside.get_node("Interior"))
+			var backdrop := get_node_or_null("../../Background") as ColorRect
+			if backdrop != null: dim_outdoors(backdrop, null)
 			player_x = inside.arrival(current_street).x
 		Piece.Kind.INTERIOR_EXIT:
 			player_x = inside.arrival(current_street, "Outside").x
 			inside.show_interior(false)
 			inside = null
+			restore_outdoor_colors()
 		Piece.Kind.GARAGE_ENTRY:
 			var garage: Street = garage_entries.get(piece)
 			if garage != null:
@@ -416,7 +561,7 @@ func minimap_window() -> Dictionary:
 	for point in map_positions:
 		var local: Vector2i = point - center
 		if absi(local.x) <= 1 and absi(local.y) <= 1:
-			cells[local] = {"name": map_positions[point].display_name, "visited": visited.has(point), "current": local == Vector2i.ZERO}
+			cells[local] = {"current": local == Vector2i.ZERO}
 	var links := []
 	for pair in passages.values():
 		if pair.size() != 2 or destination(pair[0][1]).is_empty() or destination(pair[1][1]).is_empty(): continue
@@ -427,3 +572,21 @@ func minimap_window() -> Dictionary:
 
 func _draw() -> void:
 	pass
+
+func auto_manage_flashlight() -> bool:
+	if state != null and state.flashlight_on and is_bright():
+		state.flashlight_on = false
+		lighting_changed.emit()
+		return true
+	return false
+
+func update_footsteps() -> void:
+	if not is_instance_valid(footstep_audio): return
+	var mode := ("run" if motion.running else "walk") if motion.moving else ""
+	if mode == footstep_mode: return
+	footstep_mode = mode
+	footstep_audio.stop()
+	if not mode.is_empty():
+		footstep_audio.stream = footstep_streams[mode]
+		footstep_audio.volume_db = (-12.0 if mode=="run" else -9.0)+linear_to_db(1.25 if mode=="run" else .75)
+		footstep_audio.play()

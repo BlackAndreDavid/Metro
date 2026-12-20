@@ -20,7 +20,7 @@ const FIELD_NAMES := {
 	Piece.Kind.CABINET: ["title", "loot_rolls", "spawn_chance", "loot_weights"],
 	Piece.Kind.PICKUP: ["title", "item_kind", "loot_rolls", "spawn_chance", "loot_weights"],
 	Piece.Kind.ENEMY: ["title", "enemy_id", "initial_facing"],
-	Piece.Kind.NPC: ["title", "customer_id"],
+	Piece.Kind.NPC: ["title", "character_id"],
 }
 const SHAPE_FIELDS := ["shape_size", "disabled"]
 const SPRITE_FIELDS := ["texture", "centered", "offset", "flip_h", "flip_v"]

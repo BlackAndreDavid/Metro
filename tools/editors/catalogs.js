@@ -1,11 +1,11 @@
 'use strict';
 // Shared visual catalogue editors: definitions stay separate from level placements.
 const C={kind:'enemies',data:null,point:0,instance:null,images:new Map(),drag:null};
-const catalogTitles={enemies:'怪物',items:'物品',building_templates:'建筑'};
+const catalogTitles={enemies:'怪物',items:'物品'};
 function referenceItem(id){return S.project.items.find(item=>[item.id,item.runtime_id,...(item.aliases||[])].includes(id))}
 function itemNames(item){return [item.id,item.runtime_id,...(item.aliases||[])].filter(Boolean)}
 function catalogEntries(){return S.project[C.kind]||[]}
-function imageFor(path){if(!path)return null;if(!C.images.has(path)){const image=new Image();image.onload=()=>{drawCatalogPreview();drawMap()};image.src='/asset?path='+encodeURIComponent(path);C.images.set(path,image)}return C.images.get(path)}
+function imageFor(path){if(!path)return null;if(!C.images.has(path)){const image=new Image();image.onload=()=>{drawCatalogPreview()};image.src='/asset?path='+encodeURIComponent(path);C.images.set(path,image)}return C.images.get(path)}
 function field(object,key,label,type='number',min=null,max=null){const wrap=document.createElement('label'),input=document.createElement('input');wrap.textContent=label;input.type=type;if(type==='checkbox')input.checked=object[key]===true;else input.value=object[key]??'';input.dataset.field=key;if(min!==null)input.min=min;if(max!==null)input.max=max;if(type==='number')input.step='any';input.oninput=()=>{if(object===C.data?.texture_binding)C.bindingPending=null;object[key]=type==='checkbox'?input.checked:type==='number'?+input.value:input.value;dirty();drawCatalogPreview()};input.onchange=()=>{if(C.kind==='building_templates'&&object===C.data&&['width','floors'].includes(key)&&C.data.width>=1&&C.data.floors>=1){for(const point of C.data.loot_points||[]){point.x=Math.min(point.x,C.data.width);point.floor=Math.min(point.floor,C.data.floors-1);if(point.region)for(const key of ['start','end','control'])if(point.region[key])point.region[key][0]=Math.max(0,Math.min(C.data.width,point.region[key][0]))}renderLootPoints();drawCatalogPreview()}};wrap.append(input);return wrap}
 function group(title,items){const section=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=title;section.append(legend);const fields=document.createElement('div');fields.className='fields';for(const element of items)fields.append(element);section.append(fields);return section}
 // Items and furniture author the same storage definition.
@@ -18,7 +18,7 @@ function storageFields(data,tagged=false){
 }
 function viewCatalog(kind){C.kind=kind;C.instance=null;view('catalogView');$('catalogHeading').textContent=catalogTitles[kind]+'目录';const first=catalogEntries().find(e=>!e.deleted)||catalogEntries()[0];if(first)selectCatalog(first);else newCatalog();renderCatalogCards()}
 const baseView=view;view=function(id){baseView(id);$('catalogView').hidden=id!=='catalogView'};
-$('enemyTab').onclick=()=>viewCatalog('enemies');$('itemTab').onclick=()=>viewCatalog('items');$('buildingTab').onclick=()=>viewCatalog('building_templates');
+$('enemyTab').onclick=()=>viewCatalog('enemies');$('itemTab').onclick=()=>viewCatalog('items');
 function renderCatalogCards(){const box=$('catalogCards');box.replaceChildren();for(const data of catalogEntries().filter(e=>!e.deleted||$('showArchived').checked)){const card=button((data.deleted?'已删除 · ':'')+data.name,()=>selectCatalog(data),'customer-card'+(C.data?.id===data.id?' selected':''));card.dataset.catalogId=data.id;const texture=data.sprite?.texture||data.texture;if(texture){const image=document.createElement('img');image.src='/asset?path='+encodeURIComponent(texture);image.alt=data.name;card.prepend(image)}box.append(card)}}
 function selectCatalog(data){delete C.outdoor;C.data=clone(data);C.originalId=data.id;C.point=0;C.instance=null;C.previewRotated=false;C.previewMirrored=false;renderCatalogForm();renderCatalogCards()}
 function renderCatalogForm(){
@@ -42,11 +42,11 @@ function newCatalog(){delete C.outdoor;let number=1;const prefix=C.kind==='enemi
  C.originalId="";C.instance=null;C.point=0;C.previewRotated=false;C.previewMirrored=false;renderCatalogForm();dirty();
 }
 $('newCatalog').onclick=newCatalog;$('showArchived').onchange=renderCatalogCards;
-$('archiveCatalog').onclick=run(async()=>{if(C.outdoor!==undefined){checkpoint();S.level.spawn_points.splice(C.outdoor,1);delete C.outdoor;S.entity=-1;refreshMap();view('levelView');status('物资点已删除；请保存关卡。');return}if(C.instance!==null){checkpoint();const id=S.level.buildings[C.instance].id;S.level.buildings.splice(C.instance,1);S.level.loot=S.level.loot.filter(p=>p.building!==id);C.instance=null;S.entity=0;refreshMap();view('levelView');status('已删除建筑及其柜子；请保存关卡，可撤销恢复。');return}if(!catalogEntries().some(e=>e.id===C.data.id)){const first=catalogEntries().find(e=>!e.deleted)||catalogEntries()[0];if(first)selectCatalog(first);status('新建草稿已移除。');return}await api('/api/catalog/archive',{catalog:C.kind,id:C.data.id,deleted:!C.data.deleted});S.project=await api('/api/project');const entry=catalogEntries().find(e=>e.id===C.data.id);C.data=clone(entry);renderCatalogForm();renderCatalogCards();renderPalette();status('目录已更新；归档保留旧存档和已有引用，停止新增生成，可再次恢复。')});
+$('archiveCatalog').onclick=run(async()=>{if(C.outdoor!==undefined){checkpoint();S.level.spawn_points.splice(C.outdoor,1);delete C.outdoor;S.entity=-1;refreshMap();view('levelView');status('物资点已删除；请保存关卡。');return}if(C.instance!==null){checkpoint();const id=S.level.buildings[C.instance].id;S.level.buildings.splice(C.instance,1);S.level.loot=S.level.loot.filter(p=>p.building!==id);C.instance=null;S.entity=0;refreshMap();view('levelView');status('已删除建筑及其柜子；请保存关卡，可撤销恢复。');return}if(!catalogEntries().some(e=>e.id===C.data.id)){const first=catalogEntries().find(e=>!e.deleted)||catalogEntries()[0];if(first)selectCatalog(first);status('新建草稿已移除。');return}await api('/api/catalog/archive',{catalog:C.kind,id:C.data.id,deleted:!C.data.deleted});S.project=await api('/api/project');const entry=catalogEntries().find(e=>e.id===C.data.id);C.data=clone(entry);renderCatalogForm();renderCatalogCards();status('目录已更新；归档保留旧存档和已有引用，停止新增生成，可再次恢复。')});
 $('saveCatalog').onclick=run(async()=>{
  if(C.outdoor!==undefined){S.level.spawn_points[C.outdoor]=clone(C.data.loot_points[0]);delete C.outdoor;refreshMap();view('levelView');status('物资点已更新；请保存关卡。');return}
  if(C.instance!==null){const old=S.level.buildings[C.instance];Object.assign(old,clone(C.data));refreshMap();view('levelView');status('建筑实例已更新；请保存关卡。');return}
- const path=C.kind==='enemies'?'/api/enemy':C.kind==='items'?'/api/item':'/api/building-template';if(C.kind==='items'&&!checkItemId())throw Error('请修正重复或无效的物品ID');await api(path,C.kind==='items'?{...C.data,_original_id:C.originalId??''}:C.data);if(C.kind==='items')C.originalId=C.data.id;S.project=await api('/api/project');renderCatalogCards();renderPalette();$('dirty').textContent='✓ 已保存';status(catalogTitles[C.kind]+'已保存。重新进入探索时读取新定义。');
+ const path=C.kind==='enemies'?'/api/enemy':C.kind==='items'?'/api/item':'/api/building-template';if(C.kind==='items'&&!checkItemId())throw Error('请修正重复或无效的物品ID');await api(path,C.kind==='items'?{...C.data,_original_id:C.originalId??''}:C.data);if(C.kind==='items')C.originalId=C.data.id;S.project=await api('/api/project');renderCatalogCards();$('dirty').textContent='✓ 已保存';status(catalogTitles[C.kind]+'已保存。重新进入探索时读取新定义。');
 });
 const catalogSaveAll=$('saveAll').onclick;$('saveAll').onclick=()=>{if(!$('catalogView').hidden)$('saveCatalog').click();else catalogSaveAll()};
 function spritePath(){return C.kind==='enemies'?C.data.sprite.texture:C.data.texture}
@@ -73,38 +73,6 @@ function renderLootPoints(){
 function addLootChoice(id){if(!selectedPoint())newPoint();const p=selectedPoint(),found=p.choices.find(c=>c.kind===id||referenceItem(c.kind)===referenceItem(id));if(found)found.weight++;else p.choices.push({kind:id,weight:1});renderLootPoints();dirty()}
 $('catalogPreview').ondragover=e=>{if(C.kind==='building_templates')e.preventDefault()};$('catalogPreview').ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('application/x-metro-item');if(id)addLootChoice(id)};
 $('returnToLevel').onclick=()=>view('levelView');
-const inspectorForLoot=entityForm;entityForm=function(){inspectorForLoot();if(S.type==='buildings'&&S.level?.buildings[S.entity])$('entityFields').append(button('编辑此建筑 · 贴图/碰撞/柜子',()=>{delete C.outdoor;C.kind='building_templates';C.data=clone(S.level.buildings[S.entity]);C.instance=S.entity;C.point=0;view('catalogView');renderCatalogForm()}))};
-const removePalette=renderPalette;renderPalette=function(){removePalette();if(!S.project)return;const used=$('buildingPalette');for(const card of [...used.querySelectorAll('[data-asset]')]){const id=card.dataset.asset;const remove=button('－ 删除素材',()=>stageBuildingArchive(id));remove.className='delete-asset';card.after(remove)}};
-// Customer indices remain stable for existing saves; removal is reversible archival.
-const archiveCustomer=button('－ 删除当前顾客（归档）',async()=>{if(!S.project.customers.some(c=>c.id===S.customer.id)){showCustomer(S.project.customers.find(c=>!c.deleted)||S.project.customers[0]);status('新建顾客草稿已移除。');return}await api('/api/catalog/archive',{catalog:'customers',id:S.customer.id,deleted:!S.customer.deleted});S.project=await api('/api/project');showCustomer(S.project.customers.find(c=>c.id===S.customer.id));customerCards();status('顾客目录已更新；旧存档索引保留。')});$('newCustomer').after(archiveCustomer);
-const archiveToggle=document.createElement('label'),archiveCheck=document.createElement('input');archiveCheck.type='checkbox';archiveToggle.textContent='显示已删除顾客';archiveToggle.append(archiveCheck);archiveCustomer.after(archiveToggle);
-const originalCards=customerCards;customerCards=function(){const all=S.project.customers;S.project.customers=all.filter(c=>!c.deleted||archiveCheck.checked);originalCards();S.project.customers=all;archiveCustomer.textContent=S.customer?.deleted?'恢复当前顾客':'－ 删除当前顾客（归档）'};archiveCheck.onchange=customerCards;
-if(S.project){renderPalette();customerCards()}
-
-function renderCustomerTradeItems(){
- if(!S.customer||!S.project)return;
- for(const side of ['buy','sell']){
-  const box=$(side+'Categories');box.querySelectorAll('details').forEach(e=>{const label=e.querySelector('label[data-trade-category-label]');if(label)box.append(label);e.remove()});
-  for(const category of Object.keys(S.project.categories)){
-   const details=document.createElement('details'),summary=document.createElement('summary');const label=box.querySelector(`input[data-category][value="${category}"]`)?.closest('label');if(label){label.dataset.tradeCategoryLabel=category;summary.append(label)}summary.append(document.createTextNode(' · 具体物品与权重'));details.dataset.tradeCategory=category;details.append(summary);
-   if(side==='sell'){const header=document.createElement('div');header.className='trade-sell-row';for(const text of ['物品','权重','最少','最多']){const cell=document.createElement('strong');cell.textContent=text;header.append(cell)}details.append(header)}
-   const configured=S.customer[side+'_item_weights']?.[category];
-   for(const item of S.project.items.filter(i=>i.category===category&&!i.deleted&&i.enabled!==false)){
-    const label=document.createElement('label'),weight=document.createElement('input');weight.type='number';weight.min=0;weight.max=100000;weight.step=.1;weight.value=configured?(configured[itemNames(item).find(name=>Object.hasOwn(configured,name))]??0):1;weight.dataset.tradeItem=item.id;weight.dataset.tradeSide=side;
-    label.textContent=item.name;weight.oninput=()=>{S.customer[side+'_item_weights']??={};const weights=S.customer[side+'_item_weights'];if(!weights[category]){weights[category]={};for(const input of details.querySelectorAll('input[data-trade-item]'))weights[category][input.dataset.tradeItem]=+input.value}for(const name of itemNames(item))if(name!==item.id)delete weights[category][name];weights[category][item.id]=+weight.value;dirty()};label.append(weight);
-    if(side==='sell'){
-     label.classList.add('trade-sell-row');const quantities=S.customer.sell_item_counts?.[category]||{},existing=quantities[itemNames(item).find(name=>Object.hasOwn(quantities,name))]||{min:2,max:2};
-     for(const key of ['min','max']){const input=document.createElement('input');input.type='number';input.min=0;input.max=100;input.step=1;input.value=existing[key];input.dataset.tradeCount=key;input.dataset.countItem=item.id;input.title=input.getAttribute('aria-label')||`${item.name} 数量${key==='min'?'下限':'上限'}`;input.setAttribute('aria-label',input.title);input.oninput=()=>{S.customer.sell_item_counts??={};S.customer.sell_item_counts[category]??={};const values=S.customer.sell_item_counts[category];values[item.id]??={...existing};values[item.id][key]=+input.value;for(const name of itemNames(item))if(name!==item.id)delete values[name];dirty()};label.append(input)}
-    }
-    details.append(label);
-   }
-   const hint=document.createElement('p');hint.textContent='权重0表示不参与。出售数量填写下限/上限，相同数值为固定数量；未设置时每种2件。';details.append(hint);box.append(details);
-  }
- }
-}
-const tradeDetailsCustomer=showCustomer;showCustomer=function(c){tradeDetailsCustomer(c);renderCustomerTradeItems()};
-if(S.project)renderCustomerTradeItems();
-
 function checkItemId(){
  if(C.kind!=='items')return true;const value=C.data.id,original=C.originalId??'';
  const duplicate=S.project.items.some(i=>i.id!==original&&[i.id,i.runtime_id,...(i.aliases||[])].includes(value));

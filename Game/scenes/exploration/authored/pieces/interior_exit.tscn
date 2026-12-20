@@ -1,6 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/street/building_door.png" id="r2"]
 
 [sub_resource type="RectangleShape2D" id="InteractionRect"]
 size = Vector2(128, 115)
@@ -9,6 +10,12 @@ size = Vector2(128, 115)
 script = ExtResource("r1")
 kind = 9
 title = "返回街道"
+
+[node name="Art" type="Sprite2D" parent="."]
+self_modulate = Color(1, 1, 1, 0)
+position = Vector2(0, -57.5)
+scale = Vector2(0.443, 0.54)
+texture = ExtResource("r2")
 
 [node name="Interaction" type="Area2D" parent="."]
 position = Vector2(0, -57)

@@ -6,7 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/sky.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/skyline.tscn" id="r3"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/ground.tscn" id="r4"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_back.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_left.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="r_front"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/tree_2.tscn" id="r6"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/building_1.tscn" id="r7"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/fence.tscn" id="r8"]
@@ -62,7 +63,7 @@ position = Vector2(590, 874)
 position = Vector2(2570, 874)
 station_name = "四平路"
 
-[node name="后街口" parent="Middle" unique_id=405944930 instance=ExtResource("r5")]
+[node name="后街口" parent="Middle" unique_id=405944930 instance=ExtResource("r_front")]
 position = Vector2(1020, 874)
 title = "后街口"
 pair_id = "02"

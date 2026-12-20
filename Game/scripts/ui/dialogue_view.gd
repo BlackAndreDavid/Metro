@@ -1,11 +1,14 @@
 extends CanvasLayer
 
 signal advance
+signal skip
 signal selected(index: int)
 signal named(value: String)
 
 const Caption = preload("res://scenes/ui/exploration_subtitle.tscn")
 const Portrait = preload("res://scenes/ui/cabin_dialogue.tscn")
+const PORTRAIT_LAYOUT = preload("res://content/dialogue_layout.json")
+const PortraitLoader = preload("res://scripts/content/project_texture.gd")
 const Ink = Color("302b44")
 const Gold = Color("ffdc93")
 const PLAYER_TEXT := Color("ffdf54")
@@ -24,6 +27,11 @@ var elapsed := 0.0
 var auto_delay := 0.0
 var finished := false
 var blocking := false
+var portrait_bottoms := {}
+var portrait_textures := {}
+var portrait_frames: Array[Texture2D] = []
+var portrait_fps := 0.0
+var portrait_clock := 0.0
 
 func _ready() -> void:
 	layer = 28
@@ -56,6 +64,7 @@ func _ready() -> void:
 	prompt.size = Vector2(600, 44)
 	root.add_child(prompt)
 	controls = HBoxContainer.new()
+	controls.z_index = 23
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", 14)
 	controls.position = Vector2(40, 414)
@@ -94,6 +103,8 @@ func reset() -> void:
 		panel.hide()
 		panel.queue_free()
 	panel = null
+	portrait_frames.clear()
+	portrait_clock = 0.0
 	blocking = false
 	finished = false
 
@@ -110,18 +121,12 @@ func show_line(data: Dictionary, who: String, text: String, is_player: bool) -> 
 	if is_player and style in ["radio", "message"]:
 		words.add_theme_color_override("font_color", PLAYER_TEXT)
 	speaker = box.get_node("Speaker/Name" if style=="portrait" else "NamePlate/Speaker")
+	speaker.get_parent().visible = who.strip_edges() not in ["", "旁白"]
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.gui_input.connect(_clicked)
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if style == "portrait":
-		var portrait: TextureRect = panel.get_node("Portrait")
-		portrait.modulate = Color.WHITE if is_player else Color(0.7,0.7,0.77)
-		if data.has("portrait_x"): portrait.position.x = data.portrait_x
-		if data.has("portrait_y"): portrait.position.y = data.portrait_y
-		if data.has("scale"): portrait.scale = Vector2.ONE * float(data.scale)
-		if data.has("flip"): portrait.flip_h = data.flip
-		if data.has("texture") and str(data.texture).begins_with("res://assets/") and ResourceLoader.exists(data.texture):
-			portrait.texture = load(data.texture)
+		_layout_portrait(box, data, who, is_player)
 	elif style == "message":
 		shield.color = Color(0.06,0.05,0.12,0.4)
 		box.position = Vector2(275,270)
@@ -134,6 +139,69 @@ func show_line(data: Dictionary, who: String, text: String, is_player: bool) -> 
 	elapsed = 0.0
 	words.visible_characters = 0 if speed > 0 else -1
 	box.get_node("Continue").visible = false
+
+func _layout_portrait(box: TextureRect, data: Dictionary, who: String, is_player: bool) -> void:
+	var portrait: TextureRect = panel.get_node("Portrait")
+	var texture_path := str(data.get("texture", ""))
+	if texture_path.begins_with("res://assets/"):
+		portrait.texture = portrait_image(texture_path)
+	var animation: Dictionary = data.get("character_animation", {})
+	for path: String in animation.get("frames", []):
+		var frame_texture := portrait_image(path)
+		if frame_texture != null:
+			portrait_frames.append(frame_texture)
+	portrait_fps = maxf(0.0, float(animation.get("fps", 0)))
+	if not portrait_frames.is_empty():
+		portrait.texture = portrait_frames[0]
+	var narrator := who.strip_edges() in ["", "旁白"]
+	portrait.visible = not narrator and data.get("show_portrait", true) and portrait.texture != null
+	var defaults: Dictionary = PORTRAIT_LAYOUT.data
+	var mode := "with_portrait" if portrait.visible else "without_portrait"
+	var layout: Dictionary = defaults[mode].duplicate()
+	layout.merge(data.get("presentation", {}).get(mode, {}), true)
+	box.position = Vector2(layout.x, layout.y)
+	box.size = Vector2(defaults.width, defaults.height)
+	box.self_modulate.a = float(layout.opacity)
+	words.offset_left = layout.text_x
+	words.offset_top = layout.text_y
+	var nameplate: Control = box.get_node("Speaker")
+	nameplate.position.x = words.position.x
+	nameplate.visible = not narrator
+	box.get_node("Skip").pressed.connect(skip.emit)
+	if not portrait.visible:
+		return
+	portrait.modulate = Color.WHITE if is_player else Color(0.7, 0.7, 0.77)
+	portrait.flip_h = data.get("flip", portrait.flip_h)
+	var scale_factor := float(data.get("scale", 1.0))
+	portrait.size = Vector2(defaults.portrait_width, defaults.portrait_height) * scale_factor
+	portrait.position.x = data.get("portrait_x", layout.portrait_x)
+	align_portrait(portrait, box)
+
+func portrait_image(path: String) -> Texture2D:
+	if not path.begins_with("res://assets/"):
+		return null
+	if not portrait_textures.has(path):
+		portrait_textures[path] = PortraitLoader.load_texture(path)
+	return portrait_textures[path]
+
+func align_portrait(portrait: TextureRect, box: Control) -> void:
+	var texture := portrait.texture
+	var fit := minf(portrait.size.x / texture.get_width(), portrait.size.y / texture.get_height())
+	var top_inset := (portrait.size.y - texture.get_height() * fit) * 0.5
+	portrait.position.y = box.position.y + box.size.y - top_inset - _visible_bottom(texture) * fit
+
+func _visible_bottom(texture: Texture2D) -> int:
+	if portrait_bottoms.has(texture):
+		return portrait_bottoms[texture]
+	var image := texture.get_image()
+	if image != null and not image.is_empty() and (not image.is_compressed() or image.decompress() == OK):
+		for y in range(image.get_height() - 1, -1, -1):
+			for x in range(image.get_width()):
+				if image.get_pixel(x, y).a > 32.0 / 255.0:
+					portrait_bottoms[texture] = y + 1
+					return y + 1
+	portrait_bottoms[texture] = texture.get_height()
+	return texture.get_height()
 
 func _clicked(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
@@ -154,7 +222,16 @@ func _finish_text() -> void:
 	words.get_parent().get_node("Continue").show()
 
 func _process(delta: float) -> void:
-	if not visible or not is_instance_valid(panel) or controls.visible: return
+	if not visible or not is_instance_valid(panel): return
+	if portrait_frames.size() > 1:
+		var portrait: TextureRect = panel.get_node("Portrait")
+		if portrait.visible:
+			portrait_clock += delta
+			var current := portrait_frames[int(portrait_clock * portrait_fps) % portrait_frames.size()]
+			if portrait.texture != current:
+				portrait.texture = current
+				align_portrait(portrait, panel.get_node("TextBox"))
+	if controls.visible: return
 	elapsed += delta
 	if not finished:
 		words.visible_characters = int(elapsed * speed) if speed > 0 else -1
@@ -165,7 +242,12 @@ func _process(delta: float) -> void:
 func options(items: Array, default_name: String) -> void:
 	_finish_text()
 	words.get_parent().get_node("Continue").hide()
-	controls.position.y = 410 if style == "portrait" else 456
+	if style == "portrait":
+		var box: Control = panel.get_node("TextBox")
+		box.get_node("Skip").hide()
+		controls.position.y = maxf(0.0, box.position.y - 110.0)
+	else:
+		controls.position.y = 456
 	controls.show()
 	if not default_name.is_empty():
 		line_edit = LineEdit.new()

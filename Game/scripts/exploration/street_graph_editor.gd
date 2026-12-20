@@ -3,8 +3,12 @@ extends "res://scripts/exploration/street_editor_bridge.gd"
 const Rail = preload("res://scripts/cabin_map.gd")
 const StationScene = preload("res://scenes/exploration/authored/pieces/station.tscn")
 const GroundScene = preload("res://scenes/exploration/authored/pieces/ground.tscn")
-const FrontLink = preload("res://scenes/exploration/authored/pieces/link_front.tscn")
-const BackLink = preload("res://scenes/exploration/authored/pieces/link_back.tscn")
+const LINK_SCENES := {
+	Vector2i.UP: preload("res://scenes/exploration/authored/pieces/link_front.tscn"),
+	Vector2i.DOWN: preload("res://scenes/exploration/authored/pieces/link_back.tscn"),
+	Vector2i.LEFT: preload("res://scenes/exploration/authored/pieces/link_left.tscn"),
+	Vector2i.RIGHT: preload("res://scenes/exploration/authored/pieces/link_right.tscn"),
+}
 const DIRECTORY := "res://scenes/exploration/authored/"
 const REGISTRY := DIRECTORY + "street_district.tres"
 
@@ -118,15 +122,19 @@ func connect_stations(request: Dictionary) -> String:
 	var pair_id := "link_" + Crypto.new().generate_random_bytes(8).hex_encode()
 	var first: Street = rooms[a]
 	var second: Street = rooms[b]
-	var right := first.minimap_cell.x <= second.minimap_cell.x
-	pairs[pair_id] = [{"station": a, "node": add_endpoint(first, second, pair_id, right)},
-		{"station": b, "node": add_endpoint(second, first, pair_id, not right)}]
+	var direction := Piece.direction_to_cell(first.minimap_cell, second.minimap_cell)
+	if direction == Vector2i.ZERO: return "两端的小地图坐标不能重叠。"
+	var first_name := a if Rail.STATIONS.has(a) else first.display_name
+	var second_name := b if Rail.STATIONS.has(b) else second.display_name
+	pairs[pair_id] = [{"station": a, "node": add_endpoint(first, second, second_name, pair_id, direction)},
+		{"station": b, "node": add_endpoint(second, first, first_name, pair_id, -direction)}]
 	return "" if save_room(first) and save_room(second) else "Godot 无法保存连接。"
 
-func add_endpoint(room: Street, target: Street, id: String, right: bool) -> Piece:
-	var scene := FrontLink if right else BackLink
+func add_endpoint(room: Street, target: Street, destination_name: String, id: String, direction: Vector2i) -> Piece:
+	var scene: PackedScene = LINK_SCENES[direction]
+	var right := direction in [Vector2i.RIGHT, Vector2i.UP]
 	var node := scene.instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Piece
-	node.title = Piece.destination_label(target.display_name)
+	node.title = Piece.destination_label(destination_name)
 	node.name = node.title.validate_node_name()
 	node.pair_id = id
 	node.other_street_id = target.identity()

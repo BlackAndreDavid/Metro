@@ -3,14 +3,12 @@ extends "res://scripts/ui/ui_builder.gd"
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const CargoGrid = preload("res://scripts/cargo_grid.gd")
-const SurfaceBlock = preload("res://scripts/surface_block.gd")
+const SurfaceBlock = preload("res://scripts/exploration/authored_surface.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
 const CABIN_ARTWORK = preload("res://scenes/exploration/authored/cabin_artwork.tscn")
-const SHARED_MAP_PREVIEW = preload("res://scenes/game/exploration.tscn")
 const AUTHORED_EXPLORATION = preload("res://scenes/exploration/authored/exploration.tscn")
 const STREET_DISTRICT = preload("res://scenes/exploration/authored/street_district.tres")
-const SharedMap = preload("res://scripts/exploration/shared_map.gd")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
 
 const RADIATION := ["", "低", "中", "高"]
@@ -42,14 +40,12 @@ var home_backdrop: Control
 var settings_panel: CanvasLayer
 var settings_opened_ms := 0
 var settings_was_paused := false
+var story_settings_hidden := false
 var focused_carriage := 0
 var use_authored_cabin := true
 var _pending_cabin_message := ""
 var active_overlay_ui: Control
 var _saved_cabin_view: Dictionary = {}
-const Construction = preload("res://scripts/construction/construction_mode.gd")
-const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
-var construction: Construction
 var story: Node
 
 func _ready() -> void:
@@ -57,8 +53,6 @@ func _ready() -> void:
 	var ui_theme := Theme.new()
 	ui_theme.default_font = font
 	theme = ui_theme
-	construction = CONSTRUCTION_SCENE.instantiate()
-	construction.configure(self)
 	var directory := OS.get_executable_path().get_base_dir() if OS.has_feature("template") else ProjectSettings.globalize_path("res://")
 	save_path = directory.path_join("saves/cabin_slot.json")
 	for argument in OS.get_cmdline_user_args():
@@ -112,7 +106,7 @@ func _input(event: InputEvent) -> void:
 	if story and story.handle(event):
 		get_viewport().set_input_as_handled()
 		return
-	if story and story.ui.blocking and event is InputEventKey: return
+	if story and story.ui.blocking: return
 	if event is InputEventMouse:
 		pointer_position = event.position
 	if event is InputEventMouseButton and event.pressed and not selection.is_empty():
@@ -190,9 +184,7 @@ func cabin_art() -> void:
 		cabin.restore_view(_saved_cabin_view)
 	elif state.carriage_count > 1:
 		home_backdrop.show_train_player(_saved_cabin_view)
-	var show_top_settings := not (screen == "cabin" and use_authored_cabin and state.carriage_count == 1)
-	if has_node("SettingsButton"):
-		$SettingsButton.visible = show_top_settings
+	set_story_settings_hidden(story_settings_hidden)
 	if screen == "cabin" and not (use_authored_cabin and state.carriage_count == 1) and view.get_node_or_null("CabinVignette") == null:
 		var vignette := ColorRect.new()
 		vignette.name = "CabinVignette"
@@ -224,8 +216,6 @@ func begin_page(kind: String, scene: PackedScene = null) -> void:
 		surface_block = null
 		battery_slot_open = false
 		vehicle_panel = null
-	if is_instance_valid(construction):
-		construction.on_page_changed(kind)
 	screen = kind
 	selection = {}
 	grids.clear()
@@ -335,7 +325,7 @@ func use_hotspot(kind: String) -> void:
 			trade_supplies = false
 			show_trade()
 		"rest": show_rest()
-		"preparation": show_furniture_storage("preparation")
+		"preparation": show_gear()
 		"gear":
 			loadout = {"heavy": false, "inventory_tools":true}
 			state.sync_carried_tools()
@@ -809,32 +799,6 @@ func confirm_departure() -> void:
 	var debt_note := added_debt_note(previous_debt)
 	begin_surface(AUTHORED_EXPLORATION, "防护服已租用" + debt_note if not debt_note.is_empty() else "")
 
-# The standalone content editor can still preview its JSON map independently of departure.
-func preview_shared_map() -> void:
-	var previous_debt := state.debt
-	var level := SharedMap.level(state.world_seed, state.day)
-	var portals := SharedMap.stations(level)
-	if not portals.has(state.station):
-		report("本站未配置探索出入口。")
-		return
-	var station := SharedMap.station_node(state.station, portals[state.station], level)
-	var loot_station: String = level.get("loot_station", state.station)
-	var problem := state.depart(loadout, station.radiation, loot_station)
-	station.free()
-	if problem.is_empty():
-		if not level.is_empty():
-			var points: Array = level.get("loot",[])
-			while state.trip_loot.size() < points.size():
-				state.trip_loot.append(["copper","book","tools","aaa"][state.station_roll(loot_station,"editor-loot/%d" % state.trip_loot.size(),3)])
-			for i in range(points.size()):
-				if points[i].has("choices"):
-					state.trip_loot[i] = preload("res://scripts/exploration/loot_table.gd").roll(state,points[i],loot_station,i)
-				elif not points[i].get("kind","").is_empty(): state.trip_loot[i] = points[i].kind
-		var debt_note := added_debt_note(previous_debt)
-		begin_surface(SHARED_MAP_PREVIEW, "防护服已租用" + debt_note if not debt_note.is_empty() else "")
-	else:
-		report(problem)
-
 func begin_surface(scene: PackedScene, message: String) -> void:
 	begin_page("surface", scene)
 	view.configure(self)
@@ -1054,8 +1018,21 @@ func return_to_menu() -> void:
 	add_child(dialog)
 	dialog.popup_centered()
 
+func set_story_settings_hidden(hidden: bool) -> void:
+	story_settings_hidden = hidden
+	var single_cabin := screen == "cabin" and use_authored_cabin and state.carriage_count == 1
+	$SettingsButton.visible = not hidden and not single_cabin
+	if not is_instance_valid(view):
+		return
+	var cabin := view.get_node_or_null("CabinArtwork")
+	if cabin:
+		cabin.set_settings_visible(not hidden)
+	var hud := view.get_node_or_null("PsdHudOverlay")
+	if hud:
+		hud.set_pause_visible(not hidden)
+
 func show_settings() -> void:
-	if is_instance_valid(settings_panel):
+	if story_settings_hidden or is_instance_valid(settings_panel):
 		return
 	if is_instance_valid(home_backdrop):
 		home_backdrop.dragging = false
@@ -1145,10 +1122,6 @@ func quick_pickup_slots(slots:Array)->int:
 		clear_selection();update_surface_pack(true);surface_block.update_interaction_visuals()
 	return count
 
-
-func show_furniture_storage(kind: String) -> void:
-	var panel:=preload("res://scripts/construction/storage_editor.gd").new()
-	add_child(panel);panel.configure(self,kind)
 
 func toggle_equipped_bag() -> void:
 	if state.backpack_item.is_empty():report("请先装备背包物品。");return

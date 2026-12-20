@@ -48,7 +48,7 @@ func setup(ui_font: Font, location: String, destination: String, on_select: Call
 	reload_network()
 	font = ui_font
 	for image in _network.get("textures",[]):
-		map_textures[image.id] = preload("res://scripts/commerce/customer_catalog.gd").load_texture(image.texture)
+		map_textures[image.id] = preload("res://scripts/content/project_texture.gd").load_texture(image.texture)
 	current = location
 	selected = destination
 	planned = route(location, destination)

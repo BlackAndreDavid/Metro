@@ -19,12 +19,13 @@ func run()->void:
 	Rail.LINES=[[91,"aabbcc",["邮电新村","四平路","南京东路","邮电新村"]]]
 	check(Rail.route("邮电新村","南京东路")==["邮电新村","南京东路"],"new closed route connects last and first stops")
 	Rail.LINES=original_lines
-	var map:=Rail.new();root.add_child(map);map.size=Vector2(849,505)
-	var font:=SystemFont.new();font.font_names=PackedStringArray(["sans-serif"])
-	map.setup(font,"邮电新村","四平路",func(_station:String):pass)
-	check(map.map_textures.get("network_base")!=null,"texture layer renders from the same saved map document")
-	check(map.get_child_count()==Rail.STATIONS.size()*2,"edited station positions still create clickable map and label targets")
+	var page = load("res://scenes/map/network_page.tscn").instantiate()
+	root.add_child(page)
+	var map = page.get_node("MapViewport/RailMap")
+	map.setup_psd("邮电新村","四平路")
+	check(map.map_world.get_node("LineGreyLayer").get_child_count()>0,"official artwork loads without the retired map texture")
+	check(map.hotspots_layer.get_child_count()==map.interactive_stations.size(),"official station positions create the clickable destinations")
 	await process_frame
-	map.queue_free();await process_frame
+	page.queue_free();await process_frame
 	if failures==0:print("NETWORK_RUNTIME_OK")
 	quit(1 if failures else 0)

@@ -1064,21 +1064,5 @@
     "width": 1500,
     "height": 1150
   },
-  "textures": [
-    {
-      "id": "network_base",
-      "texture": "res://assets/maps/network_base.png",
-      "position": [
-        0,
-        0
-      ],
-      "size": [
-        1500,
-        1150
-      ],
-      "rotation": 0,
-      "opacity": 1,
-      "visible": true
-    }
-  ]
+  "textures": []
 }

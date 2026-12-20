@@ -2,7 +2,6 @@ extends RefCounted
 ## Explicit, lossless cargo repacking. Never edits the original or guesses missing definitions.
 const State=preload("res://scripts/cabin_state.gd")
 const Items=preload("res://scripts/items/item_catalog.gd")
-const Orders=preload("res://scripts/commerce/customer_orders.gd")
 static func repair(raw: Dictionary, stations: Array) -> Dictionary:
 	var candidate:=raw.duplicate(true)
 	var containers: Array = ["bag","locker","preparation"] if int(raw.get("version",0)) >= 17 else ["bag","locker"]
@@ -23,17 +22,8 @@ static func repair(raw: Dictionary, stations: Array) -> Dictionary:
 	if not active is Dictionary:return {"error":"主动位数据损坏。"}
 	candidate.active_item={}
 	var notes:PackedStringArray=[]
-	if candidate.get("customer_visits") is Dictionary and not Orders.valid_saved(candidate.customer_visits):
-		for record in candidate.customer_visits.values():
-			if not record is Dictionary or not record.get("active") is Dictionary:continue
-			var order:Dictionary=record.active
-			if order.is_empty():continue
-			if order.get("status")=="open" and (record.get("dismissed") is float or record.get("dismissed") is int):record.dismissed+=1
-			if candidate.get("dialogue_progress") is Dictionary:candidate.dialogue_progress.erase(order.get("id",""))
-			record.active={}
-		notes.append("清理失效的当前订单，保留交易账目和已用顾客次数")
 	var validator:=State.new()
-	if not validator.load_data(candidate,stations):return {"error":"核心进度、家具或资金字段未通过校验，未修改原存档。请恢复匹配版本或使用备份。"}
+	if not validator.load_data(candidate,stations):return {"error":"核心进度或资金字段未通过校验，未修改原存档。请恢复匹配版本或使用备份。"}
 	var bag:Array[Dictionary]=[];var locker:Array[Dictionary]=[];var preparation:Array[Dictionary]=[]
 	var packed:Dictionary={"bag":bag,"locker":locker,"preparation":preparation}
 	for name in containers:
@@ -74,7 +64,7 @@ static func repair(raw: Dictionary, stations: Array) -> Dictionary:
 				var result: Dictionary=validator.Equipment.pack(validator,items,validator.grid_size(name))
 				if not result.is_empty():packed[name]=result.entries;candidate[name]=result.entries;placed=true;break
 			if not placed:return {"error":"主动位物品已超出2×2，且其他储物格不足；原文件未修改。"}
-	if not validator.load_data(candidate,stations):return {"error":"整理后仍未通过完整校验，原存档未修改（请检查重复家具所有权等数据）。"}
+	if not validator.load_data(candidate,stations):return {"error":"整理后仍未通过完整校验，原存档未修改。"}
 	notes.append("保留全部物品，按当前占位重新整理背包和柜子")
 	return {"data":validator.save_data().duplicate(true),"notes":"；".join(notes)}
 

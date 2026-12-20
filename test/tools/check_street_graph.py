@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise graph edits and then start normal exploration in an isolated, imported Game."""
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -39,15 +40,18 @@ def main():
             "国权路": {"x": 2700, "prompt": "走向邮电新村"},
             "邮电新村": {"x": 3100, "prompt": "返回国权路"},
         })
-        art_files = set()
+        rotations = {}
         for end in link["ends"]:
             station = end["station"]
             document = editor.street_scene(station)
             nodes = {node["path"]: node for node in document["nodes"]}
             destination = "邮电新村" if station == "国权路" else "国权路"
             assert nodes[end["path"]]["name"] == "前往" + destination
-            art_files.add(nodes[end["path"] + "/Art"]["fields"]["texture"].rsplit("/", 1)[-1])
-        assert art_files == {"link_front.png", "link_back.png"}
+            art = nodes[end["path"] + "/Art"]["fields"]
+            assert art["texture"].endswith("/link_front.png")
+            rotations[station] = art["rotation_degrees"]
+        assert math.isclose(rotations["国权路"], 90.0, abs_tol=0.001)
+        assert math.isclose(rotations["邮电新村"], -90.0, abs_tol=0.001)
         result = subprocess.run([godot, "--headless", "--path", str(editor.GAME), "--script",
                                  str(root / "test/cases/test_street_graph_runtime.gd"), "--quit-after", "360", "--", link["id"]],
                                 capture_output=True, encoding="utf-8", errors="replace", timeout=35)

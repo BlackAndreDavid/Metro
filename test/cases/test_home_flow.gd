@@ -11,7 +11,6 @@ func check(ok: bool, description: String) -> void:
 		push_error(description)
 
 func _initialize() -> void:
-	load(get_script().resource_path.get_base_dir()+"/support/furniture_fixtures.gd").canonical_profile()
 	call_deferred("run")
 
 func mouse_button(at: Vector2, pressed: bool) -> InputEventMouseButton:
@@ -28,8 +27,6 @@ func run() -> void:
 	home.use_authored_cabin = false
 	root.add_child(home)
 	await process_frame
-	home.state.place_furniture("computer", home.state.Furniture.default_placement("computer"))
-	home.state.place_furniture("bed", home.state.Furniture.default_placement("bed"))
 	home.show_cabin()
 	await process_frame
 	check(home.name == "Home", "renamed home scene")
@@ -57,7 +54,7 @@ func run() -> void:
 	check(backdrop.offset.is_equal_approx(Vector2(35, 14)), "gentle drag sensitivity")
 	backdrop.pan_by(-backdrop.offset)
 	# Exercise real GUI routing on the computer tag, including click-vs-drag.
-	var tag = backdrop.get_node("Carriage/FurnitureSlots/Computer")
+	var tag = backdrop.get_node("Carriage/Computer")
 	var hit := Vector2.ZERO
 	for y in range(tag.padded_image.get_height()):
 		for x in range(tag.padded_image.get_width()):
@@ -106,14 +103,15 @@ func run() -> void:
 	home.show_settings()
 	check(paused, "settings pauses gameplay")
 	var panel = home.settings_panel
-	check(panel.get_node("Center/Panel/Margin/Items/Return").visible, "return menu integrated")
+	var return_button: Button = panel.find_child("ReturnBtn", true, false)
+	check(return_button != null and return_button.visible, "return menu integrated")
 	panel.volume.value = 0.4
 	var config := ConfigFile.new()
 	check(config.load("user://settings.cfg") == OK and is_equal_approx(config.get_value("audio", "volume"), 0.4), "volume saved")
 	panel.fullscreen.button_pressed = not panel.fullscreen.button_pressed
 	config.load("user://settings.cfg")
 	check(config.get_value("display", "fullscreen") == panel.fullscreen.button_pressed, "fullscreen preference saved")
-	panel.get_node("Center/Panel/Margin/Items/Return").pressed.emit()
+	return_button.pressed.emit()
 	check(home.has_node("ReturnConfirmation") and paused, "settings return opens confirmation while paused")
 	home.get_node("ReturnConfirmation").canceled.emit()
 	check(is_instance_valid(home.settings_panel) and paused, "cancel return keeps settings open")
