@@ -19,6 +19,7 @@ signal chat_advance_requested
 signal chat_resend_requested
 signal chat_add_contact_requested(contact_name: String)
 signal chat_closed
+signal chat_choice_requested(index: int)
 
 const PSD_LAYOUT_PATH := "res://content/pasocol_psd_layout.json"
 const MAP_LAYOUT_PATH := "res://content/metro_psd_layout.json"
@@ -100,6 +101,7 @@ func _ready() -> void:
 	_chat_view.back_requested.connect(_exit_chat_view)
 	_chat_view.close_requested.connect(_close_contact_and_notify)
 	_chat_view.advance_requested.connect(func(): chat_advance_requested.emit())
+	_chat_view.choice_requested.connect(func(index: int): chat_choice_requested.emit(index))
 	_chat_view.resend_requested.connect(func(): chat_resend_requested.emit())
 	_chat_view.add_contact_requested.connect(func(nm: String): chat_add_contact_requested.emit(nm))
 	_contact_panel.add_child(_chat_view)

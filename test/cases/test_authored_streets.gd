@@ -313,8 +313,8 @@ func run() -> void:
 	native.player_x = street_one.to_local(exit_area.global_position).x
 	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
 	native.refresh_scene()
-	check(exit.outline != null and exit.outline.hovered and exit.outline.get_parent() == exit.get_node("../出口标记"),
-		"garage exit outlines the existing arrow artwork")
+	check(not garage.has_node("Middle/出口标记") and native.in_reach(exit),
+		"garage exit remains usable after removing its forward arrow")
 	press_e()
 	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100
 		and is_equal_approx(native.world_hero.position.y, arrival_position.y),

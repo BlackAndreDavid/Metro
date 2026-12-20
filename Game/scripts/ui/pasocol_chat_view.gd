@@ -553,7 +553,18 @@ func _build_contact_card(entry: Dictionary) -> Control:
 
 
 func _update_footer() -> void:
+	if _waiting_action == "choice":
+		for index in _choice_labels.size():
+			var choice := Button.new()
+			choice.text = _choice_labels[index]
+			choice.custom_minimum_size.y = 58
+			choice.pressed.connect(func(): choice_requested.emit(index))
+			_msg_list.add_child(choice)
 	match _waiting_action:
+		"choice":
+			_footer_hint.text = "请选择回复"
+			_footer_btn.text = "等待选择"
+			_footer_btn.disabled = true
 		"stream":
 			_footer_hint.text = "正在接收消息 · 点击聊天区或空格加速"
 			_footer_btn.text = "继续"

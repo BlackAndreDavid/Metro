@@ -651,7 +651,12 @@ func show_news() -> void:
 
 func show_computer() -> void:
 	begin_page("computer", page_scene("res://scenes/ui/pasocol_desktop.tscn"))
-	view.setup(state)
+	view.setup(state, story)
+	view.chat_contact_opened.connect(story.open_chat_contact)
+	view.chat_advance_requested.connect(story.advance)
+	view.chat_resend_requested.connect(story.chat_action_resend)
+	view.chat_add_contact_requested.connect(story.chat_action_add_contact)
+	view.chat_choice_requested.connect(story.select_chat_choice)
 	view.open_map_requested.connect(show_map)
 	view.install_requested.connect(func(): story.notify("install"))
 	view.back_requested.connect(show_cabin)

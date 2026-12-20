@@ -520,13 +520,30 @@ def upgrade_dialogue(data):
 
 def dialogue_document():
     raw = (GAME/'content/dialogue.json').read_bytes()
-    return {'definition':upgrade_dialogue(json.loads(raw)), 'revision':hashlib.sha256(raw).hexdigest(),
+    definition = upgrade_dialogue(json.loads(raw))
+    definition['editor_quests'] = read(GAME/'content/quests.json')['quests']
+    revision = hashlib.sha256(raw + (GAME/'content/quests.json').read_bytes()).hexdigest()
+    return {'definition':definition, 'revision':revision,
             'layout':read(GAME/'content/dialogue_layout.json'),
             'scenes':[{'id':key, 'name':name, 'path':path, 'preview':DIALOGUE_SCENE_PREVIEWS.get(key,'')}
                       for key,(name,path) in DIALOGUE_SCENES.items()]}
 
 def validate_dialogue(data):
     require(isinstance(data,dict) and data.get('version') == 1, '剧情文件版本不匹配')
+    if 'editor_quests' in data:
+        quests = data['editor_quests']
+        require(isinstance(quests,list),'任务目录需要列表')
+        ids = set()
+        for quest in quests:
+            require(isinstance(quest,dict) and isinstance(quest.get('id'),str) and ID.fullmatch(quest['id']) and quest['id'] not in ids,'任务 ID 无效或重复')
+            ids.add(quest['id'])
+            for field in ('title','unlock'):
+                require(isinstance(quest.get(field),str) and quest[field].strip(),'任务缺少 '+field)
+            require(isinstance(quest.get('complete',''),str),'完成条件需要文字')
+            require('repair_level' in quest or bool(quest.get('complete')),'请设置任务完成条件')
+            if 'repair_level' in quest: require(integer(quest['repair_level'],1,10),'检查汽修目标等级')
+        for quest in quests:
+            require(isinstance(quest.get('requires',[]),list) and all(key in ids and key!=quest['id'] for key in quest.get('requires',[])),'前置任务不存在')
     scenes = data.get('editor_scenes', [])
     require(isinstance(scenes,list) and len(scenes) <= 100, '场景目录格式无效')
     paths = set(path for _,path in DIALOGUE_SCENES.values())
@@ -631,7 +648,14 @@ def save_dialogue(data):
                 pending.extend(edge['next'] for group in ('branches','choices') for edge in node.get(group,[]))
             orphaned = sorted(new_segments - reachable)
             require(not orphaned,'新增对话段必须接入某一幕：'+'、'.join(orphaned))
-        atomic(GAME/'content/dialogue.json',definition)
+        quests = definition.pop('editor_quests', None)
+        old_quests = (GAME/'content/quests.json').read_bytes()
+        try:
+            if quests is not None: atomic(GAME/'content/quests.json', {'quests':quests})
+            atomic(GAME/'content/dialogue.json',definition)
+        except OSError:
+            atomic(GAME/'content/quests.json',json.loads(old_quests))
+            raise
         return dialogue_document()
 
 class Handler(BaseHTTPRequestHandler):

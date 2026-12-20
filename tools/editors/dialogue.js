@@ -72,6 +72,7 @@
 <button id="stTabCharacters" role="tab" aria-controls="stCharacters" aria-selected="false" tabindex="-1">角色</button>
 <button id="stTabLayout" role="tab" aria-controls="stLayout" aria-selected="false" tabindex="-1">对白布局</button>
 <button id="stTabScenes" role="tab" aria-controls="stScenes" aria-selected="false" tabindex="-1">场景</button>
+<button id="stTabTasks" role="tab" aria-controls="stTasks" aria-selected="false" tabindex="-1">任务</button>
 </div><button data-do="undo">撤销</button><button data-do="redo">重做</button><span class="st-msg" role="status"></span></div>
 <section id="stPlot" class="st-panel st-plot" role="tabpanel" aria-labelledby="stTabPlot">
 <div class="st-tools"><button data-do="act">新建幕</button><button data-do="new" disabled>新建对话段</button><button data-do="copy" disabled>复制对话段</button><span id="stSegmentHelp" class="st-small"></span></div>
@@ -118,6 +119,10 @@
 <button id="stSceneOpen" type="button">在 Godot 中打开</button><button id="stScenePlay" type="button">在 Godot 中预览场景</button><button id="stSceneRemove" type="button" hidden>移除登记</button>
 <form id="stSceneForm" hidden><label>名称<input name="title" required></label><label>场景路径<input name="path" required placeholder="res://scenes/… .tscn"></label><label>预览 PNG 路径（可选）<input name="preview" placeholder="res://assets/… .png"></label><button type="submit">添加到场景目录</button></form></div>
 <div><strong>场景预览</strong><img id="stSceneImage" class="st-visual" alt="场景预览" hidden><p id="stSceneImageEmpty" class="st-small">可用 Godot 预览实际场景。</p><p id="stSceneContext" class="st-small"></p><button type="button" data-do="godot-preview">播放当前段草稿</button></div>
+</div></section>
+<section id="stTasks" class="st-panel" role="tabpanel" aria-labelledby="stTabTasks" hidden><div class="st-columns st-workspace">
+<div><div id="stTaskList" class="st-list"></div><button id="stTaskAdd">新增任务</button></div>
+<div id="stTaskForm"></div><div><strong>任务预览</strong><h3 id="stTaskTitle"></h3><p id="stTaskPreview"></p><p class="st-small">解锁与完成条件使用现有剧情标记，可由幕或对话段设置。</p></div>
 </div></section>`
   const q = sel => page.querySelector(sel)
   const inputs = ['Title','Style','Next','Wait','Guide','Focus','Speed','Auto','More']
@@ -128,6 +133,7 @@
   let book,revision,id,act,line,layoutDefaults,undo=[],redo=[],dirty=false,invalidDraft=''
   let stageLayout,stageMode,stageOptions,drag,typing,portraitPlayback,playbackText='',shownCharacters=0
   let builtInScenes=[],selectedScene='',castPlayback
+  let selectedTask=''
   const stage=q('#stLayout .st-stage'),playback=q('#stPlayback .st-stage'),imageBottoms=new Map()
   const portraitAsset='/asset?path='
   const defaultPortrait='res://assets/textures/ui_shop/mainchr.png'
@@ -162,6 +168,7 @@
     if(book&&(tab.id==='stTabPlot'||tab.id==='stTabLayout'))preview()
     if(book&&tab.id==='stTabCharacters')previewCast()
     if(book&&tab.id==='stTabScenes')renderScenes()
+    if(book&&tab.id==='stTabTasks')renderTasks()
   }
   for(const tab of tabs){
     tab.onclick=()=>showPage(tab)
@@ -815,6 +822,44 @@
       book.editor_scenes=book.editor_scenes.filter(scene=>scene.path!==current.path)
       renderScenes()
     }
+  }
+  function renderTasks(){
+    const quests=book.editor_quests||[]
+    const task=quests.find(q=>q.id===selectedTask)||quests[0]
+    field('TaskList').replaceChildren(...quests.map(item=>{
+      const control=button(item.title,()=>{selectedTask=item.id;renderTasks()})
+      control.classList.toggle('active',item===task)
+      return control
+    }))
+    field('TaskForm').replaceChildren()
+    if(!task){field('TaskTitle').textContent='暂无任务';field('TaskPreview').textContent='';return}
+    selectedTask=task.id
+    for(const [key,title] of [['id','任务 ID'],['group','分组'],['title','标题'],['progress_text','任务说明'],['unlock','解锁剧情标记'],['complete','完成剧情标记'],['requires','前置任务 ID（逗号分隔）'],['repair_level','汽修目标等级（可选）'],['station_hint','站点提示'],['reward','奖励说明'],['toast_title','通知标题'],['toast_body','通知内容']]){
+      const label=document.createElement('label')
+      label.textContent=title
+      const input=document.createElement('input')
+      input.value=key==='requires'?(task[key]||[]).join(','):task[key]??''
+      input.onchange=()=>{
+        checkpoint()
+        if(key==='repair_level'){if(input.value)task[key]=Number(input.value);else delete task[key]}
+        else if(key==='requires')task[key]=split(input.value)
+        else task[key]=input.value.trim()
+        if(key==='id')selectedTask=task.id
+        renderTasks()
+      }
+      label.append(input);field('TaskForm').append(label)
+    }
+    field('TaskTitle').textContent=task.title
+    field('TaskPreview').textContent=[task.group,task.progress_text,task.station_hint,task.reward].filter(Boolean).join('\n')
+  }
+  field('TaskAdd').onclick=()=>{
+    checkpoint()
+    book.editor_quests??=[]
+    let index=1
+    while(book.editor_quests.some(q=>q.id==='task_'+index))index++
+    selectedTask='task_'+index
+    book.editor_quests.push({id:selectedTask,title:'新任务',group:'待办',unlock:'independent',complete:selectedTask+'_done',progress_text:'',requires:[]})
+    renderTasks()
   }
   field('SceneAdd').onclick=()=>{
     const form=field('SceneForm')
