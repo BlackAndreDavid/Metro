@@ -272,7 +272,8 @@ func refresh_scene() -> void:
 	if active_garage != null: apply_parallax(active_garage)
 	world_hero.place(Vector2(player_x, player_feet_y()), facing)
 	for slot in range(loot_pieces.size()):
-		loot_pieces[slot].visible = not state.ground_kind(slot).is_empty()
+		var piece: Piece = loot_pieces[slot]
+		piece.visible = not state.ground_kind(slot).is_empty() and belongs_here(piece)
 	update_lighting()
 	auto_manage_flashlight()
 
@@ -314,6 +315,8 @@ func interaction() -> Dictionary:
 			Piece.Kind.LINK:
 				var other := destination(piece)
 				caption = "前往 " + other[0].display_name if not other.is_empty() else "出口尚未连接"
+				if not other.is_empty() and not piece.link_prompt.is_empty():
+					caption = piece.link_prompt
 			Piece.Kind.STATION: caption = "从 %s 撤离" % piece.station_name
 			Piece.Kind.BUILDING: caption = "进入 " + caption
 			Piece.Kind.PICKUP:

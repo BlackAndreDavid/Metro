@@ -1,5 +1,7 @@
 # 内容编辑器操作手册
 
+车厢教学、钼钼与地表字幕使用「主线对话」编辑，保存到 `Game/content/dialogue.json`。详见[节点、触发条件与演出说明](../../Game/DIALOGUE.md)。原客户对话事件线仍在各自的编辑页。
+
 本工具以独立桌面程序编辑地铁线路图、客户/NPC、对话事件线和站点探索地图。程序及内部内容服务共用 `tools/editors/`；Godot 轻量启动器位于 `Game/addons/metro_content_editor/`，操作同一份 `Game/`。
 
 ## 1. 启用 Godot 启动入口

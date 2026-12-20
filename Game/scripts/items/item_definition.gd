@@ -3,6 +3,7 @@ extends Resource
 ## Storable objects have inventory orientation independent of furniture pose.
 @export var id := ""
 @export var display_name := ""
+@export_multiline var description := ""
 @export var inventory_size := Vector2i.ONE
 @export_file("*.png") var texture_path := ""
 @export var furniture_kind := ""
@@ -45,6 +46,7 @@ static func from_data(data: Dictionary) -> Resource:
 	var result = load("res://scripts/items/item_definition.gd").new()
 	result.id = data.get("runtime_id",data.id)
 	result.display_name = data.get("name",data.id)
+	result.description = data.get("description","")
 	result.inventory_size = Vector2i(int(data.get("width",1)),int(data.get("height",1)))
 	for cell in data.get("cells",[]):result.occupancy.append(Vector2i(int(cell[0]),int(cell[1])))
 	result.texture_binding = data.get("texture_binding",{}).duplicate(true)

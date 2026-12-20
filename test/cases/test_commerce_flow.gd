@@ -1,146 +1,207 @@
 extends SceneTree
-const Orders = preload("res://scripts/commerce/customer_orders.gd")
-var failures := 0
+
 var checks := 0
+var failures := 0
+
+
 func check(ok: bool, message: String) -> void:
 	checks += 1
 	if not ok:
 		failures += 1
 		push_error(message)
+
+
 func _initialize() -> void:
-	load(get_script().resource_path.get_base_dir()+"/support/furniture_fixtures.gd").canonical_profile()
+	load(get_script().resource_path.get_base_dir() + "/support/furniture_fixtures.gd").canonical_profile()
 	call_deferred("run")
-func button(at: Vector2, pressed: bool) -> void:
-	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
-	event.pressed = pressed
-	event.position = at
-	event.global_position = at
-	root.push_input(event)
-func motion(at: Vector2, relative: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.position = at
-	event.global_position = at
-	event.relative = relative
-	event.button_mask = MOUSE_BUTTON_MASK_LEFT
-	root.push_input(event)
-func click(node: Control) -> void:
+
+
+func _button(at: Vector2, pressed: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = at
+	ev.global_position = at
+	root.push_input(ev)
+
+
+func _motion(at: Vector2, relative: Vector2, mask: int = 0) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = at
+	ev.global_position = at
+	ev.relative = relative
+	ev.button_mask = mask
+	root.push_input(ev)
+
+
+func _to_screen(node: Control) -> Vector2:
+	# Convert 3840x2160 SubViewport local rect center to 1280x720 root screen coordinates.
+	return node.get_global_rect().get_center() / 3.0
+
+
+func _click_vp(node: Control) -> void:
 	await process_frame
-	var at := node.get_global_rect().get_center()
-	button(at,true)
-	button(at,false)
+	var at := _to_screen(node)
+	_button(at, true)
+	_button(at, false)
 	await process_frame
-func drag(card: Control, basket: Control, arriving: Control = null) -> void:
+
+
+func _drag_vp(src: Control, dst: Control) -> void:
 	await process_frame
-	var start := card.get_global_rect().get_center()
-	var target := basket.get_global_rect().end-Vector2(24,24)
-	button(start,true)
-	motion(start+Vector2(24,0),Vector2(24,0))
+	var start := _to_screen(src)
+	var target := _to_screen(dst)
+	_button(start, true)
+	_motion(start + Vector2(18, 0), Vector2(18, 0), MOUSE_BUTTON_MASK_LEFT)
 	await process_frame
-	check(root.gui_is_dragging(), "real mouse motion starts native drag")
-	if arriving != null:
-		arriving.advance(arriving.approach_seconds)
-		await process_frame
-		check(root.gui_is_dragging(), "customer arrival preserves ongoing drag")
-	motion(target,target-start-Vector2(24,0))
+	check(root.gui_is_dragging(), "real mouse drag starts native drag on shop/locker item")
+	_motion(target, target - start - Vector2(18, 0), MOUSE_BUTTON_MASK_LEFT)
 	await process_frame
-	button(target,false)
+	_button(target, false)
 	await process_frame
-func bag_id(state,kind: String) -> int:
-	for entry in state.inventory:
-		if entry.kind == kind: return entry.id
+
+
+func _locker_id(state, kind: String) -> int:
+	for entry in state.locker:
+		if entry.kind == kind:
+			return int(entry.id)
 	return -1
+
+
 func run() -> void:
-	root.size = Vector2i(1280,720)
+	var capture_dir := OS.get_environment("METRO_CAPTURE_DIR")
+	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
 	home.use_authored_cabin = false
 	root.add_child(home)
 	home.show_cabin()
 	await process_frame
+
+	# Switch to 四平路 (has rich stock & demand) and seed locker items including y>=3 safe remap test
+	home.state.station = "四平路"
+	home.state.account = 200.0
+	home.state.debt = 0.0
+	home.state.add_supply("water", "locker")
+	home.state.add_supply("meds", "locker")
+	# Place an item explicitly at y=4 (beyond 12x3 visual rows) to verify safe display remap without data loss
+	var deep_entry: Dictionary = home.state.make_entry("ration", Vector2i(0, 4), false)
+	home.state.locker.append(deep_entry)
+	var deep_id := int(deep_entry.id)
+
 	var hotspot = home.home_backdrop.get_node("Carriage/WallFixtures/Window")
-	check(not hotspot.has_node("Customer"), "Home keeps original window without visitors")
-	var original: Image = load("res://assets/textures/Window.png").get_image()
-	original.convert(Image.FORMAT_RGBA8)
-	check(hotspot.padded_image.get_region(Rect2i(Vector2i(2,2),original.get_size())).get_data() == original.get_data(), "Home furniture uses the independent window source pixels")
-	await click(hotspot)
-	check(home.screen == "trade" and home.view.scene_file_path == "res://scenes/commerce/trade.tscn", "original hotspot opens transaction scene")
-	var scene = home.view
-	var window = scene.get_node("Panel/CustomerWindow")
-	window.set_process(false)
-	var order := Orders.ensure(home.state)
-	window.show_customer(int(order.visitor))
-	check(window.size.x > 280 and window.size.y > 320, "customer window enlarged in both dimensions")
-	check(window.portrait.texture is AtlasTexture and window.portrait.texture.region == Rect2(0,0,48,44), "window displays only upper body from independent full-body source")
-	check(window.portrait.position.x < 0, "visitor starts left of window")
-	var start_x: float = window.portrait.position.x
-	window.advance(window.approach_seconds/2)
-	check(window.portrait.position.x > start_x and window.portrait.modulate.a < 1, "visitor moves left to right while entering")
-	window.advance(window.approach_seconds/2)
-	var center: float = window.portrait.position.x
-	window.advance(100)
-	check(window.phase == "stay" and window.portrait.position.x == center, "unfinished visitor waits indefinitely")
-	var battery = scene.find_child("Bag_"+str(bag_id(home.state,"aaa")),true,false)
-	window.show_customer(int(order.visitor))
-	await drag(battery,scene.get_node("Panel/Basket"),window)
-	check(scene.selection.is_empty() and "类别" in scene.get_node("Panel/Status").text, "wrong category drop rejected visibly")
-	var initial_budget: float = order.budget
-	order.budget = 1.0
-	scene.refresh("")
-	var water_id := bag_id(home.state,"water")
-	await drag(scene.find_child("Bag_"+str(water_id),true,false),scene.get_node("Panel/Basket"))
-	check(scene.selection.size() == 1 and scene.get_node("Panel/Confirm").disabled and "买不起" in scene.get_node("Panel/Status").text, "over-budget drag shows cannot afford and disables confirmation")
-	check(home.state.find_entry("bag",water_id).size() > 0, "dragging reserves selection without consuming inventory")
-	await click(scene.find_child("Remove_0",true,false))
-	check(scene.selection.is_empty(), "selected item can be removed")
-	order.budget = initial_budget
-	scene.refresh("")
-	await drag(scene.find_child("Bag_"+str(water_id),true,false),scene.get_node("Panel/Basket"))
-	check(scene.selection.size() == 1 and not scene.get_node("Panel/Confirm").disabled, "valid native drag enables confirmation")
-	var quote := Orders.preview(home.state,scene.selection)
-	var account: float = home.state.account
-	await click(scene.get_node("Panel/Confirm"))
-	check(home.state.find_entry("bag",water_id).is_empty() and is_equal_approx(home.state.account,account+quote.total), "confirm button commits exactly selected goods")
-	check(is_equal_approx(order.budget,initial_budget-quote.total) and order.status == "completed", "customer purchase reduces budget and completes one order")
-	check(window.phase == "depart" and Orders.record(home.state).arrived == 1, "new visitor waits until completed customer exits")
-	window.advance(window.depart_seconds/2)
-	check(window.portrait.position.x > center, "completed visitor leaves towards right")
-	window.advance(window.depart_seconds/2)
-	check(Orders.record(home.state).arrived == 2 and Orders.record(home.state).active.side == "sell", "next customer gets independent order after exit")
-	var second_id: String = Orders.record(home.state).active.id
-	await click(scene.get_node("Panel/Close"))
-	check(home.screen == "cabin" and not is_instance_valid(window), "leaving transaction removes customer visuals from Home")
-	await click(home.home_backdrop.get_node("Carriage/WallFixtures/Window"))
-	scene = home.view
-	window = scene.get_node("Panel/CustomerWindow")
-	window.set_process(false)
-	window.advance(window.approach_seconds)
-	order = Orders.ensure(home.state)
-	check(order.id == second_id and Orders.record(home.state).arrived == 2, "reopening resumes same order without refreshing quota")
-	var kind: String = order.stock.keys()[0]
-	var count: int = home.state.supply_count(kind)
-	var budget: float = order.budget
-	await drag(scene.find_child("Stock_"+kind,true,false),scene.get_node("Panel/Basket"))
-	quote = Orders.preview(home.state,scene.selection)
-	await click(scene.get_node("Panel/Confirm"))
-	check(home.state.supply_count(kind) == count+1 and is_equal_approx(order.budget,budget+quote.total), "customer sale via drag and confirm increases customer budget")
-	window.advance(window.depart_seconds)
-	window.advance(window.approach_seconds/2)
-	var unfinished := Orders.ensure(home.state)
-	var untouched: Array = home.state.inventory.duplicate(true)
-	var money: float = home.state.account
-	var visitor_budget: float = unfinished.budget
-	var position_before: float = window.portrait.position.x
-	await click(scene.get_node("Panel/Dismiss"))
-	check(unfinished.status == "dismissed" and window.phase == "depart" and window.portrait.position.x == position_before, "dismiss button ends order and exits right without teleporting")
-	check(home.state.inventory == untouched and home.state.account == money and unfinished.budget == visitor_budget and scene.selection.is_empty(), "dismiss clears selection without settlement")
-	check(Orders.record(home.state).dismissed == 1 and Orders.record(home.state).completed == 2 and Orders.record(home.state).arrived == 3, "UI dismissal preserves daily visit accounting")
-	await click(scene.get_node("Panel/Close"))
-	home.state.customer_visits[home.state.station] = {"arrived":Orders.daily_limit(home.state.station),"completed":Orders.daily_limit(home.state.station),"dismissed":0,"active":{}}
-	await click(home.home_backdrop.get_node("Carriage/WallFixtures/Window"))
-	scene = home.view
-	check("今日顾客已全部接待" in scene.get_node("Panel/Order").text and scene.get_node("Panel/Confirm").disabled and scene.window.phase == "empty", "daily cap displays empty window and blocks additional trades")
+	await _click_vp_direct(hotspot)
+	await process_frame
+	await process_frame
+
+	check(home.screen == "trade" and home.view.scene_file_path == "res://scenes/commerce/trade.tscn", "window hotspot opens PSD trade scene")
+	var trade = home.view
+	var r: Control = trade.get_node("ViewportContainer/Viewport/Root3840")
+
+	# Verify core PSD layers exist & demand list populated
+	var demand_list: VBoxContainer = r.get_node("DemandScroll/DemandList")
+	check(demand_list.get_child_count() >= 4, "demand list shows current station acquisitions")
+	var buy_tray: Control = r.get_node("TrayLayer/BuyTray")
+	var sell_tray: Control = r.get_node("TrayLayer/SellTray")
+	var bell_btn: TextureButton = r.get_node("TradeBellGroup/BellBtn")
+	check(r.get_node("LockerClip/LockerGridBg").get_child_count() == 84, "locker displays full scrollable 12x7 = 84 grid cells")
+
+	# Verify y>=3 item is rendered at its true cell inside scrollable 12x7 locker
+	var deep_card: Control = r.get_node("LockerClip/LockerItemsLayer").get_node_or_null("Locker_%d" % deep_id)
+	check(deep_card != null and deep_card.position.y >= 540.0 and deep_card.position.y < 1260.0, "locker item with y>=3 renders inside full 12x7 scrollable grid")
+
+	# Verify hover selection box on buy side (red) and sell side (blue)
+	var shop_water: Control = r.get_node("ShopScroll/ShopContent/ShopItemsLayer").get_node_or_null("Shop_water")
+	var locker_meds_id := _locker_id(home.state, "meds")
+	var locker_meds: Control = r.get_node("LockerClip/LockerItemsLayer").get_node_or_null("Locker_%d" % locker_meds_id)
+	check(shop_water != null and locker_meds != null, "shop and locker item cards rendered")
+
+	trade.on_item_hover(locker_meds, true)
+	await process_frame
+	var sell_sel: ColorRect = r.get_node("LockerClip/LockerSelectionLayer/SellSelectionBox")
+	check(sell_sel.visible and r.get_node("LockerHoverCaption").visible, "hovering sellable locker item shows blue selection and caption")
+
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("shop_hover_sell.png"))
+
+	trade.on_item_hover(locker_meds, false)
+	trade.on_item_hover(shop_water, true)
+	await process_frame
+	var buy_sel: ColorRect = r.get_node("ShopScroll/ShopContent/ShopSelectionLayer/BuySelectionBox")
+	check(buy_sel.visible, "hovering purchasable shop item shows red selection box")
+	trade.on_item_hover(shop_water, false)
+
+	# Test atomic preview validation: empty trays rejected
+	var empty_quote: Dictionary = home.state.preview_container_trade([], [], "locker")
+	check(not empty_quote.problem.is_empty(), "empty trade rejected")
+
+	# Drag shop water into BuyTray & drag locker meds into SellTray
+	await _drag_vp(shop_water, buy_tray)
+	check(trade._buy_queue == ["water"], "dragging shop item queues it in buy tray")
+	# Re-fetch locker_meds since refresh() rebuilt the item nodes
+	locker_meds = r.get_node("LockerClip/LockerItemsLayer").get_node_or_null("Locker_%d" % locker_meds_id)
+	check(locker_meds != null, "locker meds still rendered after buy drag refresh")
+	await _drag_vp(locker_meds, sell_tray)
+	check(trade._sell_queue == [locker_meds_id], "dragging locker item queues it in sell tray")
+
+	# Capture screenshot with items queued on both trays
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("shop_both_trays.png"))
+
+	# Test clicking tray chip withdraws buy item, then re-queue for real trade
+	var buy_chip: Button = buy_tray.get_node("QueuedItems/BuyChip_0")
+	await _click_vp(buy_chip)
+	check(trade._buy_queue.is_empty(), "clicking queued buy chip withdraws item")
+	trade.queue_buy("water")
+	await process_frame
+
+	# Check sell/buy preview totals and commit via Bell click + Tween animation
+	var quote: Dictionary = home.state.preview_container_trade(trade._buy_queue, trade._sell_queue, "locker")
+	check(quote.problem.is_empty(), "bidirectional preview succeeds: " + str(quote.problem))
+	var acc_before: float = home.state.account
+	var buy_origin_y: float = buy_tray.position.y
+	var sell_origin_y: float = sell_tray.position.y
+	var locker_water_before: int = 0
+	for e in home.state.locker:
+		if e.kind == "water":
+			locker_water_before += 1
+
+	await _click_vp(bell_btn)
+	await create_timer(0.16).timeout
+	check(trade.is_animating(), "clicking bell starts push tween animation")
+	check(buy_tray.position.y > buy_origin_y and sell_tray.position.y < sell_origin_y, "buy tray slides down and sell tray slides up")
+
+	await create_timer(0.65).timeout
+	check(not trade.is_animating(), "trade tween finishes and unlocks UI")
+	check(is_equal_approx(buy_tray.position.y, buy_origin_y) and is_equal_approx(sell_tray.position.y, sell_origin_y), "both trays reset to origin after commit")
+	check(trade._buy_queue.is_empty() and trade._sell_queue.is_empty(), "queues cleared after commit")
+	check(home.state.find_entry("locker", locker_meds_id).is_empty(), "sold item removed from state.locker")
+	var locker_water_after: int = 0
+	for e in home.state.locker:
+		if e.kind == "water":
+			locker_water_after += 1
+	check(locker_water_after == locker_water_before + 1, "bought item stored directly into state.locker")
+	check(is_equal_approx(home.state.account, acc_before + float(quote.net_delta)), "account updated by exact net delta")
+
+	# Clicking return button goes back to cabin
+	var ret_btn: TextureButton = r.get_node("ReturnBtn")
+	await _click_vp(ret_btn)
+	check(home.screen == "cabin", "return button returns to cabin")
+
 	home.queue_free()
 	await process_frame
-	print("COMMERCE_FLOW: %d checks, %d failures" % [checks,failures])
-	if failures == 0: print("COMMERCE_FLOW_OK")
+	print("COMMERCE_FLOW: %d checks, %d failures" % [checks, failures])
+	if failures == 0:
+		print("COMMERCE_FLOW_OK")
 	quit(1 if failures else 0)
+
+
+func _click_vp_direct(node: Control) -> void:
+	await process_frame
+	var at := node.get_global_rect().get_center()
+	_button(at, true)
+	_button(at, false)
+	await process_frame

@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "psd_canvas": [
+    3840,
+    2160
+  ],
+  "dark_angle_opacities": [
+    0.6,
+    0.6
+  ],
+  "rects": {
+    "title_text": [
+      456,
+      326,
+      649,
+      61
+    ],
+    "skill_heading": [
+      3382,
+      179,
+      238,
+      114
+    ],
+    "return_btn": [
+      3240,
+      1863,
+      432,
+      138
+    ],
+    "return_text": [
+      3408,
+      1910,
+      93,
+      46
+    ],
+    "card_active_size": [
+      1057,
+      409
+    ],
+    "card_locked_size": [
+      1063,
+      410
+    ],
+    "action_circle_size": [
+      203,
+      203
+    ],
+    "thumb_icon_offset_in_circle": [
+      59,
+      39,
+      96,
+      121
+    ],
+    "wheel_bg": {
+      "1": [
+        1028,
+        1618,
+        670,
+        358
+      ],
+      "2": [
+        900,
+        1077,
+        670,
+        358
+      ],
+      "3": [
+        816,
+        544,
+        670,
+        358
+      ]
+    },
+    "left_wheels": {
+      "l1": [
+        245,
+        1660,
+        279,
+        280
+      ],
+      "l2": [
+        245,
+        1120,
+        279,
+        280
+      ],
+      "l3": [
+        245,
+        580,
+        279,
+        280
+      ]
+    },
+    "wheel_connectors": {
+      "12": [
+        320,
+        1225,
+        123,
+        612
+      ],
+      "23": [
+        320,
+        685,
+        123,
+        612
+      ]
+    },
+    "levels": {
+      "1": {
+        "card_active_pos": [
+          291,
+          1595
+        ],
+        "card_locked_pos": [
+          291,
+          1594
+        ],
+        "namebox_main": [
+          407,
+          1619,
+          570,
+          114
+        ],
+        "namebox_badge": [
+          932,
+          1632,
+          191,
+          61
+        ],
+        "circle_pos": [
+          1157,
+          1716
+        ],
+        "circle_rect": [
+          1181,
+          1740,
+          155,
+          155
+        ],
+        "parts_header_pos": [
+          578,
+          1776
+        ],
+        "parts_list_pos": [
+          535,
+          1839
+        ],
+        "wheel_bg_rect": [
+          1028,
+          1618,
+          670,
+          358
+        ]
+      },
+      "2": {
+        "card_active_pos": [
+          291,
+          1054
+        ],
+        "card_locked_pos": [
+          291,
+          1053
+        ],
+        "namebox_main": [
+          407,
+          1078,
+          570,
+          114
+        ],
+        "namebox_badge": [
+          931,
+          1091,
+          191,
+          61
+        ],
+        "circle_pos": [
+          1157,
+          1175
+        ],
+        "circle_rect": [
+          1181,
+          1199,
+          155,
+          155
+        ],
+        "parts_header_pos": [
+          576,
+          1235
+        ],
+        "parts_list_pos": [
+          540,
+          1298
+        ],
+        "wheel_bg_rect": [
+          900,
+          1077,
+          670,
+          358
+        ]
+      },
+      "3": {
+        "card_active_pos": [
+          291,
+          513
+        ],
+        "card_locked_pos": [
+          291,
+          512
+        ],
+        "namebox_main": [
+          335,
+          536,
+          570,
+          114
+        ],
+        "namebox_badge": [
+          851,
+          549,
+          191,
+          61
+        ],
+        "circle_pos": [
+          1157,
+          634
+        ],
+        "circle_rect": [
+          1181,
+          658,
+          155,
+          155
+        ],
+        "parts_header_pos": [
+          576,
+          694
+        ],
+        "parts_list_pos": [
+          542,
+          757
+        ],
+        "wheel_bg_rect": [
+          816,
+          544,
+          670,
+          358
+        ]
+      }
+    }
+  },
+  "typography": {
+    "title": {
+      "font": "Bold",
+      "size": 60,
+      "tracking": 100,
+      "color": "f15a24",
+      "inner_color": "f7931e"
+    },
+    "skill_heading": {
+      "font": "Bold",
+      "size": 120,
+      "tracking": 25,
+      "color": "d1d5d6"
+    },
+    "course_title": {
+      "font": "Medium",
+      "size": 48,
+      "tracking": 25,
+      "color": "d1d5d6"
+    },
+    "badge": {
+      "font": "Medium",
+      "size": 36,
+      "tracking": 25,
+      "color": "d1d5d6"
+    },
+    "body": {
+      "font": "Regular",
+      "size": 36,
+      "tracking": 100,
+      "color": "342743"
+    },
+    "cta": {
+      "font": "Bold",
+      "size": 48,
+      "tracking": 25,
+      "color": "d1d5d6"
+    },
+    "return": {
+      "font": "Medium",
+      "size": 48,
+      "tracking": 25,
+      "color": "cccccc"
+    }
+  }
+}

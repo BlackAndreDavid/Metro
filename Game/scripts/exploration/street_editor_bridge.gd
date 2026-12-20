@@ -37,7 +37,7 @@ func run() -> void:
 	if args.size() < 1:
 		result({"error": "缺少场景站点。"}, 1)
 		return
-	var scenes := District.station_scenes()
+	var scenes := District.editor_scenes()
 	if not scenes.has(args[0]):
 		result({"error": "该站未登记正式街景。"}, 1)
 		return
