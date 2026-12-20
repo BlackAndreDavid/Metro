@@ -35,35 +35,35 @@ func run() -> void:
 	if cabin == null:
 		quit(1)
 		return
-	var door: Button = cabin.get_node("Art/门/Hit")
+	var door: Button = cabin.get_node("ViewportContainer/Viewport/Root3840/CarriageWorld/HitsLayer/Hit_main_door")
 	var before := door.get_global_rect().position
 	cabin.pan_by(1500)
 	cabin._process(1.0)
-	check(cabin.target_x == cabin.travel_edges.y - cabin.view_width / 2 and door.get_global_rect().position.x < before.x,
+	check(cabin.target_x == cabin.max_scroll_x and door.get_global_rect().position.x < before.x,
 		"authored cabin can pan to the right edge, with interaction rect attached")
 	var neutral := door.get_global_rect().position
 	cabin.pan_by(-1500)
 	cabin._process(1.0)
-	check(cabin.target_x == cabin.travel_edges.x + cabin.view_width / 2 and door.get_global_rect().position.x > neutral.x,
+	check(cabin.target_x == 0 and door.get_global_rect().position.x > neutral.x,
 		"authored cabin can reach the left edge")
 	home.state.installed_charge = 100
 	home.state.station = "邮电新村"
 	home.state.car_power = 300
 	home.state.inventory.clear()
-	door.pressed.emit()
-	check(home.screen == "gear" and home.view.has_node("CabinArtwork"), "the PSD door opens the normal preparation page with the same backdrop")
-	var confirm: Button = home.view.content_panel.get_node("ConfirmDeparture")
-	var old_departure := false
-	for button in home.view.content_panel.find_children("*", "Button", true, false):
-		if button.text.begins_with("原街道出发"):
-			old_departure = true
-	check(not confirm.disabled and not old_departure, "authored station offers only the normal departure button")
+	home.state.account = 2000.0
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = confirm.get_global_rect().get_center()
+		event.position = door.get_global_rect().get_center() / 3.0
+		event.global_position = event.position
 		event.pressed = pressed
 		root.push_input(event, true)
+	cabin._process(0.25)
+	await process_frame
+	check(home.screen == "gear" and home.view.has_node("PreparePage"), "the PSD door opens the preparation page")
+	var confirm: Button = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
+	check(not confirm.disabled and not home.view.has_node("ConfirmDeparture"), "authored station offers only the normal departure button")
+	confirm.pressed.emit()
 	await process_frame
 	var native := home.surface_block as Native
 	check(native != null, "normal departure flow can enter the new street district")
@@ -75,8 +75,81 @@ func run() -> void:
 	var id_one := street_one.identity()
 	check(native.rooms.size() == 7 and native.warnings.is_empty(), "the three connected streets and four station copies have valid IDs and exits")
 	check(native.camera_x == native.camera_bound(native.player_x), "first camera snaps to authored arrival")
+	var station_arrival := street_one.get_node("Middle/地铁站/Arrival") as Marker2D
+	var arrival_position := street_one.to_local(station_arrival.global_position)
+	check(native.world_hero.position.is_equal_approx(arrival_position),
+		"normal station departure uses both coordinates of the edited marker")
+	var street_floor := street_one.floor_y
+	var test_walk_y := street_floor + 43.0
+	native.departure_walk_y = test_walk_y
+	native.place_player(1600.0)
+	native.move_horizontal(0.0, 0.5)
+	native.refresh_scene()
+	check(is_equal_approx(native.world_hero.position.y, test_walk_y) and is_equal_approx(street_one.floor_y, street_floor),
+		"standing at an off-floor station arrival leaves the authored floor intact")
+	var walk_speed := native.world_hero.walk_speed
+	native.move_horizontal(1.0, 120.0 / walk_speed)
+	native.refresh_scene()
+	check(native.player_x > 1700.0 and is_equal_approx(native.world_hero.position.y, test_walk_y),
+		"walking right across the street keeps the edited station height")
+	native.move_horizontal(-1.0, 110.0 / walk_speed)
+	native.refresh_scene()
+	check(native.player_x < 1620.0 and is_equal_approx(native.world_hero.position.y, test_walk_y),
+		"walking back left also keeps the edited station height")
+	native.departure_walk_y = arrival_position.y
+	var screen_center_x := native.get_global_rect().get_center().x
+	native.place_player(1600.0)
+	var start_x := native.player_x
+	native.move_horizontal(1.0, 0.1)
+	native.refresh_scene()
+	check(native.player_x > start_x and is_equal_approx(native.world_hero.global_position.x, screen_center_x),
+		"rightward movement keeps the player horizontally centered")
+	var right_x := native.player_x
+	native.move_horizontal(-1.0, 0.1)
+	native.refresh_scene()
+	check(native.player_x < right_x and is_equal_approx(native.world_hero.global_position.x, screen_center_x),
+		"turning left keeps the player on the same centerline")
+	native.place_player(street_one.walk_range.x)
+	native.refresh_scene()
+	check(is_equal_approx(native.camera_x, street_one.camera_limits.x + street_one.view_width / 2.0) and native.player_x < native.camera_x,
+		"centered following still honors the authored left camera limit")
 	var road_item = street_one.get_node("Middle/路边饮用水")
+	var style := preload("res://resources/pickup_marker.tres")
+	var art: Sprite2D = road_item.get_node("Art")
+	var bounds: Rect2 = road_item.area_bounds(street_one, "Interaction/Shape")
+	var icon := style.texture
+	var initial_size := style.size_px
+	check(art.texture == icon and icon != home.state.ITEM_DEFINITIONS[road_item.item_kind].texture, "loose loot uses the shared glint, not the inventory texture")
+	style.size_px = 64.0
+	var wide := GradientTexture2D.new()
+	wide.width = 96
+	wide.height = 48
+	style.texture = wide
+	check(art.texture == wide and (art.texture.get_size() * art.scale).is_equal_approx(Vector2(64, 32)), "the marker can be replaced and sized without stretching")
+	check(road_item.area_bounds(street_one, "Interaction/Shape") == bounds, "art size does not change pickup range")
+	style.texture = icon
+	style.size_px = initial_size
+	var period := style.pulse_seconds
+	style.pulse_seconds = 0.0
+	check(is_equal_approx(style.opacity(), 1.0), "zero pulse gives a steady marker")
+	style.pulse_seconds = period
+	var capture_dir := OS.get_environment("METRO_CAPTURE_DIR")
+	if not capture_dir.is_empty():
+		native.player_x = road_item.position.x + 230.0
+		native.refresh_scene()
+		native.moved.emit()
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-glint.png"))
 	native.player_x = road_item.position.x
+	check(native.interaction().get("caption", "") == "拾取 " + home.state.item_name(road_item.item_kind), "nearby pickup caption uses the live item name")
+	native.refresh_scene()
+	native.moved.emit()
+	check(home.surface_prompt.text.ends_with(native.interaction().caption), "nearby prompt reaches the HUD")
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-prompt.png"))
 	var slot: int = native.loot_slots[road_item]
 	press_e()
 	check(home.state.ground_kind(slot).is_empty() and not road_item.visible and home.state.inventory.size() == 1,
@@ -93,8 +166,9 @@ func run() -> void:
 	native.player_x = street_two.get_node("Middle/西口").position.x
 	street_one.display_name = "已重命名主街"
 	press_e()
-	check(native.current_street == street_one and native.current_street.identity() == id_one and not road_item.visible,
-		"renaming does not break the paired exit or revive loot")
+	check(native.current_street == street_one and native.current_street.identity() == id_one and not road_item.visible
+		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
+		"returning through the paired exit restores the outdoor height and preserves street identity and collected loot")
 	native.player_x = 3760.0
 	native.move_horizontal(1.0, 0.8, true)
 	check(native.player_x < 3867.0 and native.player_x > 3760.0, "sprinting cannot cross the obstacle collision")
@@ -104,12 +178,14 @@ func run() -> void:
 	check(native.inside == building and building.get_node("Interior").visible and not building.get_node("Exterior").visible,
 		"E enters building and shows the authored cutaway")
 	var interior_item = building.get_node("Interior/饮用水")
+	check(interior_item.get_node("Art").texture == icon, "indoor and outdoor items show the same marker")
 	native.player_x = building.position.x + interior_item.position.x
 	press_e()
 	check(not interior_item.visible and home.state.inventory.size() == 2, "building interior has working loot")
 	native.player_x = building.position.x
 	press_e()
-	check(native.inside == null and building.get_node("Exterior").visible, "interior exit restores the outside facade")
+	check(native.inside == null and building.get_node("Exterior").visible and is_equal_approx(native.world_hero.position.y, arrival_position.y),
+		"interior exit restores the outside facade and walking height")
 	var garage_entry = street_one.get_node("Middle/地库入口")
 	var garage := street_one.get_node("Middle/地库") as Street
 	var map_count := native.world.get_child_count()
@@ -140,8 +216,9 @@ func run() -> void:
 	native.player_x = street_one.to_local(exit_area.global_position).x
 	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
 	press_e()
-	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100,
-		"garage exit returns to street and resets the radiation limit")
+	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100
+		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
+		"garage exit restores the outdoor height and resets the radiation limit")
 	for x in range(-2, 3):
 		for y in range(-2, 3):
 			var cell := Vector2i(x, y)
@@ -160,10 +237,10 @@ func run() -> void:
 	var station = street_two.get_node("Middle/地铁站")
 	native.player_x = station.position.x
 	press_e()
-	var dialog := home.view.get_node_or_null("StationConfirmation") as ConfirmationDialog
-	check(dialog != null and dialog.title.contains(station.station_name), "station target comes from its scene instance")
+	var dialog := home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
+	check(dialog != null and dialog.get_node("Title").text.contains(station.station_name), "station target comes from its scene instance")
 	var target: String = station.station_name
-	if dialog != null: dialog.confirmed.emit()
+	if dialog != null: dialog.get_node("OkBtn").pressed.emit()
 	check(home.screen == "cabin" and home.state.station == target,
 		"station confirmation returns to the selected station (%s, %s, %s)" % [home.screen, home.state.station, home.status.text if is_instance_valid(home.status) else ""])
 	var station_scenes := {
@@ -176,7 +253,7 @@ func run() -> void:
 		home.state.station = station_name
 		home.use_hotspot("gear")
 		if Rail.station_info(station_name).radiation >= 3: home.choose_gear("heavy", true)
-		confirm = home.view.content_panel.get_node("ConfirmDeparture")
+		confirm = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 		confirm.pressed.emit()
 		var station_surface := home.surface_block as Native
 		var opens_copy: bool = station_surface != null and station_surface.current_street.scene_file_path.get_file() == station_scenes[station_name]
@@ -188,13 +265,13 @@ func run() -> void:
 		var station_piece = station_surface.current_street.get_node("Middle/地铁站")
 		station_surface.player_x = station_piece.area_bounds(station_surface.current_street, "Interaction/Shape").get_center().x
 		press_e()
-		dialog = home.view.get_node_or_null("StationConfirmation") as ConfirmationDialog
-		if dialog != null: dialog.confirmed.emit()
+		dialog = home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
+		if dialog != null: dialog.get_node("OkBtn").pressed.emit()
 		check(dialog != null and home.screen == "cabin" and home.state.station == station_name,
 			"%s station interaction returns to that station's cabin" % station_name)
 	home.state.station = "南京东路"
 	home.use_hotspot("gear")
-	confirm = home.view.content_panel.get_node("ConfirmDeparture")
+	confirm = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 	check(confirm.disabled and home.status.text == home.NO_AUTHORED_STREET, "stations without an authored entrance explain why departure is unavailable")
 	var account: float = home.state.account
 	var debt: float = home.state.debt

@@ -8,20 +8,30 @@ extends Resource
 const Street = preload("res://scripts/exploration/street_map.gd")
 const Piece = preload("res://scripts/exploration/street_piece.gd")
 
-func has_station(station: String) -> bool:
+func station_scenes() -> Dictionary:
+	var scenes := {}
 	for scene in streets:
 		if scene == null: continue
 		var room := scene.instantiate()
 		if room == null: continue
-		var matches := false
 		if room is Street:
 			for node in room.find_children("*", "Node2D", true, false):
-				if node is Piece and node.kind == Piece.Kind.STATION and node.station_name == station:
-					matches = true
-					break
+				if node is Piece and node.kind == Piece.Kind.STATION and not node.station_name.is_empty():
+					# Match AuthoredSurface.setup: the last registered entrance wins (四平路).
+					scenes[node.station_name] = scene
 		room.free()
-		if matches: return true
-	return false
+	return scenes
+
+func has_station(station: String) -> bool:
+	return station_scenes().has(station)
+
+func editor_scenes() -> Dictionary:
+	# Also expose registered side streets to both editors without creating departure stations.
+	var scenes := station_scenes()
+	for scene in streets:
+		if scene != null and scenes.find_key(scene) == null:
+			scenes[scene.resource_path] = scene
+	return scenes
 
 func collect_links(node: Node, id: String, found: Dictionary, issues: PackedStringArray) -> void:
 	for child in node.get_children():
@@ -33,14 +43,19 @@ func collect_links(node: Node, id: String, found: Dictionary, issues: PackedStri
 				found[child.pair_id].append([id, child.other_street_id])
 		collect_links(child, id, found, issues)
 
-func validate_connections() -> void:
+func issues() -> PackedStringArray:
 	var issues := PackedStringArray()
 	var pairs := {}
 	var room_ids := {}
 	var cells := {}
 	for scene in streets:
-		if scene == null: continue
+		if scene == null:
+			issues.append("街道目录中有空场景。")
+			continue
 		var node := scene.instantiate()
+		if node == null:
+			issues.append("街道无法实例化：" + scene.resource_path)
+			continue
 		var street := node as Street
 		if street == null:
 			issues.append("街道目录有一个场景未绑定街道脚本：" + scene.resource_path)
@@ -58,7 +73,11 @@ func validate_connections() -> void:
 			issues.append("连接 %s 需要两端，实际为 %d 端。" % [pair_id, pair.size()])
 		elif (not pair[0][1].is_empty() and pair[0][1] != pair[1][0]) or (not pair[1][1].is_empty() and pair[1][1] != pair[0][0]):
 			issues.append("连接 %s 的指定目标不匹配。" % pair_id)
-	if issues.is_empty():
-		print("街道检查通过：%d 张街道，%d 对切换点。" % [room_ids.size(), pairs.size()])
+	return issues
+
+func validate_connections() -> void:
+	var problems := issues()
+	if problems.is_empty():
+		print("街道检查通过：%d 张街道。" % streets.size())
 	else:
-		for issue in issues: push_warning(issue)
+		for issue in problems: push_warning(issue)

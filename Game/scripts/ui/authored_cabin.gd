@@ -4,7 +4,6 @@ extends Control
 
 const LAYOUT_PATH := "res://content/carriage_psd_layout.json"
 const TEX_DIR := "res://assets/textures/ui_carriage/"
-const OUTLINE_SHADER := preload("res://assets/shaders/shop_item_outline.gdshader")
 
 const COLOR_HOVER_INK := Color("342743")
 const MARQUEE_SPEED := 95.0
@@ -15,6 +14,9 @@ var home: Control
 var state: RefCounted
 var _layout: Dictionary = {}
 
+## Horizontal distance from view center before keyboard walking moves the camera (3840-wide canvas).
+@export_range(0, 1600, 1) var camera_dead_zone := 216.0
+@export_range(1.0, 30.0, 0.1) var easing := 10.0
 var camera_x := 0.0
 var target_x := 0.0
 var max_scroll_x := 1240.0
@@ -40,7 +42,6 @@ var _f_settings_48: FontVariation
 var _bg_outer: TextureRect
 var _world: Control
 var _art_layers: Control
-var _desk_supplies: Control
 var _fg_layer: Control
 var _player: CharacterBody2D
 var _left_clip: Control
@@ -68,7 +69,6 @@ func _ready() -> void:
 	_bg_outer = r.get_node("BgOuter") as TextureRect
 	_world = r.get_node("CarriageWorld")
 	_art_layers = _world.get_node("ArtLayers")
-	_desk_supplies = _world.get_node("DeskSupplies")
 	_fg_layer = _world.get_node("ForegroundLayer")
 	_player = _world.get_node("PlayerLayer/Player") as CharacterBody2D
 	_left_clip = _world.get_node("LedLayer/LeftClip")
@@ -298,7 +298,7 @@ func _build_hotspots() -> void:
 	var hits: Dictionary = rects.get("hits", {})
 	var hlabels: Dictionary = _layout.get("hover_labels", {})
 
-	# Overlapping smaller hotspots (desk, laptop, bag) come AFTER larger ones (main_door) for clean z-order hit testing
+	# Overlapping smaller hotspots (laptop, bag) come AFTER larger ones (main_door) for clean z-order hit testing
 	var specs := [
 		["wall_screen", func(): home.show_skills("")],
 		["main_door", func(): home.use_hotspot("gear")],
@@ -306,7 +306,6 @@ func _build_hotspots() -> void:
 		["bed", func(): home.use_hotspot("rest")],
 		["charging", func(): _on_charging_clicked()],
 		["locker", func(): home.use_hotspot("locker")],
-		["desk", func(): _on_desk_clicked()],
 		["laptop", func(): home.show_computer()],
 		["bag", func(): home.use_hotspot("bag")],
 	]
@@ -325,8 +324,6 @@ func _build_hotspots() -> void:
 			_hover_labels[key] = _make_hover_label(key, str(hl_meta["text"]), Vector2(lr.get_center().x - w * 0.5, lr.position.y - 6.0), w)
 		elif key == "trade_window":
 			_hover_labels[key] = _make_hover_label(key, "交易", Vector2(hr.get_center().x - 100.0, hr.position.y - 52.0), 200.0)
-		elif key == "desk":
-			_hover_labels[key] = _make_hover_label(key, "餐桌补给", Vector2(hr.position.x + 40.0, hr.position.y - 62.0), 240.0)
 
 		var btn := Button.new()
 		btn.name = "Hit_" + key
@@ -399,90 +396,6 @@ func _on_charging_clicked() -> void:
 		home.show_battery_charger("")
 
 
-func _on_desk_clicked() -> void:
-	if home == null or state == null:
-		return
-	var w_cnt: int = state.supply_count("water")
-	var r_cnt: int = state.supply_count("ration")
-	if not state.drank_today and w_cnt > 0:
-		home.use_supply("water")
-	elif not state.ate_today and r_cnt > 0:
-		home.use_supply("ration")
-	elif state.drank_today and state.ate_today:
-		show_toast("今日已喝水并进食。")
-	else:
-		show_toast("桌上补给不足，可前往右侧交易窗口购买。")
-
-
-func _build_desk_supplies() -> void:
-	_clear(_desk_supplies)
-	for stale_name in ["HoverLabel_desk_water", "HoverLabel_desk_ration"]:
-		var stale := _hover_layer.get_node_or_null(stale_name)
-		if stale != null:
-			_hover_layer.remove_child(stale)
-			stale.queue_free()
-	if state == null:
-		return
-	var rects: Dictionary = _layout.get("rects", {})
-	var w_cnt: int = state.supply_count("water")
-	var r_cnt: int = state.supply_count("ration")
-
-	if w_cnt > 0 and rects.has("desk_water"):
-		var wr := _rect_from(rects["desk_water"])
-		var label_txt := "已喝水 · 余 %d" % w_cnt if state.drank_today else "喝水 · %d" % w_cnt
-		_add_desk_item("water", "res://assets/textures/temp/items/water_bottle.png", wr, label_txt, not state.drank_today, func():
-			home.use_supply("water")
-		)
-
-	if r_cnt > 0 and rects.has("desk_ration"):
-		var rr := _rect_from(rects["desk_ration"])
-		var label_txt := "已进食 · 余 %d" % r_cnt if state.ate_today else "进食 · %d" % r_cnt
-		_add_desk_item("ration", "res://assets/textures/temp/items/ration.png", rr, label_txt, not state.ate_today, func():
-			home.use_supply("ration")
-		)
-
-
-func _add_desk_item(key: String, tex_path: String, bounds: Rect2, label_txt: String, active: bool, callback: Callable) -> void:
-	var btn := Button.new()
-	btn.name = "Desk_" + key
-	btn.flat = true
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.position = bounds.position
-	btn.size = bounds.size
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var empty := StyleBoxEmpty.new()
-	btn.add_theme_stylebox_override("normal", empty)
-	btn.add_theme_stylebox_override("hover", empty)
-	btn.add_theme_stylebox_override("pressed", empty)
-	btn.tooltip_text = label_txt
-
-	var tr := TextureRect.new()
-	tr.texture = load(tex_path) as Texture2D
-	tr.size = bounds.size
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mat := ShaderMaterial.new()
-	mat.shader = OUTLINE_SHADER
-	mat.set_shader_parameter("outline_color", Color("14181e"))
-	mat.set_shader_parameter("outline_px", 3.0)
-	mat.set_shader_parameter("item_alpha", 1.0 if active else 0.55)
-	tr.material = mat
-	btn.add_child(tr)
-
-	var hl := _make_hover_label("desk_" + key, label_txt, Vector2(bounds.get_center().x - 140.0, bounds.position.y - 54.0), 280.0)
-	btn.mouse_entered.connect(func():
-		hl.visible = true
-		tr.modulate = Color(1.08, 1.06, 1.02, 1.0)
-	)
-	btn.mouse_exited.connect(func():
-		hl.visible = false
-		tr.modulate = Color.WHITE
-	)
-	btn.gui_input.connect(_on_hotspot_gui_input.bind("desk", callback))
-	_desk_supplies.add_child(btn)
-
-
 func _energy_str(amount: float) -> String:
 	if home != null and home.has_method("energy_text"):
 		return home.energy_text(amount)
@@ -509,7 +422,6 @@ func refresh_dynamic(message: String = "") -> void:
 	_news_label.text = "%s %s  ·  %s    " % [state.date_text(), state.weather(), news_flat]
 	_news_label.size.x = maxf(1600.0, _f_led_side_48.get_string_size(_news_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x + 80.0)
 
-	_build_desk_supplies()
 	if not message.is_empty():
 		show_toast(message)
 
@@ -541,6 +453,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if not _drag_moved and event.global_position.distance_to(_press_origin) > DRAG_THRESHOLD_PX:
 			_drag_moved = true
+			_auto_walking = false
 			_pending_action = Callable()
 		if _drag_moved:
 			pan_by(-event.relative.x * 3.0)
@@ -549,7 +462,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var can_manual_input: bool = (home != null and home.screen == "cabin" and not is_instance_valid(home.active_overlay_ui)) if home != null and "active_overlay_ui" in home else (home != null and home.screen == "cabin")
+	var can_manual_input: bool = home == null or (home.screen == "cabin" and not is_instance_valid(home.active_overlay_ui))
 
 	# Player walking (manual keyboard OR auto-walk to clicked hotspot)
 	if _player != null:
@@ -561,8 +474,7 @@ func _process(delta: float) -> void:
 				axis = float(right) - float(left)
 				_auto_walking = false
 				_pending_action = Callable()
-				pan_by(axis * 900.0 * delta)
-		if _auto_walking and axis == 0.0:
+		if _auto_walking and can_manual_input and axis == 0.0:
 			var diff := _walk_target_x - _player.position.x
 			if absf(diff) <= 10.0:
 				_auto_walking = false
@@ -572,13 +484,16 @@ func _process(delta: float) -> void:
 				var max_step := absf(diff) / maxf(delta * _player.walk_speed, 0.001)
 				axis *= minf(1.0, max_step)
 		_player.walk(axis, delta)
+		if _player.walking and not _auto_walking and not dragging:
+			var centered := _player.position.x - _world.get_viewport_rect().size.x * 0.5
+			target_x = clampf(clampf(target_x, centered - camera_dead_zone, centered + camera_dead_zone), 0.0, max_scroll_x)
 
 	# Smooth camera pan
-	camera_x = lerpf(camera_x, target_x, 1.0 - exp(-10.0 * delta))
+	camera_x = lerpf(camera_x, target_x, 1.0 - exp(-easing * delta))
 	_apply_camera()
 
 	# Open pending UI when camera pan is nearly complete (per user instruction)
-	if _pending_action.is_valid():
+	if can_manual_input and _pending_action.is_valid():
 		_pending_elapsed += delta
 		if _pending_elapsed >= _pending_min_delay and absf(camera_x - _pending_cam_target) <= CAM_OPEN_THRESHOLD:
 			var act := _pending_action

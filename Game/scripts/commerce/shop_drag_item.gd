@@ -1,6 +1,8 @@
 extends Control
 ## Draggable item card inside the 3840x2160 PSD trade interface (shop shelf or locker grid).
 
+const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
+
 var controller: Control
 var payload: Dictionary = {}
 var item_texture: Texture2D
@@ -26,35 +28,17 @@ func _ready() -> void:
 	)
 
 
-func _get_drag_data(_at: Vector2) -> Variant:
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END: Helper.finish_item_drag(self)
+
+
+func _get_drag_data(at: Vector2) -> Variant:
 	if not selectable or controller == null or controller.is_animating():
 		return null
 	if not controller.can_drag_payload(payload):
 		return null
-	var preview := Control.new()
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var prev_w := clampf(float(cell_span.x) * 58.0, 56.0, 170.0)
-	var prev_h := clampf(float(cell_span.y) * 58.0, 56.0, 120.0)
-	var bg := Panel.new()
-	bg.size = Vector2(prev_w + 12.0, prev_h + 12.0)
-	bg.position = -bg.size * 0.5
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("90524fcc") if is_buy_side else Color("41639ccc")
-	sb.border_color = Color("4e6399") if is_buy_side else Color("815450")
-	sb.set_border_width_all(2)
-	bg.add_theme_stylebox_override("panel", sb)
-	preview.add_child(bg)
-	if item_texture != null:
-		var tr := TextureRect.new()
-		tr.texture = item_texture
-		tr.position = Vector2(6, 6)
-		tr.size = Vector2(prev_w, prev_h)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bg.add_child(tr)
-	set_drag_preview(preview)
+	controller.on_item_hover(self, false)
+	Helper.start_item_drag(self, at)
 	return payload.duplicate(true)
 
 

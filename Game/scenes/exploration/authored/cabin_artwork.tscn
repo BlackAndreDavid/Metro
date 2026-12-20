@@ -1,4 +1,6 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/momo_spot.tscn" id="momo"]
 
 [ext_resource type="Script" path="res://scripts/ui/authored_cabin.gd" id="1"]
 [ext_resource type="Shader" path="res://assets/shaders/supersample_downscale.gdshader" id="2"]
@@ -81,11 +83,18 @@ mouse_filter = 2
 
 [node name="PlayerLayer" type="Node2D" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
 
+[node name="Momo" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer" instance=ExtResource("momo")]
+position = Vector2(3060, 1718)
+
 [node name="Player" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer" instance=ExtResource("8")]
 position = Vector2(2102, 1718)
 scale = Vector2(2.4, 2.4)
-walk_speed = 385.0
+walk_speed = 432.0
 walk_limits = Vector2(280, 4440)
+animation_speed = 1.5
+
+[node name="Art" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer/Player" index="1"]
+position = Vector2(0, 4)
 
 [node name="LedLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
 layout_mode = 3
@@ -240,3 +249,5 @@ offset_right = 3840.0
 offset_bottom = 2160.0
 mouse_filter = 2
 texture = ExtResource("6")
+
+[editable path="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer/Player"]

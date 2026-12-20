@@ -20,6 +20,7 @@ var _on_pause: Callable
 
 
 func configure(state: RefCounted, on_bag_toggle: Callable, on_pause: Callable) -> void:
+	add_to_group("item_sheet_views")
 	_state = state
 	_on_bag_toggle = on_bag_toggle
 	_on_pause = on_pause
@@ -133,6 +134,10 @@ func update_stamina(value: float, _running: bool, slowed: float, exhausted: bool
 	_stamina_fill.color = Color("b0473a") if slowed > 0.0 else Color("a8634f") if exhausted else Color("8a4b3f")
 
 
+func refresh_item_sheet() -> void:
+	_last_bag_sig = ""
+	refresh_bag_preview()
+
 func refresh_bag_preview() -> void:
 	if _state == null or _bag_items_layer == null:
 		return
@@ -154,6 +159,7 @@ func refresh_bag_preview() -> void:
 		if tex == null:
 			continue
 		var card_sz := Vector2(box.size * _bag_cell_size)
+		Helper.rarity_plate(_bag_items_layer, Rect2(Vector2(box.position * _bag_cell_size), card_sz), _state.rarity_color(entry.kind))
 		var sp := Helper.make_outlined_sprite(tex, card_sz - Vector2(14, 14), bool(entry.get("rotated", false)), bool(entry.get("mirrored", false)), Color.WHITE, 2.5, 1.0)
 		sp.position += Vector2(box.position * _bag_cell_size) + Vector2(7, 7)
 		_bag_items_layer.add_child(sp)

@@ -129,7 +129,11 @@ func _ready() -> void:
 		(glass.material as ShaderMaterial).set_shader_parameter("opacity", float(_layout.get("glass_opacity", 0.6)))
 
 
+func refresh_item_sheet() -> void:
+	if not _animating: refresh()
+
 func configure(owner_home: Control) -> void:
+	add_to_group("item_sheet_views")
 	home = owner_home
 	state = owner_home.state
 	if not is_node_ready():
@@ -571,6 +575,8 @@ func _render_shop_shelf() -> void:
 		card.position = pos
 		card.size = sz
 		card.tooltip_text = "%s · %s度 · 剩余 %d 件（拖入左盘买入）" % [card.item_name_text, card.price_text, rem]
+		card.tooltip_text += "\n" + state.item_hint(kind)
+		preload("res://scripts/ui/psd_ui_helper.gd").rarity_plate(card, Rect2(Vector2.ZERO, sz), state.rarity_color(kind), 1.0 if rem > 0 else 0.35)
 		_shop_items_layer.add_child(card)
 
 		if card.item_texture != null:
@@ -700,6 +706,8 @@ func _render_locker_items() -> void:
 			card.tooltip_text = "%s · 收购价 %s度（拖入右盘卖出）" % [card.item_name_text, card.price_text]
 		else:
 			card.tooltip_text = "%s（本站不收购）" % card.item_name_text
+		card.tooltip_text += "\n" + state.item_hint(kind)
+		preload("res://scripts/ui/psd_ui_helper.gd").rarity_plate(card, Rect2(Vector2.ZERO, sz), state.rarity_color(kind), 0.28 if queued else (1.0 if sellable else 0.45))
 		_locker_items_layer.add_child(card)
 
 		if card.item_texture != null:
@@ -739,8 +747,8 @@ func _add_tray_chip(parent: Control, node_name: String, kind: String, idx: int, 
 	chip.size = Vector2(128.0, 118.0)
 	chip.tooltip_text = "点击撤回%s" % state.item_name(kind)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.10, 0.16, 0.55)
-	sb.border_color = Color(1, 1, 1, 0.72)
+	sb.bg_color = Color(state.rarity_color(kind), 0.28)
+	sb.border_color = state.rarity_color(kind)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(8)
 	chip.add_theme_stylebox_override("normal", sb)

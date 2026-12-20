@@ -546,6 +546,66 @@ def godot_action(data):
     with log.open('ab') as output: subprocess.Popen(args,stdout=output,stderr=output,start_new_session=True)
     return {'ok':True,'version':probe.stdout.strip(),'log':str(log)}
 
+DIALOGUE_LOCK = threading.Lock()
+
+def dialogue_document():
+    raw = (GAME/'content/dialogue.json').read_bytes()
+    return {'definition':json.loads(raw), 'revision':hashlib.sha256(raw).hexdigest()}
+
+def validate_dialogue(data):
+    require(isinstance(data,dict) and data.get('version') == 1, '剧情文件版本不匹配')
+    nodes = data.get('nodes')
+    require(isinstance(nodes,dict) and nodes and isinstance(data.get('events'),list), '需要剧情节点和入口列表')
+    require(number(data.get('charactersPerSecond'),0,300) and number(data.get('autoSeconds'),0,120),'检查打字速度和自动换句时间')
+    def rule(r, label):
+        require(isinstance(r,dict),label+' 条件格式无效')
+        for key in ('all','any','none','set','clear','also'):
+            values = r.get(key,[])
+            require(isinstance(values,list) and all(isinstance(k,str) and k.strip() for k in values),label+' 条件需要字符串列表')
+        for key in ('pause','enabled','once','flip'):
+            require(isinstance(r.get(key,False),bool),label+' '+key+' 必须是开关')
+        for key in ('speed','auto','seconds','cooldown_days','scale','font_size','cycle'):
+            if key in r: require(number(r[key],0,100000),label+' 数值无效 '+key)
+        for key in ('portrait_x','portrait_y'):
+            if key in r: require(number(r[key],-4096,4096),label+' 坐标无效')
+        if 'texture' in r:
+            require(isinstance(r['texture'],str) and r['texture'].startswith('res://assets/'),'仅限项目内贴图')
+            validate_texture(r['texture'])
+        if 'conditions' in r: conditions(r['conditions'])
+        require(r.get('action','') in ('','give_demo_cell','use_gift','take_cell','organize','feed','credit','resend'),label+' 未知动作')
+    for key,node in nodes.items():
+        require(re.fullmatch('[a-zA-Z0-9_-]{1,48}',key) and isinstance(node,dict), '节点编号只使用英文、数字、横线或下划线')
+        rule(node,key)
+        require(node.get('style') in ('radio','portrait','message'),key+' 演出类型无效')
+        require(isinstance(node.get('title'),str) and node['title'].strip(),key+' 缺少标题')
+        lines=node.get('lines')
+        require(isinstance(lines,list) and lines and all(isinstance(line,str) and '｜' in line and all(part.strip() for part in line.split('｜',1)) for line in lines),key+' 每行需要 角色｜台词')
+        require(isinstance(node.get('overrides',{}),dict),key+' 单句覆盖格式错误')
+        for idx,options in node.get('overrides',{}).items():
+            require(idx.isdigit() and int(idx)<len(lines),key+' 覆盖的句子不存在')
+            rule(options,key)
+        for prop in ('next','input','wait','guide','focus'):
+            require(isinstance(node.get(prop,''),str),key+' 需要文字 '+prop)
+        require(node.get('input','') in ('','阿锈','钼钼'),key+' 命名目标无效')
+        require(not node.get('next') or node['next'] in nodes,key+' 下一节点不存在')
+        for group in ('branches','choices'):
+            require(isinstance(node.get(group,[]),list),key+' 跳转需要列表')
+            for edge in node.get(group,[]):
+                rule(edge,key)
+                require(edge.get('next') in nodes,key+' 分支目标不存在')
+                if group=='choices': require(isinstance(edge.get('label'),str) and edge['label'].strip(),key+' 选项没有文字')
+    for ev in data['events']:
+        rule(ev,'事件')
+        require(ev.get('id') in nodes and isinstance(ev.get('trigger'),str) and ev['trigger'].strip(),'入口节点或触发时机无效')
+        require(number(ev.get('priority'),-9999,9999),'检查优先级')
+    return data
+
+def save_dialogue(data):
+    with DIALOGUE_LOCK:
+        require(data.get('revision') == dialogue_document()['revision'],'文件已被其他人修改，请先保留草稿并重新打开。')
+        atomic(GAME/'content/dialogue.json',validate_dialogue(data['definition']))
+        return dialogue_document()
+
 class Handler(BaseHTTPRequestHandler):
     token=''
     def log_message(self,*args): pass
@@ -554,6 +614,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route=urlparse(self.path)
         try:
+            if route.path=='/api/dialogue':return self.respond(dialogue_document())
             if route.path=='/api/network-map':return self.respond({'definition':network_document(),'revision':network_revision()})
             if route.path=='/api/bridge':return self.respond(bridge_manifest())
             if route.path=='/api/settings':return self.respond({'settings':editor_settings(),'service':dict(SERVICE)})
@@ -565,7 +626,7 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/asset':
                 path=resource(parse_qs(route.query).get('path',[''])[0]); require(path.suffix.lower()=='.png','只能预览PNG'); data=path.read_bytes(); mime='image/png'
             else:
-                file={'/':'index.html','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/models.js':'models.js','/workspace.js':'workspace.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/furniture_editor.js':'furniture_editor.js'}.get(route.path)
+                file={'/':'index.html','/dialogue.js':'dialogue.js','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/models.js':'models.js','/workspace.js':'workspace.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/furniture_editor.js':'furniture_editor.js'}.get(route.path)
                 if not file: return self.respond({'error':'未找到'},404)
                 path=WEB/file; data=path.read_bytes(); mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}[path.suffix]
             self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
@@ -575,6 +636,7 @@ class Handler(BaseHTTPRequestHandler):
             require(self.headers.get('X-Editor-Token')==self.token,'编辑令牌无效，请刷新页面')
             length=int(self.headers.get('Content-Length','0')); require(0<length<=16*1024*1024,'请求体过大或为空')
             data=json.loads(self.rfile.read(length))
+            if self.path=='/api/dialogue':return self.respond(save_dialogue(data))
             if self.path in ['/api/desktop/show','/api/desktop/close']:
                 require(DESKTOP_ACTION is not None,'当前服务不是独立编辑器程序')
                 DESKTOP_ACTION(self.path.rsplit('/',1)[1]);return self.respond({'ok':True})

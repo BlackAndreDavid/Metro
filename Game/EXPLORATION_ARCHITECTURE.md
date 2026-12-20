@@ -51,19 +51,19 @@ Home
 
 ```mermaid
 sequenceDiagram
-    participant Door as 车门
-    participant Home
-    participant State as cabin_state
-    participant Page as Exploration
-    participant Block as SurfaceBlock
-    Door->>Home: use_hotspot("gear")
-    Home->>Home: show_gear / exploration_setup.configure
-    Home->>State: depart(loadout, radiation, loot_station)
-    State-->>Home: 校验结果；成功则扣租金并开始90秒时限
-    Home->>Page: 实例化 exploration.tscn（支持的站点）
-    Page->>Block: setup(state,font)
-    Page->>Home: 连接拾取、汽车、NPC、撤离和移动信号
-    Home->>Home: 更新背包、装备、时间及照明
+	participant Door as 车门
+	participant Home
+	participant State as cabin_state
+	participant Page as Exploration
+	participant Block as SurfaceBlock
+	Door->>Home: use_hotspot("gear")
+	Home->>Home: show_gear / exploration_setup.configure
+	Home->>State: depart(loadout, radiation, loot_station)
+	State-->>Home: 校验结果；成功则扣租金并开始90秒时限
+	Home->>Page: 实例化 exploration.tscn（支持的站点）
+	Page->>Block: setup(state,font)
+	Page->>Home: 连接拾取、汽车、NPC、撤离和移动信号
+	Home->>Home: 更新背包、装备、时间及照明
 ```
 
 新整备字典为 `heavy/inventory_tools`，`carried_tools()` 从背包与主动位实体工具推导 `wide/light/crowbar/wrench`。8×6 `preparation` 是基地储物容器，不计入携带能力，探索中禁止访问；旧版直接调用的配置接口仍供兼容使用。State 校验高辐射时使用加强防护服、背包边界合法，以及没有正在进行的探索。v17存档保存仓库，旧版本迁移补齐四件初始工具。普通防护服租金30度、加强50度，走账户/欠费规则；与车厢电源余额分开。成功后设置装备、物资槽、出发站、真实时间截止点。
@@ -169,7 +169,7 @@ Home 把 E 键转给 `SurfaceBlock.interact()`，B 切换背包，空格使用�
 
 右上主动位由 `exploration/active_slot.gd` 管理。背包内选中物品后点击“装入主动位”，或拖到主动位；可以换装、收回，也可把主动位物品拖回背包并旋转。State 的 `active_item` 独立拥有物品，不占用背包格；换装时先验证旧物品能否放回，失败保持原状。空格触发 `items.json.active_use`：医疗包恢复25生命，水/口粮满足当日饮食；无主动效果的材料不会消耗。存档升级到16版，兼容旧存档（主动位默认为空）；探索失败时主动位物品随背包一起丢失。
 
-建筑 `loot_points` 和关卡顶层 `spawn_points` 共用 `choices/chance/rolls`：`container` 为 `cabinet` 或 `loose`。建筑附属点可设 `outside:true`，改在该建筑所在街道地面生成；独立室外点的 x 是街道绝对坐标，建筑附属点 x 是相对建筑坐标。内容注册器展开后沿用原有领取槽索引，新增点采用稳定生成ID进行加权抽取。散落物资使用物品贴图与共用描边模块，领取后隐藏。室外或建筑 `light_level≥0.6` 会自动关手电；默认室内光照0.15。暗处同样允许按E或点击打开柜子、拾取物资。
+建筑 `loot_points` 和关卡顶层 `spawn_points` 共用 `choices/chance/rolls`：`container` 为 `cabinet` 或 `loose`。建筑附属点可设 `outside:true`，改在该建筑所在街道地面生成；独立室外点的 x 是街道绝对坐标，建筑附属点 x 是相对建筑坐标。内容注册器展开后沿用原有领取槽索引，新增点采用稳定生成ID进行加权抽取。散落物资与原生街道的拾取点共用 [pickup_marker.tres](resources/pickup_marker.tres)，领取后隐藏。可统一换图、调整尺寸和明暗周期，详见 [场景拾取说明](README.md#在场景里放拾取物)。室外或建筑 `light_level≥0.6` 会自动关手电；默认室内光照0.15。暗处同样允许按E或点击打开柜子、拾取物资。
 
 敌人由 `exploration/enemy_view.gd` 作为门交互控件之后的子节点绘制，避免被门遮挡；保持正常 z=0，使背包、对话和设置仍在其上。脚步音轨与生成说明见 [音频说明](assets/audio/footsteps/README.md)。
 

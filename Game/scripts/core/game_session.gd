@@ -25,6 +25,7 @@ func create_slot(slot: int, base_name: String) -> Error:
 		return ERR_ALREADY_EXISTS
 	var state := State.new()
 	state.base_name = base_name.strip_edges()
+	state.story = {"enabled":true}
 	return state.save_current(slot_path(slot))
 
 func select_slot(slot: int) -> bool:

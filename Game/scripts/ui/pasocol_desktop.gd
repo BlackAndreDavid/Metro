@@ -4,6 +4,7 @@ extends Control
 const Rail = preload("res://scripts/cabin_map.gd")
 
 signal open_map_requested
+signal install_requested
 signal back_requested
 
 const PSD_LAYOUT_PATH := "res://content/pasocol_psd_layout.json"
@@ -87,6 +88,8 @@ func setup(cabin_state: RefCounted) -> void:
 	if not is_node_ready():
 		await ready
 	_build_todos()
+	if state.has_story("module"):
+		$DesktopViewportContainer/DesktopViewport/Root3840/ContactIconLabel.text = "联系人" if state.has_story("online") else "安装通讯模块"
 	_build_contacts()
 	_build_mini_map()
 
@@ -109,6 +112,12 @@ func _toggle_todo() -> void:
 
 
 func _toggle_contact() -> void:
+	if state.has_story("module") and not state.has_story("online"):
+		install_requested.emit()
+		return
+	if state.story.get("enabled",false) and not state.has_story("online"):
+		$DesktopViewportContainer/DesktopViewport/Root3840/ContactIconLabel.text = "未安装通讯模块"
+		return
 	if _contact_panel.visible:
 		Motion.pop_out_hide(_contact_panel, 24.0, 0.95, 0.14)
 	else:
@@ -226,6 +235,15 @@ func _build_todos() -> void:
 			"done": car_power >= 200.0,
 		},
 	]
+	if state.has_story("independent"):
+		_todo_items.clear()
+		var done := true
+		for task in [["售出一件材料","sold"],["独立进入临时庇护所","explored"],["独立获得备用电芯","cell"],["汽车修理达到 2 级","repair"]]:
+			var ok: bool = state.auto_repair_level >= 2 if task[1]=="repair" else state.has_story(task[1])
+			_todo_items.append({"title":task[0],"sub":"已完成" if ok else "小A的待办","done":ok})
+			done = done and ok
+		if done: _todo_items.append({"title":"到复旦大学站找小A","sub":"车载通讯模块","done":state.has_story("module")})
+		if state.has_story("appointment"): _todo_items.append({"title":"前往抚顺路站","sub":"与委托人面谈","done":state.has_story("meeting")})
 	_render_todos()
 
 
@@ -267,6 +285,7 @@ func _render_todos() -> void:
 		cb_btn.ignore_texture_size = true
 		cb_btn.stretch_mode = TextureButton.STRETCH_SCALE
 		cb_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		cb_btn.disabled = state.has_story("independent")
 		cb_btn.pressed.connect(_on_toggle_todo_item.bind(i))
 		_todo_rows_box.add_child(cb_btn)
 
@@ -302,6 +321,11 @@ func _build_contacts() -> void:
 			"row_tex": "res://assets/textures/ui_pasocol/contact_row_2.png",
 		},
 	]
+	if state.has_story("online"):
+		_contacts = [{"name":"小A","snippet":"有事留言","detail":"本地通讯已开通。异地邮件需另装邮件收发模块。","unread":false,"row_tex":"res://assets/textures/ui_pasocol/contact_row_1.png"}]
+		if state.has_story("appointment"):
+			_contacts.append({"name":"心如止水","snippet":"抚顺路站见","detail":"请到抚顺路站，和我及医生见一面。","unread":false,"row_tex":"res://assets/textures/ui_pasocol/contact_row_0.png"})
+		_selected_contact = -1
 	_render_contacts()
 
 

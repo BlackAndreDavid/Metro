@@ -1,77 +1,109 @@
 extends "res://scripts/ui/psd_viewport_ui.gd"
-## Transparent carriage-bag.psd overlay (ONLY bag group above the live carriage!).
+## Bag-only view and shared transfer controls for the combined locker view.
 
 signal closed
 
 const GridScript = preload("res://scripts/ui/draggable_locker_grid.gd")
-const TEX_DIR := "res://assets/textures/ui_bag/"
-const LAYOUT_PATH := "res://content/bag_psd_layout.json"
+const BAG_ART := "res://assets/textures/ui_bag/"
+const BAG_LAYOUT := "res://content/bag_psd_layout.json"
 
 var home: Control
 var state: RefCounted
-var _layout: Dictionary = {}
-var _grid: Control
+var _grids: Array[Control] = []
 var _hover_cap: Label
 
 
 func configure(owner_home: Control) -> void:
+	add_to_group("item_sheet_views")
 	home = owner_home
 	state = owner_home.state
-	_layout = Helper.load_json(LAYOUT_PATH)
 	var r := build_viewport(true)
-
-	var wb := Helper.rect_from(_layout.get("window_bg", [2086, 352, 1308, 1019]))
-	add_tex(r, "WindowBg", TEX_DIR + "bag_window_bg.png", wb)
-	var nb := Helper.rect_from(_layout.get("name_badge", [2141, 334, 343, 130]))
-	add_tex(r, "NameBadge", TEX_DIR + "bag_name_badge.png", nb)
-	add_lbl(r, "Title", "背包", Rect2(2153, 346, 319, 106), "Medium", 60.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-
-	var origin: Array = _layout.get("grid_origin", [2196, 540])
-	var cols: int = int(_layout.get("display_cols", 6))
-	var rows: int = int(_layout.get("display_rows", 4))
-	var cs: int = int(_layout.get("cell_size", 180))
-
-	_grid = GridScript.new()
-	_grid.name = "BagGrid"
-	_grid.position = Vector2(float(origin[0]), float(origin[1]))
-	_grid.grid_cols = cols
-	_grid.grid_rows = rows
-	_grid.setup(state, "bag", Vector2(cols * cs, rows * cs), load(TEX_DIR + "cell_unlocked.png") as Texture2D, load(TEX_DIR + "cell_locked.png") as Texture2D, cs)
-	_grid.item_hovered.connect(_on_item_hover)
-	_grid.item_dropped.connect(_on_item_drop)
-	r.add_child(_grid)
-
-	_hover_cap = add_lbl(r, "HoverCaption", "", Rect2(0, 0, 360, 48), "Medium", 36.0, 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_hover_cap.visible = false
-	_hover_cap.add_theme_color_override("font_outline_color", Color(0.10, 0.09, 0.14, 0.90))
-	_hover_cap.add_theme_constant_override("outline_size", 6)
-
-	var close_r := Rect2(wb.end.x - 160, wb.position.y + 18, 128, 68)
-	var clbl := add_lbl(r, "CloseLabel", "关闭", close_r, "Medium", 36.0, 25, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "CloseBtn", close_r, func(): closed.emit(), [clbl])
+	_build_panels(r)
+	_hover_cap = add_lbl(r, "HoverCaption", "", Rect2(0, 0, 1120, 110), "Medium", 37, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_hover_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("191d29ed")
+	bg.set_corner_radius_all(14)
+	bg.set_content_margin_all(18)
+	_hover_cap.add_theme_stylebox_override("normal", bg)
+	_hover_cap.z_index = 12
+	_hover_cap.hide()
+	_hover_cap.add_theme_color_override("font_outline_color", Color("211e2d"))
+	_hover_cap.add_theme_constant_override("outline_size", 8)
 
 
-func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:
-	if entered and not entry.is_empty():
-		_hover_cap.text = state.item_name(str(entry.kind))
-		_hover_cap.position = _grid.position + card_rect.position + Vector2(card_rect.size.x * 0.5 - 180.0, -48.0)
-		_hover_cap.visible = true
-	else:
-		_hover_cap.visible = false
+func _build_panels(r: Control) -> void:
+	_add_bag(r)
+
+
+func _add_bag(r: Control, left: float = -1) -> void:
+	var layout := Helper.load_json(BAG_LAYOUT)
+	var window := Helper.rect_from(layout.window_bg)
+	var shift := Vector2(left - window.position.x if left >= 0 else 0.0, 0)
+	window.position += shift
+	var badge := Helper.rect_from(layout.name_badge)
+	badge.position += shift
+	add_tex(r, "BagWindow", BAG_ART + "bag_window_bg.png", window)
+	add_tex(r, "BagBadge", BAG_ART + "bag_name_badge.png", badge)
+	add_lbl(r, "BagTitle", "背包", badge, "Medium", 60, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+
+	var start := Vector2(layout.grid_origin[0], layout.grid_origin[1]) + shift
+	var dimensions := Vector2i(layout.display_cols, layout.display_rows)
+	_add_grid(r, "bag", start, dimensions, int(layout.cell_size), BAG_ART + "cell_unlocked.png", load(BAG_ART + "cell_locked.png"))
+
+	var close_rect := Rect2(window.end.x - 180, window.position.y + 16, 150, 78)
+	add_lbl(r, "CloseLabel", "关闭", close_rect, "Medium", 42, 20, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "CloseBtn", close_rect, func(): closed.emit())
+
+	if _grids.size() == 1:
+		var open := Rect2(badge.end.x + 25, badge.position.y + 16, 355, 90)
+		add_tex(r, "OpenLockerBg", "res://assets/textures/ui_locker/sort_btn.png", open)
+		add_lbl(r, "OpenLockerText", "打开储物柜", open, "Medium", 43, 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		Helper.make_invisible_btn(r, "OpenLocker", open, home.show_locker)
+
+
+func _add_grid(r: Control, target: String, start: Vector2, dimensions: Vector2i, pixels: int, texture: String, locked: Texture2D = null) -> void:
+	var grid := GridScript.new()
+	grid.name = target.capitalize() + "Grid"
+	grid.position = start
+	grid.grid_cols = dimensions.x
+	grid.grid_rows = dimensions.y
+	grid.setup(state, target, Vector2(dimensions * pixels), load(texture), locked, pixels)
+	grid.item_hovered.connect(_on_item_hover.bind(grid))
+	grid.item_dropped.connect(_on_item_drop)
+	grid.quick_transferred.connect(refresh.unbind(1))
+	r.add_child(grid)
+	_grids.append(grid)
+
+
+func refresh_item_sheet() -> void:
+	_hover_cap.hide()
+
+func _on_item_hover(entry: Dictionary, card: Rect2, entered: bool, grid: Control) -> void:
+	_hover_cap.visible = entered
+	if entered:
+		_hover_cap.text = state.item_hint(str(entry.kind))
+		_hover_cap.size = Vector2(1100, 200)
+		_hover_cap.size.y = maxf(200, _hover_cap.get_minimum_size().y)
+		var origin: Vector2 = grid.position + card.position - grid.get_scroll_offset()
+		var above := origin.y - _hover_cap.size.y - 15
+		var x := origin.x + (card.size.x - _hover_cap.size.x) / 2
+		var y := above if above >= 10 else origin.y + card.size.y + 15
+		_hover_cap.position = Vector2(clampf(x, 12, root3840.size.x - _hover_cap.size.x - 12),clampf(y, 12, root3840.size.y - _hover_cap.size.y - 12))
 
 
 func _on_item_drop(payload: Dictionary, target: String, cell: Vector2i) -> void:
-	var sel := {"source": str(payload.source), "id": int(payload.id), "rotated": bool(payload.get("rotated", false)), "mirrored": bool(payload.get("mirrored", false))}
-	if state.place(sel, target, cell):
-		_grid.refresh()
+	if state.place(payload, target, cell):
+		refresh()
+
+
+func refresh() -> void:
+	_hover_cap.hide()
+	for grid in _grids:
+		grid.refresh()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		closed.emit()
 		get_viewport().set_input_as_handled()
-
-
-func refresh() -> void:
-	if _grid != null:
-		_grid.refresh()

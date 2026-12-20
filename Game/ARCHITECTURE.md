@@ -43,6 +43,7 @@ Game/
 | `cabin_map.gd`、`cabin_markets.gd` | 地铁路线、站点设施、供需和报价 |
 | `ui/ui_builder.gd` | 动态界面通用控件与样式 |
 | `ui/home_backdrop.gd` | 背景/车厢分层、家具视图、视角拖动与回中 |
+| `ui/authored_cabin.gd`、`ui/cabin_player.gd` | 单节车厢镜头和热点、便装人物恒速移动、碰撞和帧动画 |
 | `items/item_catalog.gd` | 读取物品JSON并实例化所有 MetroItem，供背包和交易使用 |
 | `exploration/player_motion.gd`、`enemy.gd` | 体力/跑步/噪声与敌人行为、警觉、扑击 |
 | `exploration/loot_table.gd`、`container_panel.gd` | 建筑加权物资与柜子领取窗口 |
@@ -72,13 +73,13 @@ Game/
 
 ```mermaid
 flowchart TD
-    Menu[main_menu.tscn] --> Saves[save_select.tscn]
-    Saves --> Home[home.tscn]
-    Home --> Trade[commerce/trade.tscn]
-    Home --> Gear[exploration_setup.tscn]
-    Gear --> Explore[登记的探索场景 / 简化搜刮]
-    Home <--> Build[construction_mode.tscn]
-    Home <--> Map[metro_map.tscn]
+	Menu[main_menu.tscn] --> Saves[save_select.tscn]
+	Saves --> Home[home.tscn]
+	Home --> Trade[commerce/trade.tscn]
+	Home --> Gear[exploration_setup.tscn]
+	Gear --> Explore[登记的探索场景 / 简化搜刮]
+	Home <--> Build[construction_mode.tscn]
+	Home <--> Map[metro_map.tscn]
 ```
 
 Home 持有同一个 cabin_state 对象。交易、整备和探索由 Home 加载为页面；装修和线路图是与 Home 同级的独立场景，进入时隐藏并停用来源场景，返回时恢复。装修只提供自身按钮，不继承 Home 工具栏，也不提供线路图入口。
@@ -105,11 +106,16 @@ Home 持有同一个 cabin_state 对象。交易、整备和探索由 Home 加�
 
 ## 车厢、家具与装修
 
+单节主界面用 `cabin_artwork.tscn` 的 `ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer/Player`，多节总览用下方的 `Carriage/Player`，装修模式禁用人物。两个实例共用 `pieces/cabin_player.tscn`。移动在父节点坐标系内计算，按碰撞框外缘限制左右范围，转换到全局坐标执行物理碰撞。镜头只移动场景层，HUD 保持固定。Home 切页时在内存中保留站位、朝向及镜头，新游戏清空，不改变存档格式。
+
+`player_casual_atlas.png` 直接使用 `player_walk_v5.spine` 原版动画，15 列 × 7 行，每格 264 × 552。帧序为待机 48 帧（15 fps）、起步 12 帧、走路 30 帧、停步 15 帧（后三段 30 fps）。四段共用同一导出边界，324 × 680 的原帧缩至 248 × 520 后统一放在格内 (1, 8)，保留 V5 的双脚轨迹。待机及起步接地时左鞋底在第 508 行（从 0 开始）。
+
 ```text
 HomeBackdrop
 ├─ Background                  BG_Afternoon，后层视差
 └─ Carriage                    整列车的变换父节点
    ├─ Texture / Carriage2 / Carriage3
+   ├─ Player                   多节车厢的便装小人
    ├─ Fixtures                 固定交易窗，复用高亮
    ├─ FurnitureGrid / FurnitureSlots / FloorPreview
    └─ HangingFixtures          前景挂点、屏幕与放置预览

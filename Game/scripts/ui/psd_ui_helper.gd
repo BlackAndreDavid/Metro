@@ -1,6 +1,24 @@
 extends RefCounted
 ## Shared PSD-faithful typography, outline sprite, and layout JSON helpers.
 
+# One non-interactive plate per item, underneath the art and clear of adjacent cards.
+static func rarity_plate(parent: Control, bounds: Rect2, tint: Color, opacity := 1.0) -> Panel:
+	var plate := Panel.new()
+	plate.name = "RarityPlate"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inset := clampf(minf(bounds.size.x, bounds.size.y) * 0.025, 2.0, 5.0)
+	plate.position = bounds.position + Vector2.ONE * inset
+	plate.size = bounds.size - Vector2.ONE * inset * 2.0
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(tint, 0.28)
+	frame.border_color = Color(tint, 0.95)
+	frame.set_border_width_all(roundi(inset))
+	frame.set_corner_radius_all(roundi(inset * 1.6))
+	plate.add_theme_stylebox_override("panel", frame)
+	plate.modulate.a = opacity
+	parent.add_child(plate)
+	return plate
+
 const FONT_BOLD := "res://assets/fonts/NotoSansSC-Bold.ttf"
 const FONT_MED := "res://assets/fonts/NotoSansSC-Medium.ttf"
 const FONT_REG := "res://assets/fonts/NotoSansSC-Regular.ttf"
@@ -65,6 +83,25 @@ static func make_invisible_btn(parent: Control, node_name: String, bounds: Rect2
 		JuicyFX.bind(btn, visual_targets, 6.0, 1.045, 1.13)
 	return btn
 
+
+# Reuse the actual texture rect, including its rotation, margins, flip and shader.
+# The preview lives in the same scaled viewport and has no fixed pixel dimensions.
+static func start_item_drag(card: Control, at: Vector2) -> void:
+	for child in card.get_children():
+		if child is TextureRect:
+			var preview := Control.new()
+			preview.name = "CarriedItem"
+			preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sprite := child.duplicate(0) as TextureRect
+			sprite.position -= at
+			preview.add_child(sprite)
+			card.set_drag_preview(preview)
+			child.hide()
+			return
+
+static func finish_item_drag(card: Control) -> void:
+	for child in card.get_children():
+		if child is TextureRect: child.show()
 
 static func make_outlined_sprite(tex: Texture2D, sz: Vector2, rotated: bool = false, mirrored: bool = false, outline_col: Color = Color.WHITE, outline_px: float = 3.0, alpha: float = 1.0) -> TextureRect:
 	var tr := TextureRect.new()

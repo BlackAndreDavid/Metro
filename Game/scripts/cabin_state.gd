@@ -27,7 +27,7 @@ const RARITY := {
 	"tire": 0, "bolts": 0, "steel_plate": 1, "car_battery": 2, "engine": 3,
 }
 const RARITY_NAMES := ["普通", "少见", "稀有", "珍稀"]
-const RARITY_COLORS := [Color("bfc3ce"), Color("e4be76"), Color("ffa271"), Color("ff7873")]
+const RARITY_COLORS := [Color("60cf98"), Color("f3ce57"), Color("ff914c"), Color("fa5864")]
 const EPOCH := "2026-07-11T00:00:00"
 const CABIN_SAVE_VERSION := 20
 const CustomerDialogue = preload("res://scripts/commerce/customer_dialogue.gd")
@@ -84,6 +84,25 @@ var market_usage: Dictionary = {}
 var customer_visits: Dictionary = {}
 var content_flags: Dictionary = {}
 var dialogue_progress: Dictionary = {}
+# Campaign progress survives overnight customer resets. Older saves stay in free play.
+var story: Dictionary = {}
+signal story_event(kind: String)
+var story_clock_ms := -1
+
+func mark_story(key: String, enabled := true) -> void:
+	if enabled: content_flags["plot/" + key] = true
+	else: content_flags.erase("plot/" + key)
+
+func has_story(key: String) -> bool:
+	return content_flags.get("plot/" + key, false)
+
+func story_pause(frozen: bool) -> void:
+	var now := Time.get_ticks_msec()
+	if frozen and trip_active and sheltered_ms < 0 and story_clock_ms < 0:
+		story_clock_ms = now
+	elif not frozen and story_clock_ms >= 0:
+		if trip_active: trip_deadline_ms += now - story_clock_ms
+		story_clock_ms = -1
 var npc_affection: Dictionary = {}
 var faction_trust: Dictionary = {}
 var narrative_history: Dictionary = {}
@@ -141,7 +160,11 @@ func news() -> String:
 func is_blackout(extra_days: int = 0) -> bool:
 	return (day + extra_days) % BLACKOUT_INTERVAL == 0
 
+func tutorial_charge(location: String) -> bool:
+	return location == "同济大学" and has_story("returned") and not has_story("independent") and not has_story("charged")
+
 func has_charger(location: String) -> bool:
+	if tutorial_charge(location): return true
 	return location in Markets.CHARGERS
 
 func station_roll(location: String, purpose: String, maximum: int) -> int:
@@ -150,6 +173,7 @@ func station_roll(location: String, purpose: String, maximum: int) -> int:
 	return rng.randi_range(0, maximum)
 
 func charger_stock(location: String) -> float:
+	if tutorial_charge(location): return STATION_CHARGE_CAP
 	if is_blackout() or not has_charger(location):
 		return 0.0
 	var daily_supply := station_roll(location, "charger", roundi(STATION_CHARGE_CAP / 10.0)) * 10
@@ -167,10 +191,18 @@ func charge_car(requested: float) -> float:
 	amount = minf(requested, amount)
 	spend_or_owe(amount)
 	car_power += amount
+	if tutorial_charge(station): mark_story("charged")
 	charger_used[station] = float(charger_used.get(station, 0.0)) + amount
 	return amount
 
+func tutorial_allows_travel(destination: String) -> bool:
+	if not story.get("enabled", false) or has_story("independent"):
+		return true
+	return story.get("node", "") == "B10" and destination == AutoRepair.STATION and station != destination
+
 func travel_to(destination: String, steps: int) -> bool:
+	if not tutorial_allows_travel(destination):
+		return false
 	var cost := steps * travel_cost_per_stop()
 	if trip_active or not game_over_reason.is_empty() or destination == station or cost <= 0 or car_power < cost:
 		return false
@@ -185,6 +217,8 @@ func extraction_cost(destination: String) -> int:
 func extract_at(destination: String) -> String:
 	if not trip_active or remaining_ms() == 0:
 		return "外出时间已用完。"
+	if story.get("enabled", false) and destination != station and not has_story("pickup_unlocked"):
+		return "异站接应尚未开通，请从原站撤离。"
 	var cost := extraction_cost(destination)
 	if cost < 0:
 		return "车厢无法抵达这个站点。"
@@ -203,6 +237,15 @@ func item_name(kind: String) -> String:
 	if AutoRepair.PART_NAMES.has(kind):
 		return AutoRepair.PART_NAMES[kind]
 	return ITEMS[kind].name
+
+func reload_item_sheet() -> bool:
+	if not ItemCatalog.update_from_sheet(): return false
+	ITEM_DEFINITIONS = ItemCatalog.resources(false)
+	return true
+
+func item_hint(kind: String) -> String:
+	var detail: String = ItemCatalog.definition(kind).get("description", "")
+	return item_name(kind) + "  ·  " + rarity_name(kind) + ("\n" + detail if not detail.is_empty() else "")
 
 func rarity_name(kind: String) -> String:
 	return RARITY_NAMES[int(ItemCatalog.definition(kind).get("rarity",RARITY.get(kind,0)))]
@@ -353,6 +396,7 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		if not collected.has(key):
 			collected[key] = []
 		collected[key].append(collection_slot(id))
+		story_event.emit("pickup/" + str(entry.kind))
 		entry = make_entry(entry.kind, cell, selection.rotated)
 	elif source != target:
 		if source == "active": active_item = {}
@@ -431,6 +475,10 @@ func market_offer(side: String, kind: String, location: String = "", charge: int
 		return {}
 	var used: int = market_usage.get(market_key(market_station, side, kind), 0)
 	var multiplier := 1.5 if kind == "aaa" and is_blackout() else market_multiplier(kind)
+	# Preserve the station spread while applying the workbook price once.
+	var data := ItemCatalog.definition(kind)
+	var reference := float(data.get("reference_price", 0))
+	if reference > 0: multiplier *= float(data.price) / reference
 	if side == "demand" and kind == "aaa":
 		multiplier *= lerpf(0.5, 1.0, float(charge) / FULL_CHARGE)
 	return {
@@ -442,6 +490,9 @@ func market_key(location: String, side: String, kind: String) -> String:
 	return "%s/%s/%s" % [location, side, kind]
 
 func record_trade(side: String, kind: String) -> void:
+	if side == "demand" and ItemCatalog.definition(kind).get("category") == "materials":
+		mark_story("sold")
+		if station == "同济大学" and has_story("returned"): mark_story("lesson_sale")
 	var key := market_key(station, side, kind)
 	market_usage[key] = market_usage.get(key, 0) + 1
 
@@ -625,22 +676,9 @@ func supply_count(kind: String) -> int:
 			count += 1
 	return count
 
-func consume_supply(kind: String) -> String:
-	if trip_active or not game_over_reason.is_empty() or kind not in ["water", "ration"]:
-		return "当前无法使用补给。"
-	var water := kind == "water"
-	if (water and drank_today) or (not water and ate_today):
-		return "今日已%s。" % ("喝水" if water else "进食")
-	for cargo in all_cargo_arrays():
-		for entry in cargo:
-			if entry.kind == kind:
-				cargo.erase(entry)
-				if water:
-					drank_today = true
-				else:
-					ate_today = true
-				return ""
-	return "没有%s，可到交易窗口购买。" % item_name(kind)
+# Kept for older callers. Only trade and explicit story hand-ins remove food.
+func consume_supply(_kind: String) -> String:
+	return "已停用个人饮食。"
 
 func usable_spares() -> int:
 	var count := 0
@@ -734,16 +772,18 @@ func trip_limit() -> int:
 
 func remaining_ms() -> int:
 	if not trip_active: return 0
-	return sheltered_ms if sheltered_ms >= 0 else maxi(0, trip_deadline_ms - Time.get_ticks_msec())
+	return sheltered_ms if sheltered_ms >= 0 else maxi(0, trip_deadline_ms - (story_clock_ms if story_clock_ms >= 0 else Time.get_ticks_msec()))
 
 func enter_trip_shelter() -> void:
 	if trip_active and sheltered_ms < 0:
+		story_pause(false)
 		sheltered_ms = remaining_ms()
+		story_event.emit("shelter")
 
 func leave_trip_shelter() -> void:
 	if trip_active and sheltered_ms >= 0:
+		trip_deadline_ms = Time.get_ticks_msec() + (sheltered_ms if story.get("enabled", false) else trip_limit() * 1000)
 		sheltered_ms = -1
-		trip_deadline_ms = Time.get_ticks_msec() + trip_limit() * 1000
 
 func suit_rent(heavy: bool) -> int:
 	return 50 if heavy else 30
@@ -779,6 +819,7 @@ func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> S
 	return ""
 
 func end_trip() -> void:
+	story_clock_ms = -1
 	trip_active = false
 	flashlight_on = false
 	trip_deadline_ms = 0
@@ -794,7 +835,7 @@ func fail_trip() -> int:
 	var fee := 500 if gear.heavy else 300
 	spend_or_owe(fee)
 	inventory.clear()
-	pocket.clear()
+	if not story.get("enabled", false): pocket.clear()
 	backpack_item.clear()
 	active_item.clear()
 	installed_charge = NO_CELL
@@ -803,23 +844,15 @@ func fail_trip() -> int:
 	return fee
 
 func survival_after_day() -> Dictionary:
-	var dry_days := 0 if drank_today else days_without_water + 1
-	var hungry_days := 0 if ate_today else days_without_food + 1
 	var overdue_days := days_in_debt + 1 if debt > 0.0 else 0
-	var reasons := PackedStringArray()
-	if dry_days >= 2:
-		reasons.append("连续两天未喝水")
-	if hungry_days >= 3:
-		reasons.append("连续三天未进食")
-	if overdue_days >= 2:
-		reasons.append("连续两天欠费未结清")
+	# Keep the v20 save keys so the same slot can still be opened on older branches.
 	return {
-		"days_without_water": dry_days,
-		"days_without_food": hungry_days,
+		"days_without_water": 0,
+		"days_without_food": 0,
 		"days_in_debt": overdue_days,
 		"drank_today": false,
 		"ate_today": false,
-		"game_over_reason": "、".join(reasons),
+		"game_over_reason": "连续两天欠费未结清" if overdue_days >= 2 else "",
 	}
 
 func save_next_day(path: String) -> Error:
@@ -856,6 +889,7 @@ func save_data() -> Dictionary:
 		"car_power": car_power, "world_seed": world_seed, "charger_used": charger_used,
 		"auto_repair_level": auto_repair_level,
 		"customer_visits": customer_visits.duplicate(true),
+		"story": story.duplicate(true),
 		"content_flags": content_flags.duplicate(true),
 		"dialogue_progress": dialogue_progress.duplicate(true),
 		"npc_affection": npc_affection.duplicate(true),
@@ -887,11 +921,15 @@ func restore_vitals(data: Dictionary) -> void:
 	installed_charge = int(data.get("installed_charge", FULL_CHARGE))
 	debt = float(data.get("debt", 0.0))
 	days_in_debt = int(data.get("days_in_debt", 0))
-	days_without_water = int(data.get("days_without_water", 0))
-	days_without_food = int(data.get("days_without_food", 0))
-	drank_today = data.get("drank_today", false)
-	ate_today = data.get("ate_today", false)
-	game_over_reason = data.get("game_over_reason", "")
+	days_without_water = 0
+	days_without_food = 0
+	drank_today = false
+	ate_today = false
+	var reasons := PackedStringArray()
+	for reason in str(data.get("game_over_reason", "")).split("、", false):
+		if reason not in ["连续两天未喝水", "连续三天未进食"]:
+			reasons.append(reason)
+	game_over_reason = "、".join(reasons)
 
 func valid_vitals(data: Dictionary) -> bool:
 	var amount: Variant = data.get("debt")
@@ -935,6 +973,10 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	var version: Variant = data.get("version")
 	if version != 1 and version != 2 and version != 3 and version != 4 and version != 5 and version != 6 and version != 7 and version != 8 and version != 9 and version != 10 and version != 11 and version != 12 and version != 13 and version != 14 and version != 15 and version != 16 and version != 17 and version != 18 and version != 19 and version != CABIN_SAVE_VERSION:
 		return false
+	var progress = data.get("story", {})
+	if not progress is Dictionary: return false
+	for key in progress:
+		if not progress[key] is String and not progress[key] is bool and not valid_index(progress[key], 0, 10000000): return false
 	if version >= 15 and not CustomerDialogue.valid_social(data):
 		return false
 	if version >= 14 and not CustomerDialogue.valid_saved(data.get("content_flags"),data.get("dialogue_progress")):
@@ -1097,6 +1139,7 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	collected.clear()
 	market_usage.clear()
 	customer_visits = data.customer_visits.duplicate(true) if version >= 12 else {}
+	story = progress.duplicate(true)
 	content_flags = data.content_flags.duplicate(true) if version >= 14 else {}
 	dialogue_progress = data.dialogue_progress.duplicate(true) if version >= 14 else {}
 	npc_affection = data.get("npc_affection",{}).duplicate(true) if version >= 15 else {}
@@ -1343,12 +1386,6 @@ func use_active() -> String:
 	if capability=="crowbar":return "该工具在携带时自动生效。"
 	var action: String = ItemCatalog.definition(active_item.kind).get("active_use",{}).get("action","none")
 	match action:
-		"drink":
-			if drank_today: return "今天已经喝过水。"
-			drank_today = true
-		"eat":
-			if ate_today: return "今天已经进食。"
-			ate_today = true
 		"heal":
 			if health >= 100: return "当前无需医疗。"
 			health = minf(100,health+float(ItemCatalog.definition(active_item.kind).get("active_use",{}).get("amount",25)))
