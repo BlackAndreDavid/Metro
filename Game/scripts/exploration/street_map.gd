@@ -8,6 +8,8 @@ extends Node2D
 @export var walk_range := Vector2(24, 2040)
 @export var floor_y := 874.0
 @export var daylight := true
+## 允许在这条街的庇护所首次遇见钼钼。
+@export var allow_momo_meeting := true
 @export_range(320, 3200, 1) var view_width := 1800.0:
 	set(value):
 		view_width = value
@@ -17,6 +19,7 @@ extends Node2D
 	set(value):
 		camera_center_y = value
 		queue_redraw()
+## Keep the player on the screen's horizontal centerline within Camera Limits.
 @export var center_player_horizontally := true
 @export_range(0, 800, 1) var camera_dead_zone := 135.0
 @export_range(0.5, 30, 0.1) var camera_response := 5.0

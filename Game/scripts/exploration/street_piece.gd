@@ -1,7 +1,8 @@
 @tool
 extends Node2D
 
-enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHICLE, PICKUP, OBSTACLE, INTERIOR_EXIT }
+# These values are serialized in existing street and palette scenes.
+enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHICLE, PICKUP, OBSTACLE, INTERIOR_EXIT, CABINET = 10, ENEMY = 11, NPC = 12 }
 @export var kind: Kind = Kind.DECORATION:
 	set(value):
 		kind = value
@@ -10,6 +11,7 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 @export var stable_id := ""
 @export var pair_id := ""
 @export var other_street_id := ""
+@export var link_prompt := ""
 @export_node_path("Marker2D") var exit_landing: NodePath
 @export var station_name := "邮电新村"
 @export_multiline var station_message := "从这里返回车厢？"
@@ -17,12 +19,20 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 @export_node_path("Node2D") var garage_path: NodePath
 @export var item_kind := "water"
 @export_range(0.0, 1.0, 0.01) var spawn_chance := 1.0
+@export_range(1, 16) var loot_rolls := 1
+@export var loot_weights: Dictionary[String, float] = {}
+@export var enemy_id := "mutant_rat"
+@export_enum("朝左:-1", "朝右:1") var initial_facing := -1
+@export var customer_id := "mechanic"
 @export var interior_walk := Vector2(-350, 350)
 @export var room_light := true
 @export var preview_interior := false:
 	set(value):
 		preview_interior = value
 		if Engine.is_editor_hint() and is_node_ready(): show_interior(value)
+
+static func destination_label(destination: String) -> String:
+	return "前往" + destination
 
 func _ready() -> void:
 	if kind == Kind.BUILDING:
@@ -40,9 +50,11 @@ func _validate_property(property: Dictionary) -> void:
 		if data is Dictionary and data.get("stations") is Dictionary:
 			property.hint = PROPERTY_HINT_ENUM
 			property.hint_string = ",".join(PackedStringArray(data.stations.keys()))
-	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
+	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "link_prompt": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
 		"station_name": [Kind.STATION], "station_message": [Kind.STATION], "station_picture": [Kind.STATION],
-		"garage_path": [Kind.GARAGE_ENTRY], "item_kind": [Kind.PICKUP], "spawn_chance": [Kind.PICKUP],
+		"garage_path": [Kind.GARAGE_ENTRY], "item_kind": [Kind.PICKUP], "spawn_chance": [Kind.PICKUP, Kind.CABINET],
+		"loot_rolls": [Kind.PICKUP, Kind.CABINET], "loot_weights": [Kind.PICKUP, Kind.CABINET],
+		"enemy_id": [Kind.ENEMY], "initial_facing": [Kind.ENEMY], "customer_id": [Kind.NPC],
 		"interior_walk": [Kind.BUILDING], "room_light": [Kind.BUILDING], "preview_interior": [Kind.BUILDING]}
 	if kinds.has(property.name) and kind not in kinds[property.name]:
 		property.usage = PROPERTY_USAGE_STORAGE

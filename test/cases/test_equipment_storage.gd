@@ -87,7 +87,10 @@ func run()->void:
 	var delta:Vector2=((screen.hanging_anchor-Vector2(.5,.5))*bounds.size).rotated(deg_to_rad(float(screen.texture_binding.get("rotation",0))))
 	check((bounds.get_center()+delta).is_equal_approx(Catalog.mount_position(0,1)),"the edited single anchor lands on the carriage mounting point")
 	screen.hanging_anchor=old_anchor
-	var home=load("res://scenes/game/home.tscn").instantiate();root.add_child(home);await process_frame;home.show_cabin();home.use_hotspot("gear");await process_frame
+	# The scrollable equipment page belongs to the legacy carriage.
+	var home=load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
+	root.add_child(home);await process_frame;home.show_cabin();home.use_hotspot("gear");await process_frame
 	check(home.view.bag_open and home.grids.any(func(g):return g.container=="bag"),"equipped backpack automatically opens its storage page")
 	check(home.view.bag_panel.has_node("SortBackpack") and home.view.bag_panel.has_node("TransferSelected"),"backpack sorting and transfer actions belong to its collapsible storage page")
 	var uniform: int=home.view.CELL_PIXELS

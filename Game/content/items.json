@@ -636,6 +636,19 @@
         "action": "none",
         "amount": 1
       }
+    },
+    {
+      "id": "suit_cell",
+      "name": "防护服备用电芯",
+      "width": 1,
+      "height": 1,
+      "price": 30,
+      "category": "power",
+      "texture": "res://assets/textures/temp/items/single_cell.png",
+      "rarity": 0,
+      "enabled": true,
+      "protected": true,
+      "active_use": {"action": "none", "amount": 1}
     }
   ]
 }

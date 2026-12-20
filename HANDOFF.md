@@ -1,5 +1,36 @@
 # 终末地铁：项目交接与持续工作记录
 
+## 2026-12-20 带教界面和对话字色
+
+- `codex/metro-1220` 本地合并待提交，未推送。地图行车按钮沿用原文，带教限制只影响是否置灰和禁用。撤回 B04、B09 额外说明，移除「跳过带教」按钮。
+- 主角随行字幕和电脑消息的正文用 #FFDF54，改名后仍按说话人识别。立绘演出使用场景原始字色和描边。单开背包、并排打开储物柜时均移除下方转移提示框及所有文字，保留拖放和 Shift + 单击。
+- Godot 4.7.2 隔离副本通过 test_story_lesson 34 项、test_story_dialogue 34 项、test_cabin_transfer 17 项。OpenGL 窗口复测转移并核对背包、储物柜、三种对话和国权路按钮画面。未跑全量测试。
+
+## 2026-12-20 街道脚本加载、带教行车和柜子转移
+
+- `codex/metro-1220`，Metro-art dedb2d6 合入本地 Metro-content fc0660c，仍待提交，未推送。按编辑器报错截图和带教试玩反馈修复。未改动玩家存档。
+- Godot 单独解析复现三条报错。两个分支的 street_piece 和 street_district 都缺少街道工具所调用的接口。恢复已序列化的 10 / 11 / 12 类型及相关字段、出口提示和站点查询、配对校验。编辑器按运行时顺序选择四平路正式出站场景，另以资源路径访问无独立出站入口的支路。保留原有 7 张街道、5 个出站站点和 2 对连接。
+- 所有站点照常可查看报价。带教仅在 B10 允许前往同济大学，按钮和 CabinState.travel_to 一起限制。B16 完成或跳过带教立即解锁。已有存档中已经消耗的电量保持原值。
+- 单节车厢点柜子可同时看到左右两个格盘。单独点背包可打开柜子或 Shift + 单击存入。两边支持拖放和 Shift 快速转移，落点读取缩放视口实际收到的松手坐标。整备页使用同一储物柜，随行框避开两侧格子，B 收起或展开背包。详见 [Home 操作](Game/README.md#home-车厢)。
+- Godot 4.7.2 实际工程逐个 `--check-only` 检查 3 个报错脚本和 3 个依赖均通过。隔离副本加载 101 个脚本，导入及街道、柜子、敌人、NPC 和双端提示保存重读检查通过。OpenGL 与无头模式的 test_cabin_transfer 均为 15 项通过。另有 test_story_lesson 34、test_story_dialogue 34、test_psd_map_ui 239、test_carriage_ui 15、test_metro_1220 22、test_authored_streets 47 项通过。旧版可收起背包与独立预备仓库测试显式选择旧界面，test_preparation 37、test_equipment_storage 43 项通过。
+- 统一测试入口增加三个街道脚本检查和单节车厢转移用例。已核对套件数，未运行全仓库测试。未接管用户已打开的 Godot 编辑器。旧窗口若保留加载错误，可保存后重开工程验证。
+
+## 2026-12-20 主线对话、随行带教与钼钼占位
+
+- 当前分支 `codex/metro-1220`，以 Metro-art 的 dedb2d6 合入 Metro-content 的 fc0660c。本地合并待提交，未推送。下条交接中的排版样板现已接入游戏。按玩法与前期剧情策划案、剧情大纲及脚本前半、对话触发草案和最新随行框参考图实施，只使用工程内素材。
+- [操作与触发清单](Game/DIALOGUE.md)。Home 挂载 Dialogue，剧情由 Game/content/dialogue.json 的 23 条入口和 57 个节点驱动。新档随行带教，旧档车厢按 F7 可启动。F8 查看条件。CabinState 保存剧情并处理暂停、口袋保留和异站接应。带教与独自出勤分开，接至抚顺路到站提示。主线对话编辑页沿用现有工具读写与保存冲突检查。
+- 车厢 Momo 默认允许入住前预览，靠近高亮、E 闲聊、Esc 返回，正式入住单独判定。字幕随脚底坐标换边，立绘默认靠右。带教首捡允许任意物品，电芯借现有图标，通讯模块暂存标记，重发暂扣 1。
+- 验证使用 Godot 4.7.2 隔离工程。test_story_dialogue 34 项、test_story_lesson 26 项通过。覆盖进度读写、闲聊恢复、教学、撤离超时、整理满包、取名和通讯分支。另测 test_cabin_player 22、test_carriage_ui 15、test_metro_1220 22、test_pasocol_desktop 15、test_authored_streets 47 项通过。OpenGL 实际运行检查开场、D 移动、E 交谈与首次地表字幕。在隔离数据副本验证编辑、复制撤销、保存重开及错误跳转拒绝。
+- 未运行完整测试集。脚本测试有直接设置状态或发出事件的步骤，后续还需连续手玩。待定纸币物品与地图、废墟触发点，替换钼钼 Body 和高亮，关闭入住前预览后复测，续写抚顺路。
+
+## 2026-12-20 车厢操控合并与对话排版样板
+
+- 分支与基线为 `codex/metro-1220`，从 `Metro-art` 的 `dedb2d6` 合入本地 `Metro-content` 的 `fc0660c`。原工作目录的未提交车厢调整保留原位。合并留在本地待提交，未推送。
+- 单节车厢保留新版 3840 画布、图集和脚本 UID、拖动与点家具自动走近。按键接管时恢复小人跟随镜头。沿用原版 V5 图集，角色倍率 2.4，走速按 180 × 2.4 折算为 432，动画 1.5 倍，Art 局部下移 4。恢复多节车厢角色、切页位置与街道编辑预览和落点。整备对未配置街道的站点禁用出发按钮。
+- [对话排版](Game/README.md#对话排版样板) 独立可编辑，仅引用 Game 内资产，未挂到剧情流程。演示时临时隐藏车厢操作角色，地表沿用防护服小人。
+- Godot 4.7.2 隔离副本运行 `--headless --path Game --script test/cases/<用例>.gd`。test_cabin_player 22、test_authored_streets 47、test_carriage_ui 15、test_metro_1220 22 项通过。临时五站出发撤离检查 45 项通过。OpenGL 实测四平路 D 键行走与跟随，并在车厢和地表分别加载样板截图确认。
+- 未跑完整测试集。后续需接对话触发、角色显隐与输入管理。下方历史记录中旧的 Art/Player 节点路径及旧画布数值仅适用于旧版。
+
 ## 2026-12-20 三次 bug 修复（关闭键点击穿透修复、体力条精确内框、车厢弹窗真渐显渐隐）
 
 1. **修复所有窗口右上角关闭键（`×`）无法点击**：
@@ -102,6 +133,29 @@
 - 交易界面：新增 [Game/scripts/commerce/shop_drag_item.gd](Game/scripts/commerce/shop_drag_item.gd)、[Game/scripts/commerce/shop_tray_drop.gd](Game/scripts/commerce/shop_tray_drop.gd)，重构 [Game/scenes/commerce/trade.tscn](Game/scenes/commerce/trade.tscn) 与 [Game/scripts/commerce/trade.gd](Game/scripts/commerce/trade.gd)（`3840×2160` `SubViewport` + `supersample_downscale.gdshader`）：上方「商店」按当前站 `stock` + `ESSENTIALS` 动态排列并支持红框悬停与拖入左盘 `买入 物品`（点击盘中筹码撤回），右上「本站收购 -」动态列出 `demand` 报价，下方「储物柜」将 `state.locker` 安全重排至 `12×3` 共 36 格（避免 `y >= 3` 物品丢失）并支持蓝框悬停与拖入右盘 `卖出 物品`；点击中央铃执行推盘 Tween 动画（`买入/卖出 物品` 文字随盘移动，铃与 `交 易` 居中不动）并提交原子结算。
 - 验证（Godot 4.7.2，RTX 4060 OpenGL / headless）：`test_skills_page.gd`（21/21）、`test_commerce_flow.gd`（24/24）、`test_pasocol_desktop.gd`（15/15）、`test_home_flow.gd`（32/32）、`test_equipment_storage.gd`（43/43）、`test_preparation.gd`（37/37）全部通过；实机 `1280×720` OpenGL 截图检查了 `skills_level_1`、`shop_hover_sell`、`shop_both_trays` 与 `pasocol_both_open`。
 - 遗留与边界：旧顾客剧情订单用例 `test_content_runtime.gd` 仍引用原 `CustomerWindow`/`DialogueOverlay` 节点（本轮未删除 `customer_orders.gd` 等后台模块，仅交易界面切换为新版车站双向商店）；`test_commerce_flow.gd` 与 `test_skills_page.gd` 在合成鼠标点击触发页面重建时有 4 条 harmless `is_inside_tree` 引擎日志但所有断言 0 失败；未在真实 4K 全屏显示器上做手工体验验收。所有改动均留在本地工作区，未提交/未推送。
+## 2026-12-18 车厢便装玩家与镜头
+
+- 范围与基线：`Metro-content`，`a37ec3f`，保留此前街道出站、镜头和编辑器改动。操作和场景入口见 [Home 车厢](Game/README.md#home-车厢)。
+- 完成：单节分层车厢及扩建总览复用可编辑的便装 V5 玩家。A/D 或左右键恒速走动，镜头限位跟随，保留拖看和家具点击。移动与动作倍率独立，切页在本次游戏内保留站位和镜头，装修不启用玩家。原 PSD 和 Spine 工程不动。
+- 后续按作者要求从原版 `player_walk_v5.spine` 重导，撤销单脚 IK 修正及走路帧的额外下移。逐帧核对 105 帧，48 帧待机与此前完全一致，左鞋底接地抽样均在第 508 行。这次只换贴图，未重跑下列游戏测试。
+- 验证：Godot 4.7.2 在 Z 盘隔离副本执行 `--headless --path Game --script test/cases/test_*.gd` 对应单项，车厢玩家 22、Home 32、扩建 56、家具 43、装修 26、设置 14、交易 30、探索 HUD 36、原生街道 47 项通过，车厢启动冒烟通过。实机渲染检查单节两端与双节总览，逐帧抽查左鞋底着地点。未跑全部仓库用例。
+- 遗留与状态：美术比例和脚感待作者确认。已本地提交至 `Metro-content`，未推送。
+
+## 2026-12-18 地铁站独立出站落点
+
+- 正常出站时，玩家脚底采用地铁站 `Arrival` 标记的横纵坐标。该站所在街道的室外行走持续使用标记高度，离开后回到该街道室外会恢复这个高度。障碍与交互判定沿用各自区域的 `Floor Y`，横向落点受行走范围和碰撞限制。
+- Godot 4.7.2 无头验证：原生街道 47 项、探索 HUD 36 项和探索系统 35 项通过。按当前街道 1 布局实测从 `(603, 691)` 出站，右走 187.5、向左跑 275 个街道坐标单位，全程保持 `Y = 691`。回归覆盖切街、切建筑剖面、进出地库后恢复站外高度。
+
+## 2026-12-18 原生街道镜头横向居中
+
+- 原生街道根节点的 `Center Player Horizontally` 默认开启。镜头在 `Camera Limits` 内逐帧对齐玩家横坐标，玩家换向时维持画面中线。关闭该项可使用跟随死区与响应曲线。纵向中心及视野宽度继续按街道配置缓动。
+- Godot 4.7.2 无头验证：原生街道 43 项和探索 HUD 36 项通过。新增断言覆盖向右走、向左换向和镜头边界，未进行手工画面验收。
+
+## 2026-12-18 原生街道的可编辑玩家
+
+- 基于 `Metro-art` 的 `978ae1d`。将美术预览工程 `Arts/Player/高级防护服_Godot预览/Godot` 的动画图集和起步、行走、落脚、停步逻辑接入原生探索。普通与加强防护服先共用图集，整备选择通过 `gear.heavy` 选择对应贴图槽。
+- 玩家场景位于 `Game/scenes/exploration/authored/pieces/exploration_player.tscn`。在检查器分别调走路、跑步和动画倍率，根节点缩放控制人物大小。街道 1 预放了可移动的人物比例预览，运行时由探索场景中的实际玩家实例负责显示。旧地图预览沿用已有默认移动参数。
+- Godot 4.7.2 验证：原生街道 40 项、探索系统 35 项、探索 HUD 36 项、玩家专项 11 项均通过。无头编辑器探针验证人物显示和两套贴图预览可切换，未做手工画面验收。
 
 ## 2026-12-15 电脑桌面 `pasocol-fin.psd` 1:1 迁移（`Demos/Metro-main-1213/Metro`）
 
@@ -393,7 +447,7 @@ macOS / Linux：
 .venv-editor/bin/python test/tools/run_tests.py --godot /path/to/godot
 ```
 
-成功应退出0；查看本轮 `test/results/<UTC时间-编号>/summary.json`，不能只看最后一行日志。统一入口当前27组，包括游戏流程、存档、装修、装备、探索、原生街道、编辑接口、Godot桥接和原生测试器。按修改范围选择有意义的专项；共享状态/存档/储物/跨模块改造应运行完整回归。纯文档不需要运行游戏全套。
+成功应退出 0。查看本轮 `test/results/<UTC时间-编号>/summary.json`，不能只看最后一行日志。统一入口当前 34 组，包括游戏流程、剧情、存档、装修、装备、探索、原生街道、编辑接口、Godot 桥接和原生测试器。按修改范围选择有意义的专项。共享状态、存档、储物或跨模块改造应运行完整回归。纯文档不需要运行游戏全套。
 
 额外界面检查使用 Playwright；部分现有浏览器脚本写死 `/usr/bin/chromium` 或云端Godot路径，在本地先按 [测试说明](test/README.md) 调整。浏览器检查是内部界面测试，正常用户入口仍为独立程序。不要把云端命令原样复制成Windows命令。
 

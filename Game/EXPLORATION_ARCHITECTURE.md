@@ -51,19 +51,19 @@ Home
 
 ```mermaid
 sequenceDiagram
-    participant Door as 车门
-    participant Home
-    participant State as cabin_state
-    participant Page as Exploration
-    participant Block as SurfaceBlock
-    Door->>Home: use_hotspot("gear")
-    Home->>Home: show_gear / exploration_setup.configure
-    Home->>State: depart(loadout, radiation, loot_station)
-    State-->>Home: 校验结果；成功则扣租金并开始90秒时限
-    Home->>Page: 实例化 exploration.tscn（支持的站点）
-    Page->>Block: setup(state,font)
-    Page->>Home: 连接拾取、汽车、NPC、撤离和移动信号
-    Home->>Home: 更新背包、装备、时间及照明
+	participant Door as 车门
+	participant Home
+	participant State as cabin_state
+	participant Page as Exploration
+	participant Block as SurfaceBlock
+	Door->>Home: use_hotspot("gear")
+	Home->>Home: show_gear / exploration_setup.configure
+	Home->>State: depart(loadout, radiation, loot_station)
+	State-->>Home: 校验结果；成功则扣租金并开始90秒时限
+	Home->>Page: 实例化 exploration.tscn（支持的站点）
+	Page->>Block: setup(state,font)
+	Page->>Home: 连接拾取、汽车、NPC、撤离和移动信号
+	Home->>Home: 更新背包、装备、时间及照明
 ```
 
 新整备字典为 `heavy/inventory_tools`，`carried_tools()` 从背包与主动位实体工具推导 `wide/light/crowbar/wrench`。8×6 `preparation` 是基地储物容器，不计入携带能力，探索中禁止访问；旧版直接调用的配置接口仍供兼容使用。State 校验高辐射时使用加强防护服、背包边界合法，以及没有正在进行的探索。v17存档保存仓库，旧版本迁移补齐四件初始工具。普通防护服租金30度、加强50度，走账户/欠费规则；与车厢电源余额分开。成功后设置装备、物资槽、出发站、真实时间截止点。

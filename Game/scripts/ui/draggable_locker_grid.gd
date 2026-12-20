@@ -5,6 +5,7 @@ extends Control
 signal item_hovered(entry: Dictionary, card_rect: Rect2, entered: bool)
 signal item_dropped(payload: Dictionary, target_container: String, target_cell: Vector2i)
 signal item_clicked(container: String, entry: Dictionary)
+signal quick_transferred(message: String)
 
 const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
 
@@ -30,6 +31,7 @@ var _scroll_offset := Vector2.ZERO
 var _panning := false
 var _pan_last := Vector2.ZERO
 var _sel_box: ColorRect
+var _release_pos := Vector2.INF
 
 
 func setup(cabin_state: RefCounted, target: String, view_size: Vector2, tex_cell: Texture2D, tex_locked: Texture2D = null, p_cell_size: int = 180) -> void:
@@ -195,6 +197,14 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+func _input(event: InputEvent) -> void:
+	# A scaled SubViewport can report the OS cursor instead of the forwarded release point.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_release_pos = Vector2.INF
+		if not event.pressed and get_viewport().gui_is_dragging():
+			_release_pos = get_global_transform_with_canvas().affine_inverse() * event.position
+
+
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 	return allow_drop and data is Dictionary and data.has("source") and data.has("id")
 
@@ -202,9 +212,20 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 func _drop_data(at: Vector2, data: Variant) -> void:
 	if not (data is Dictionary):
 		return
-	var local := at + _scroll_offset
+	var local := (_release_pos if _release_pos.is_finite() else at) + _scroll_offset
+	_release_pos = Vector2.INF
 	var cell := Vector2i(floori(local.x / cell_size), floori(local.y / cell_size))
 	item_dropped.emit(data, container_name, cell)
+
+
+func _quick_transfer(entry: Dictionary) -> void:
+	var target := "bag" if container_name == "locker" else "locker"
+	var problem: String = state.auto_place({"source": container_name, "id": entry.id}, target)
+	if not problem.is_empty():
+		quick_transferred.emit(problem)
+		return
+	var destination := "储物柜" if target == "locker" else "背包"
+	quick_transferred.emit("%s 已放入%s" % [state.item_name(entry.kind), destination])
 
 
 class _GridItemCard extends Control:
@@ -240,6 +261,10 @@ class _GridItemCard extends Control:
 		return {"source": grid.container_name, "id": int(entry.id), "kind": str(entry.kind), "rotated": bool(entry.get("rotated", false)), "mirrored": bool(entry.get("mirrored", false))}
 
 	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-			if grid != null:
-				grid.item_clicked.emit(grid.container_name, entry)
+		if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or grid == null:
+			return
+		if event.pressed and event.shift_pressed and grid.allow_drop:
+			accept_event()
+			grid._quick_transfer(entry)
+		elif not event.pressed:
+			grid.item_clicked.emit(grid.container_name, entry)

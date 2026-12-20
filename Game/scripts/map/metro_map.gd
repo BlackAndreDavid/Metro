@@ -23,6 +23,8 @@ var _source: WeakRef
 var _resume: Callable
 var _previous_scene: Node
 var _source_process := Node.PROCESS_MODE_INHERIT
+var _tutorial_allows_travel := true
+var _disabled_material := ShaderMaterial.new()
 
 
 func configure(source: Control, resume: Callable) -> void:
@@ -34,6 +36,9 @@ func configure(source: Control, resume: Callable) -> void:
 
 func _ready() -> void:
 	_ensure_fonts()
+	# Preserve the PSD silhouette and replace the brown fill with neutral gray.
+	_disabled_material.shader = Shader.new()
+	_disabled_material.shader.code = "shader_type canvas_item; void fragment() { COLOR = vec4(vec3(0.36), COLOR.a); }"
 	var ui_theme := Theme.new()
 	ui_theme.default_font = font_medium
 	theme = ui_theme
@@ -217,9 +222,24 @@ func _sync_connector() -> void:
 	connector_layer.update_endpoints(start, target, not selected_station.is_empty())
 
 
+func _process(_delta: float) -> void:
+	# The comparison can finish while this map is still open.
+	if active and screen == "map" and _tutorial_allows_travel != state.tutorial_allows_travel(selected_station):
+		refresh_station_details()
+
+
+func _set_move_enabled(panel: Control, enabled: bool) -> void:
+	var button := panel.get_node("MoveButton") as TextureButton
+	button.disabled = not enabled
+	button.material = null if enabled else _disabled_material
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
+	panel.get_node("RouteArrow").visible = enabled
+
+
 func refresh_station_details() -> void:
 	if not is_instance_valid(view):
 		return
+	_tutorial_allows_travel = state.tutorial_allows_travel(selected_station)
 	var panel := view.get_node("InfoPanel")
 	var title_lbl := panel.get_node("StationTitle") as Label
 	var sub_lbl := panel.get_node("StationSubtitle") as Label
@@ -230,7 +250,6 @@ func refresh_station_details() -> void:
 	var lightning := panel.get_node("LightningIcon") as TextureRect
 	var rad_val := panel.get_node("RadiationValue") as Label
 	var outside_lbl := panel.get_node("OutsideInfo") as Label
-	var move_btn := panel.get_node("MoveButton") as TextureButton
 	var move_lbl := panel.get_node("MoveLabel") as Label
 
 	_clear_children(demand_list)
@@ -247,8 +266,7 @@ func refresh_station_details() -> void:
 		lightning.visible = state.has_charger(state.station)
 		rad_val.text = "—"
 		outside_lbl.text = "可点击站点：四平路、抚顺路、江浦路、同济大学、国权路、江湾体育场、复旦大学、五角场\n左键拖动平移线路图，滚轮缩放视野"
-		move_btn.disabled = true
-		move_btn.modulate = Color(0.65, 0.65, 0.65, 0.8)
+		_set_move_enabled(panel, false)
 		move_lbl.text = "选择目的地"
 		return
 
@@ -304,9 +322,7 @@ func refresh_station_details() -> void:
 		caption = "已在本站" if selected_station == state.station else "线路未接通"
 	elif state.car_power < fare:
 		caption = "车电不足 · 需%d度" % fare
-	var blocked: bool = steps == 0 or float(state.car_power) < float(fare)
-	move_btn.disabled = blocked
-	move_btn.modulate = Color(0.65, 0.65, 0.65, 0.82) if blocked else Color.WHITE
+	_set_move_enabled(panel, _tutorial_allows_travel and steps > 0 and state.car_power >= fare)
 	move_lbl.text = caption
 
 

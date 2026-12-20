@@ -118,6 +118,7 @@ EditSession.navigate=function(key,action,force=false){
  return proceed();
 };
 EditSession.requestClose=function(){
+ if(window.StoryEditor && !window.StoryEditor.canClose()){this.closeDecision='cancelled';return}
  if(this.closeDecision==='waiting')return;
  this.closeDecision='waiting';
  try{Promise.resolve(this.hasChanges()?this.ask():true).then(ok=>{this.closeDecision=ok?'approved':'cancelled'})}catch(error){this.closeDecision='cancelled';status(error.message,true)}

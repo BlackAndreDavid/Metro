@@ -50,6 +50,7 @@ var _saved_cabin_view: Dictionary = {}
 const Construction = preload("res://scripts/construction/construction_mode.gd")
 const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
 var construction: Construction
+var story: Node
 
 func _ready() -> void:
 	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
@@ -68,8 +69,12 @@ func _ready() -> void:
 	var tester:=get_node_or_null("/root/MetroTesterBridge")
 	if tester!=null and tester.testing and not save_path.begins_with(tester.session_directory):save_path=tester.session_directory.path_join("live.json")
 	if get_meta("content_preview",false): save_path = "user://content_preview/session_%d.json" % Time.get_ticks_usec()
+	story = preload("res://scripts/dialogue/director.gd").new()
+	story.name = "Dialogue"
+	add_child(story)
 	var has_save := FileAccess.file_exists(save_path)
 	var loaded := state.load_cabin(save_path, Rail.STATIONS.keys())
+	story.setup(self)
 	if not state.game_over_reason.is_empty():
 		show_game_over()
 	elif not FileAccess.file_exists(save_path + ".rules_seen"):
@@ -78,6 +83,7 @@ func _ready() -> void:
 		show_cabin("读取存档失败，已开始新游戏。" if has_save and not loaded else "")
 
 func _process(delta: float) -> void:
+	if screen == "surface" and story and story.ui.blocking: return
 	if screen == "surface" and not check_trip_timeout():
 		update_trip_clock()
 		var charge := state.installed_charge
@@ -92,6 +98,10 @@ func _process(delta: float) -> void:
 			refresh_equipment()
 
 func _input(event: InputEvent) -> void:
+	if story and story.handle(event):
+		get_viewport().set_input_as_handled()
+		return
+	if story and story.ui.blocking and event is InputEventKey: return
 	if event is InputEventMouse:
 		pointer_position = event.position
 	if event is InputEventMouseButton and event.pressed and not selection.is_empty():
@@ -108,7 +118,8 @@ func _input(event: InputEvent) -> void:
 		if not check_trip_timeout() and not is_instance_valid(vehicle_panel):
 			surface_block.interact()
 	elif event.physical_keycode==KEY_B and screen=="gear":
-		view.toggle_bag();get_viewport().set_input_as_handled()
+		gear_page().toggle_bag()
+		get_viewport().set_input_as_handled()
 	elif event.physical_keycode == KEY_B and screen == "surface" and view.has_method("toggle_pack"):
 		view.toggle_pack()
 		get_viewport().set_input_as_handled()
@@ -161,11 +172,13 @@ func cabin_art() -> void:
 		view.move_child(cabin, 0)
 		if screen == "cabin":
 			cabin.configure(self, _pending_cabin_message)
-			cabin.restore_view(_saved_cabin_view)
 			_pending_cabin_message = ""
 		else:
 			cabin.mouse_filter = MOUSE_FILTER_IGNORE
 			cabin.process_mode = Node.PROCESS_MODE_DISABLED
+		cabin.restore_view(_saved_cabin_view)
+	elif state.carriage_count > 1:
+		home_backdrop.show_train_player(_saved_cabin_view)
 	var show_top_settings := not (screen == "cabin" and use_authored_cabin and state.carriage_count == 1)
 	if has_node("SettingsButton"):
 		$SettingsButton.visible = show_top_settings
@@ -183,17 +196,19 @@ func cabin_art() -> void:
 func begin_page(kind: String, scene: PackedScene = null) -> void:
 	close_overlay_ui()
 	if is_instance_valid(view):
-		var old_cabin := view.get_node_or_null("CabinArtwork")
-		if old_cabin != null and old_cabin.has_method("capture_view"):
-			_saved_cabin_view = old_cabin.capture_view()
-	home_backdrop = null
-	if is_instance_valid(view):
+		if screen == "cabin":
+			var old_cabin := view.get_node_or_null("CabinArtwork")
+			if old_cabin != null:
+				_saved_cabin_view = old_cabin.capture_view()
+			elif is_instance_valid(home_backdrop) and home_backdrop.train_count > 1:
+				_saved_cabin_view = home_backdrop.capture_view()
 		var tr := get_node_or_null("/root/SceneTransition")
 		if tr != null and screen != kind and not screen.is_empty():
 			tr.capture_crossfade(0.22)
 		view.hide()
 		remove_child(view)
 		view.queue_free()
+	home_backdrop = null
 	if kind != "surface":
 		surface_block = null
 		battery_slot_open = false
@@ -354,7 +369,7 @@ func show_rules(message: String) -> void:
 	var rules := [
 		["用电与欠费", "行车每站耗 %d 度，车厢每日结算耗 %d 度。充电、购物和租防护服时，余额不足可挂账。七号电池在车内充。" % [state.travel_cost_per_stop(), state.daily_power_cost()]],
 		["限时探索", "每次出站限时 %d 秒。门旁预备仓库可拖拽携带工具，手电筒按 1 开关照明。" % state.trip_limit()],
-		["超时赔偿", "超时丢失随身物品。普通防护服赔偿 300 度，加强型 500 度，余额不足记作欠费。"],
+		["超时赔偿", "超时只保留口袋物品。普通防护服赔偿 300 度，加强型 500 度，余额不足可挂账。" if story.enabled else "超时丢失随身物品。普通防护服赔偿 300 度，加强型 500 度。"],
 		["每日生存", "每天喝水、进食，睡觉时结算。连续两天未喝水或欠费、连续三天未进食都会结束本轮。"],
 	]
 	for index in range(rules.size()):
@@ -363,7 +378,9 @@ func show_rules(message: String) -> void:
 		wrapped(panel, rules[index][1], Rect2(24, y + 28, 628, 53), 16, TEXT)
 	if not message.is_empty():
 		label(panel, message, Rect2(24, 440, 628, 21), 14, AMBER)
-	action(panel, "开始游戏", Rect2(24, 466, 628, 41), dismiss_rules, true)
+	action(panel, "开始游戏", Rect2(24, 466, 628, 41), func():
+		if state.day==1 and not story.enabled and not FileAccess.file_exists(save_path): story.start()
+		dismiss_rules(), true)
 
 func dismiss_rules() -> void:
 	DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
@@ -538,13 +555,16 @@ func show_game_over() -> void:
 
 func restart_game() -> void:
 	var fresh := State.new()
+	fresh.story = {"enabled": true}
 	fresh.base_name = state.base_name
 	var err := fresh.save_current(save_path)
 	if err != OK:
 		report("新存档写入失败（%s）。" % error_string(err))
 		return
 	state = fresh
+	story.bind_state()
 	focused_carriage = 0
+	_saved_cabin_view.clear()
 	show_cabin()
 
 func show_trade(message: String = "") -> void:
@@ -600,7 +620,13 @@ func find_buyer(kind: String) -> void:
 func ensure_map_scene() -> void:
 	if not is_instance_valid(map_scene):
 		map_scene = preload("res://scenes/map/metro_map.tscn").instantiate()
-		map_scene.configure(self, show_cabin)
+		map_scene.configure(self, _after_map)
+
+func _after_map(message := "") -> void:
+	if screen == "computer" and message.is_empty() and story.tutorial:
+		story.early.back_map = true
+		return
+	show_cabin(message)
 
 func show_news() -> void:
 	ensure_map_scene()
@@ -610,6 +636,7 @@ func show_computer() -> void:
 	begin_page("computer", preload("res://scenes/ui/pasocol_desktop.tscn"))
 	view.setup(state)
 	view.open_map_requested.connect(show_map)
+	view.install_requested.connect(func(): story.notify("install"))
 	view.back_requested.connect(show_cabin)
 
 func show_map() -> void:
@@ -732,9 +759,14 @@ func move_cargo(target: String, cell: Vector2i) -> void:
 	if screen == "locker":
 		show_locker(message)
 	elif screen == "gear":
-		clear_selection();view.refresh_inventory(message)
+		clear_selection()
+		gear_page().refresh_inventory(message)
 	else:
 		show_surface(message)
+
+func gear_page() -> Control:
+	# The single-carriage page is mounted inside the view. The legacy view is the page itself.
+	return view.get_node("PreparePage") if view.has_node("PreparePage") else view
 
 func show_gear(message: String = "") -> void:
 	if use_authored_cabin and state.carriage_count == 1:
@@ -777,6 +809,7 @@ func confirm_departure() -> void:
 	if not problem.is_empty():
 		report(problem)
 		return
+	story.notify("depart")
 	var debt_note := added_debt_note(previous_debt)
 	begin_surface(AUTHORED_EXPLORATION, "防护服已租用" + debt_note if not debt_note.is_empty() else "")
 
@@ -904,6 +937,7 @@ func extract_from_block(destination: String) -> void:
 	if not problem.is_empty():
 		report(problem)
 		return
+	story.notify("return")
 	var message := "已返回 %s。" % destination
 	if cost > 0:
 		message = "已从%s站撤离 · 车厢接应耗电 %d 度" % [destination, cost]
@@ -1006,8 +1040,9 @@ func check_trip_timeout() -> bool:
 	if not state.trip_active or state.remaining_ms() > 0:
 		return false
 	var fee := state.fail_trip()
+	story.notify("timeout")
 	var debt_text := " · 尚欠 %s 度" % str(state.debt) if state.debt > 0.0 else ""
-	show_cabin("外出超时 · 携带物品全部丢失 · 防护服赔偿 %d 度%s" % [fee, debt_text])
+	show_cabin("外出超时 · %s · 防护服赔偿 %d 度%s" % ["口袋物品保留" if story.enabled else "携带物品全部丢失", fee, debt_text])
 	return true
 
 func return_to_menu() -> void:
@@ -1038,7 +1073,7 @@ func show_settings() -> void:
 func close_settings() -> void:
 	if not is_instance_valid(settings_panel):
 		return
-	if state.trip_active:
+	if state.trip_active and state.story_clock_ms < 0:
 		state.trip_deadline_ms += Time.get_ticks_msec() - settings_opened_ms
 	get_tree().paused = settings_was_paused
 	settings_panel.queue_free()
@@ -1053,7 +1088,7 @@ func equip_selected_active(id: int = -1, source: String = "") -> void:
 	var problem := state.equip_active(id,source)
 	if problem.is_empty():
 		clear_selection()
-		if screen=="gear":view.refresh_inventory("道具已装备，不再占用储物格。")
+		if screen=="gear":gear_page().refresh_inventory("道具已装备，不再占用储物格。")
 		else:
 			update_surface_pack(true)
 			report("道具已装备到主动位，不再占用背包格。")
@@ -1078,7 +1113,7 @@ func sort_cargo(container:String)->void:
 	var problem:=state.sort_container(container)
 	clear_selection()
 	if screen=="locker":show_locker(problem if not problem.is_empty() else "整理完成，物品数量与状态已保留。")
-	elif screen=="gear":view.refresh_inventory(problem if not problem.is_empty() else "整理完成。")
+	elif screen=="gear":gear_page().refresh_inventory(problem if not problem.is_empty() else "整理完成。")
 	elif screen=="surface":update_surface_pack(true);report(problem if not problem.is_empty() else "背包整理完成。")
 
 func quick_place_selected()->void:
@@ -1087,11 +1122,13 @@ func quick_place_selected()->void:
 	var source:String=selection.source
 	if source=="ground":pick_up_surface_item(int(selection.id));return
 	if screen=="surface" and source=="bag":equip_selected_active();return
-	var target:="locker" if screen=="locker" and source=="bag" else "preparation" if screen=="gear" and source=="bag" else "bag"
+	var target := "bag"
+	if source == "bag":
+		target = "preparation" if screen == "gear" and gear_page() == view else "locker"
 	var problem:=state.auto_place(selection,target)
 	if problem.is_empty():clear_selection()
 	if screen=="locker":show_locker(problem if not problem.is_empty() else "物品已自动放置。")
-	elif screen=="gear":view.refresh_inventory(problem if not problem.is_empty() else "物品已自动放置。")
+	elif screen=="gear":gear_page().refresh_inventory(problem if not problem.is_empty() else "物品已自动放置。")
 	elif screen=="surface":update_surface_pack(true);report(problem if not problem.is_empty() else "物品已自动放置。")
 
 func quick_pickup_nearby()->void:
@@ -1118,5 +1155,5 @@ func show_furniture_storage(kind: String) -> void:
 
 func toggle_equipped_bag() -> void:
 	if state.backpack_item.is_empty():report("请先装备背包物品。");return
-	if screen=="gear":view.toggle_bag()
+	if screen=="gear":gear_page().toggle_bag()
 	elif screen=="surface":view.toggle_pack()

@@ -17,11 +17,11 @@ var room_keys: Dictionary = {}
 var loot_slots: Dictionary = {}
 var loot_pieces: Array[Piece] = []
 var current_street: Street
-var departure_street: Street
-var departure_walk_y := 0.0
 var inside: Piece
 var active_garage: Street
 var entered_garage: Piece
+var departure_street: Street
+var departure_walk_y := 0.0
 var camera_x := 0.0
 var camera_y := 0.0
 var camera_width := 1.0
@@ -52,7 +52,7 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 		return
 	validate_pairs()
 	setup_sound()
-	world_hero.activate(bool(state.gear.get("heavy", false)))
+	world_hero.activate(state.gear.get("heavy", false))
 	var start: Street = rooms.values()[0]
 	var at := start.spawn()
 	for street: Street in rooms.values():
@@ -165,18 +165,13 @@ func change_street(room: Street, at: Vector2) -> void:
 	inside = null
 	room.show()
 	place_player(at.x)
+	world_hero.reset_pose()
 	CELL_NAMES = [[room.display_name]]
 	camera_x = camera_bound(player_x)
 	camera_y = room.camera_center_y
 	camera_width = room.view_width
-	world_hero.reset_pose()
 	refresh_scene()
 	moved.emit()
-
-func player_feet_y() -> float:
-	if current_street == departure_street and active_garage == null and inside == null:
-		return departure_walk_y
-	return floor_in_street()
 
 func active_area() -> Street:
 	return active_garage if active_garage != null else current_street
@@ -192,6 +187,12 @@ func street_range(area: Street, limits: Vector2) -> Vector2:
 func floor_in_street() -> float:
 	var area := active_area()
 	return street_position(area, Vector2(0, area.floor_y)).y
+
+## Outdoor sprite height for the departure street. Interaction and collision use the authored floor.
+func player_feet_y() -> float:
+	if current_street == departure_street and active_garage == null and inside == null:
+		return departure_walk_y
+	return floor_in_street()
 
 func place_player(x: float) -> void:
 	var area := active_area()
@@ -235,8 +236,6 @@ func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
 	player_x = target
 	if not is_zero_approx(axis): facing = signf(axis)
 	world_hero.advance_motion(delta, motion.moving, motion.running)
-	if active_area().center_player_horizontally:
-		camera_x = camera_bound(player_x)
 	update_footsteps()
 	if motion.moving: moved.emit()
 
@@ -264,6 +263,8 @@ func camera_bound(x: float) -> float:
 
 func refresh_scene() -> void:
 	if not is_instance_valid(current_street) or not is_instance_valid(world_hero): return
+	if active_area().center_player_horizontally:
+		camera_x = camera_bound(player_x)
 	var zoom := maxf(0.01, size.x / camera_width)
 	world.scale = Vector2.ONE * zoom
 	world.position = size / 2.0 - Vector2(camera_x, camera_y) * zoom
@@ -313,6 +314,8 @@ func interaction() -> Dictionary:
 			Piece.Kind.LINK:
 				var other := destination(piece)
 				caption = "前往 " + other[0].display_name if not other.is_empty() else "出口尚未连接"
+				if not other.is_empty() and not piece.link_prompt.is_empty():
+					caption = piece.link_prompt
 			Piece.Kind.STATION: caption = "从 %s 撤离" % piece.station_name
 			Piece.Kind.BUILDING: caption = "进入 " + caption
 			Piece.Kind.PICKUP:

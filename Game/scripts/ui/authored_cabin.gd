@@ -15,6 +15,9 @@ var home: Control
 var state: RefCounted
 var _layout: Dictionary = {}
 
+## Horizontal distance from view center before keyboard walking moves the camera (3840-wide canvas).
+@export_range(0, 1600, 1) var camera_dead_zone := 216.0
+@export_range(1.0, 30.0, 0.1) var easing := 10.0
 var camera_x := 0.0
 var target_x := 0.0
 var max_scroll_x := 1240.0
@@ -540,6 +543,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if not _drag_moved and event.global_position.distance_to(_press_origin) > DRAG_THRESHOLD_PX:
 			_drag_moved = true
+			_auto_walking = false
 			_pending_action = Callable()
 		if _drag_moved:
 			pan_by(-event.relative.x * 3.0)
@@ -548,7 +552,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var can_manual_input: bool = (home != null and home.screen == "cabin" and not is_instance_valid(home.active_overlay_ui)) if home != null and "active_overlay_ui" in home else (home != null and home.screen == "cabin")
+	var can_manual_input: bool = home == null or (home.screen == "cabin" and not is_instance_valid(home.active_overlay_ui))
 
 	# Player walking (manual keyboard OR auto-walk to clicked hotspot)
 	if _player != null:
@@ -560,8 +564,7 @@ func _process(delta: float) -> void:
 				axis = float(right) - float(left)
 				_auto_walking = false
 				_pending_action = Callable()
-				pan_by(axis * 900.0 * delta)
-		if _auto_walking and axis == 0.0:
+		if _auto_walking and can_manual_input and axis == 0.0:
 			var diff := _walk_target_x - _player.position.x
 			if absf(diff) <= 10.0:
 				_auto_walking = false
@@ -571,13 +574,16 @@ func _process(delta: float) -> void:
 				var max_step := absf(diff) / maxf(delta * _player.walk_speed, 0.001)
 				axis *= minf(1.0, max_step)
 		_player.walk(axis, delta)
+		if _player.walking and not _auto_walking and not dragging:
+			var centered := _player.position.x - _world.get_viewport_rect().size.x * 0.5
+			target_x = clampf(clampf(target_x, centered - camera_dead_zone, centered + camera_dead_zone), 0.0, max_scroll_x)
 
 	# Smooth camera pan
-	camera_x = lerpf(camera_x, target_x, 1.0 - exp(-10.0 * delta))
+	camera_x = lerpf(camera_x, target_x, 1.0 - exp(-easing * delta))
 	_apply_camera()
 
 	# Open pending UI when camera pan is nearly complete (per user instruction)
-	if _pending_action.is_valid():
+	if can_manual_input and _pending_action.is_valid():
 		_pending_elapsed += delta
 		if _pending_elapsed >= _pending_min_delay and absf(camera_x - _pending_cam_target) <= CAM_OPEN_THRESHOLD:
 			var act := _pending_action

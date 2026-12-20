@@ -65,7 +65,11 @@ func run()->void:
 	saved.preparation[0].x=100
 	var fixed:=Repair.repair(saved,Rail.STATIONS.keys())
 	check(not fixed.has("error") and loaded.load_data(fixed.data,Rail.STATIONS.keys()) and loaded.preparation.size()==4,"save repair preserves and repacks preparation storage")
-	var home=load("res://scenes/game/home.tscn").instantiate();root.add_child(home);await process_frame
+	# This fixture exercises the legacy preparation warehouse and equipment slots.
+	# test_cabin_transfer covers the PSD page with the shared locker.
+	var home=load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
+	root.add_child(home);await process_frame
 	home.show_cabin();home.state.Furniture.DEFINITIONS.preparation.perform(home);await process_frame
 	check(home.screen=="cabin" and home.find_child("StorageDock",true,false)!=null,"preparation furniture opens ordinary storage instead of departure")
 	var storage_editor: Control

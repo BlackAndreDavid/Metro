@@ -62,6 +62,7 @@ func configure(owner_home: Control, message: String = "") -> void:
 	_locker_grid.grid_rows = state.grid_size("locker").y
 	_locker_grid.setup(state, "locker", lv.size, cell_ok, null, cs)
 	_locker_grid.item_dropped.connect(_on_drop)
+	_locker_grid.quick_transferred.connect(refresh_inventory)
 	r.add_child(_locker_grid)
 
 	# Upper right bag grid (6x4 with unlocked/locked cell rendering)
@@ -73,7 +74,10 @@ func configure(owner_home: Control, message: String = "") -> void:
 	_bag_grid.grid_rows = int(_layout.get("bag_rows", 4))
 	_bag_grid.setup(state, "bag", Vector2(6 * cs, 4 * cs), cell_ok, cell_no, cs)
 	_bag_grid.item_dropped.connect(_on_drop)
+	_bag_grid.quick_transferred.connect(refresh_inventory)
 	r.add_child(_bag_grid)
+	var collapsed := add_lbl(r, "BagClosed", "按 B 展开背包", _bag_grid.get_rect(), "Medium", 56, 25, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
+	collapsed.hide()
 
 	# Lower right equipment bar (pocket/active visual strip)
 	var wo: Array = _layout.get("weapons_origin", [2476, 1531])
@@ -84,6 +88,7 @@ func configure(owner_home: Control, message: String = "") -> void:
 	_weapons_grid.grid_rows = int(_layout.get("weapons_rows", 1))
 	_weapons_grid.setup(state, "pocket", Vector2(6 * cs, cs), cell_ok, cell_no, cs)
 	_weapons_grid.item_dropped.connect(_on_drop)
+	_weapons_grid.quick_transferred.connect(refresh_inventory)
 	r.add_child(_weapons_grid)
 
 	# Suit toggles
@@ -106,10 +111,23 @@ func configure(owner_home: Control, message: String = "") -> void:
 	# Bottom start bar
 	var sb := Helper.rect_from(_layout.get("start_bar", [949, 1807, 1942, 353]))
 	add_tex(r, "StartBar", TEX_DIR + "start_bar.png", sb)
-	var shit := Helper.rect_from(_layout.get("start_hit", [1639, 1904, 580, 119]))
-	var start_lbl := add_lbl(r, "StartLbl", "出发探索", shit, "Bold", 72.0, 100, Color("352f45"), HORIZONTAL_ALIGNMENT_CENTER)
+	var start_hit := Helper.rect_from(_layout.get("start_hit", [1639, 1904, 580, 119]))
+	var start_lbl := add_lbl(r, "StartLbl", "出发探索", start_hit, "Bold", 72.0, 100, Color("352f45"), HORIZONTAL_ALIGNMENT_CENTER)
 	start_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Helper.make_invisible_btn(r, "StartBtn", shit, func(): home.confirm_departure())
+	var start_button := Helper.make_invisible_btn(r, "StartBtn", start_hit, func(): home.confirm_departure())
+	if not home.STREET_DISTRICT.has_station(home.state.station):
+		start_button.disabled = true
+		message = home.NO_AUTHORED_STREET
+
+	if state.story.get("enabled",false):
+		var light := Button.new()
+		light.name = "StoryLight"
+		light.position = Vector2(1520,1550)
+		light.size = Vector2(800,114)
+		light.add_theme_font_size_override("font_size",45)
+		light.pressed.connect(_take_light.bind(light))
+		r.add_child(light)
+		_refresh_light(light)
 
 	# Back button top-left (dark badge so text is crisp over ceiling handrail)
 	var back_r := Rect2(194, 118, 250, 92)
@@ -134,6 +152,33 @@ func configure(owner_home: Control, message: String = "") -> void:
 	da.material = dmat
 
 
+func _refresh_light(button: Button) -> void:
+	if not state.carried_tools().light:
+		button.text = "带上手电筒"
+	elif state.installed_charge <= 0:
+		button.text = "装入七号电池"
+	else:
+		button.text = "手电筒已携带   %d%%" % state.installed_charge
+
+func _take_light(button: Button) -> void:
+	if not state.carried_tools().light:
+		for source in ["preparation","locker"]:
+			for item in state.entries(source):
+				if item.kind != "flashlight": continue
+				var pos: Dictionary = state.first_free_placement("flashlight","bag")
+				if pos.is_empty():
+					_status_lbl.text = "请先在背包中腾出空位。"
+					return
+				var sel := {"source":source,"id":item.id,"rotated":pos.rotated}
+				if state.place(sel,"bag",pos.cell): refresh_inventory("已带上手电筒。")
+				_refresh_light(button)
+				return
+		_status_lbl.text = "储物柜和预备仓库里没有手电筒。"
+	elif state.installed_charge <= 0:
+		var problem: String = state.replace_battery()
+		refresh_inventory("电池安装成功。" if problem.is_empty() else problem)
+	_refresh_light(button)
+
 func _refresh_suits() -> void:
 	var heavy: bool = bool(home.loadout.get("heavy", false)) if home != null else false
 	var tex_sel := load(TEX_DIR + "suit_btn_normal.png") as Texture2D
@@ -147,10 +192,7 @@ func _refresh_suits() -> void:
 func _on_drop(payload: Dictionary, target: String, cell: Vector2i) -> void:
 	var sel := {"source": str(payload.source), "id": int(payload.id), "rotated": bool(payload.get("rotated", false)), "mirrored": bool(payload.get("mirrored", false))}
 	if state.place(sel, target, cell):
-		_locker_grid.refresh()
-		_bag_grid.refresh()
-		_weapons_grid.refresh()
-		_status_lbl.text = "已放置物品。"
+		refresh_inventory("已放置物品。")
 	else:
 		_status_lbl.text = "该位置无法放置，请旋转或选择其他空位。"
 
@@ -162,9 +204,11 @@ func refresh_inventory(message: String = "") -> void:
 		_bag_grid.refresh()
 	if _weapons_grid != null:
 		_weapons_grid.refresh()
+	if root3840.has_node("StoryLight"): _refresh_light(root3840.get_node("StoryLight"))
 	if not message.is_empty() and _status_lbl != null:
 		_status_lbl.text = message
 
 
 func toggle_bag() -> void:
-	pass
+	_bag_grid.visible = not _bag_grid.visible
+	root3840.get_node("BagClosed").visible = not _bag_grid.visible
