@@ -131,9 +131,6 @@ func run() -> void:
 	var end: float = rider.position.x
 	home.show_cabin()
 	check(is_equal_approx(home.home_backdrop.player.position.x, end), "expanded train retains position across redraw")
-	home.construction.enter()
-	check(not home.construction.backdrop.player.visible and not home.construction.backdrop.player.can_process(), "renovation has no active player")
-	home.construction.deactivate()
 	home.process_mode = Node.PROCESS_MODE_INHERIT
 	home.queue_free()
 	await process_frame

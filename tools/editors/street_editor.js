@@ -9,7 +9,7 @@ const streetFields={
  shape_size:'矩形尺寸',disabled:'停用判定',curve_points:'路径顶点（位置、入切线、出切线）',
  title:'名称',link_prompt:'E 键交互提示（留空自动生成）',station_message:'撤离说明',station_picture:'撤离插图',loot_rolls:'掉落次数',
  spawn_chance:'掉落概率（0–1）',loot_weights:'物品 ID 与权重',item_kind:'固定物品 ID',
- enemy_id:'怪物',initial_facing:'初始朝向（−1 左 / 1 右）',customer_id:'剧情角色',
+ enemy_id:'怪物',initial_facing:'初始朝向（−1 左 / 1 右）',character_id:'剧情角色',
  display_name:'街道名称',walk_range:'步行范围',floor_y:'地面 Y',daylight:'日间光照',
  view_width:'镜头宽度',camera_limits:'镜头边界',camera_center_y:'镜头中心 Y',camera_dead_zone:'镜头死区',
  camera_response:'镜头响应',rear_scroll:'背景滚动倍率',middle_scroll:'中景滚动倍率',front_scroll:'前景滚动倍率',
@@ -20,7 +20,7 @@ const streetFields={
 function streetStations(){
  const list=$('stations');
  list.replaceChildren();
- for(const station of Object.keys(S.project.native_streets||{}))option(list,station,station);
+ for(const station of Object.keys(S.project.native_streets||{}))option(list,station,station.startsWith('res://')?'支路 · '+station.split('/').at(-1):station);
  if(![...list.options].some(entry=>entry.value===S.station))S.station=list.options[0]?.value||'';
  list.value=S.station;
 }
@@ -38,6 +38,7 @@ function loadStreet(data,keepSelection=false){
  StreetEditor.changes=[];
  if(!keepSelection||!data.nodes.some(node=>node.path===StreetEditor.selected))StreetEditor.selected='.';
  $('streetPath').textContent=data.scene;
+ $('streetPlay').disabled=S.station.startsWith('res://');
  $('streetPiece').replaceChildren();
  for(const piece of data.palette)option($('streetPiece'),piece,streetKinds[piece]);
  renderStreetTree();
@@ -139,9 +140,9 @@ function renderStreetFields(){
   const label=document.createElement('label');
   label.textContent=streetFields[key]||key;
   let input;
-  if(['enemy_id','customer_id','item_kind'].includes(key)){
+  if(['enemy_id','character_id','item_kind'].includes(key)){
    input=document.createElement('select');
-   const entries=key==='enemy_id'?S.project.enemies:key==='customer_id'?S.project.customers:S.project.items;
+   const entries=key==='enemy_id'?S.project.enemies:key==='character_id'?Object.entries(S.project.characters||{}).filter(([id])=>id!=='narrator').map(([id,role])=>({id,name:role.name})):S.project.items;
    for(const entry of entries.filter(entry=>!entry.deleted))option(input,entry.id,entry.name);
    if(![...input.options].some(entry=>entry.value===value))option(input,value,value);
    input.value=value;

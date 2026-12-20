@@ -233,21 +233,66 @@
       "title": "借车 · 接入小A",
       "style": "radio",
       "lines": [
-        "你｜小A，我进来啦！",
-        "小A｜……",
-        "小A｜好，我看见你了。这个车厢就暂时借给你了。",
-        "你｜小A，你真好！十号线啊，真不赖，以前咱们还一起坐过呢。",
-        "你｜不过有点窄，啥时候弄个机场线车厢啊？",
-        "小A｜滚滚滚，不是八号线就不错了，以后你自己弄去。",
-        "小A｜快看看你的回收员证带了没？别一会儿死外边。",
-        "小A｜当时考试的内容你还记得多少？",
-        "你｜都忘了。",
-        "小A｜一点都不记得？！",
-        "你｜毕竟都两年了嘛。",
-        "小A｜……",
-        "小A｜服了你了。今天我陪你跑一趟吧。",
-        "你｜好耶！",
-        "小A｜桌上那台电脑看见没？打开看看。"
+        {
+          "character": "player",
+          "text": "小A，我进来啦！"
+        },
+        {
+          "character": "small_a",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "好，我看见你了。这个车厢就暂时借给你了。"
+        },
+        {
+          "character": "player",
+          "text": "小A，你真好！十号线啊，真不赖，以前咱们还一起坐过呢。"
+        },
+        {
+          "character": "player",
+          "text": "不过有点窄，啥时候弄个机场线车厢啊？"
+        },
+        {
+          "character": "small_a",
+          "text": "滚滚滚，不是八号线就不错了，以后你自己弄去。"
+        },
+        {
+          "character": "small_a",
+          "text": "快看看你的回收员证带了没？别一会儿死外边。"
+        },
+        {
+          "character": "small_a",
+          "text": "当时考试的内容你还记得多少？"
+        },
+        {
+          "character": "player",
+          "text": "都忘了。"
+        },
+        {
+          "character": "small_a",
+          "text": "一点都不记得？！"
+        },
+        {
+          "character": "player",
+          "text": "毕竟都两年了嘛。"
+        },
+        {
+          "character": "small_a",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "服了你了。今天我陪你跑一趟吧。"
+        },
+        {
+          "character": "player",
+          "text": "好耶！"
+        },
+        {
+          "character": "small_a",
+          "text": "桌上那台电脑看见没？打开看看。"
+        }
       ],
       "next": "A02",
       "wait": "computer",
@@ -258,8 +303,14 @@
       "title": "打开电脑",
       "style": "radio",
       "lines": [
-        "你｜嚯，真高级！",
-        "小A｜点开左下角的导航，看看四平路。"
+        {
+          "character": "player",
+          "text": "嚯，真高级！"
+        },
+        {
+          "character": "small_a",
+          "text": "点开左下角的导航，看看四平路。"
+        }
       ],
       "next": "A03",
       "wait": "siping",
@@ -270,9 +321,18 @@
       "title": "查看四平路",
       "style": "radio",
       "lines": [
-        "小A｜出门之前记得看看站外的辐射情况，别租错防护服了。",
-        "你｜哟，附近有什么建筑都标出来了？",
-        "小A｜嗯，其他回收员传上来的。不过里面还剩多少东西，就得看你运气了。"
+        {
+          "character": "small_a",
+          "text": "出门之前记得看看站外的辐射情况，别租错防护服了。"
+        },
+        {
+          "character": "player",
+          "text": "哟，附近有什么建筑都标出来了？"
+        },
+        {
+          "character": "small_a",
+          "text": "嗯，其他回收员传上来的。不过里面还剩多少东西，就得看你运气了。"
+        }
       ],
       "next": "A04",
       "wait": "back_map",
@@ -282,11 +342,26 @@
       "title": "联系人与整备",
       "style": "radio",
       "lines": [
-        "你｜诶，怎么联系人点不开？",
-        "小A｜这电脑还没装车载通讯模块，发不了消息。",
-        "你｜多少钱啊？",
-        "小A｜反正我送不起了。",
-        "小A｜行了，先去赚点电吧，门口整备一下。"
+        {
+          "character": "player",
+          "text": "诶，怎么联系人点不开？"
+        },
+        {
+          "character": "small_a",
+          "text": "这电脑还没装车载通讯模块，发不了消息。"
+        },
+        {
+          "character": "player",
+          "text": "多少钱啊？"
+        },
+        {
+          "character": "small_a",
+          "text": "反正我送不起了。"
+        },
+        {
+          "character": "small_a",
+          "text": "行了，先去赚点电吧，门口整备一下。"
+        }
       ],
       "next": "A05",
       "wait": "gear",
@@ -297,7 +372,10 @@
       "title": "带手电筒",
       "style": "radio",
       "lines": [
-        "小A｜手电筒带上。"
+        {
+          "character": "small_a",
+          "text": "手电筒带上。"
+        }
       ],
       "next": "A06",
       "wait": "light",
@@ -308,8 +386,14 @@
       "title": "七号电池",
       "style": "radio",
       "lines": [
-        "小A｜电池！",
-        "你｜啊对。"
+        {
+          "character": "small_a",
+          "text": "电池！"
+        },
+        {
+          "character": "player",
+          "text": "啊对。"
+        }
       ],
       "next": "A07",
       "wait": "battery",
@@ -320,7 +404,10 @@
       "title": "防护服",
       "style": "radio",
       "lines": [
-        "小A｜今天租套初级防护服就够了。走吧！"
+        {
+          "character": "small_a",
+          "text": "今天租套初级防护服就够了。走吧！"
+        }
       ],
       "wait": "depart",
       "guide": "选好防护服，点击出发探索",
@@ -330,8 +417,14 @@
       "title": "第一次出站",
       "style": "radio",
       "lines": [
-        "系统｜无人机画面已接通。",
-        "小A｜看见你了！往前走两步试试。"
+        {
+          "character": "system",
+          "text": "无人机画面已接通。"
+        },
+        {
+          "character": "small_a",
+          "text": "看见你了！往前走两步试试。"
+        }
       ],
       "next": "A09",
       "wait": "moved",
@@ -342,14 +435,38 @@
       "title": "无人机视角",
       "style": "radio",
       "lines": [
-        "你｜诶？你人呢？",
-        "小A｜在家啊。",
-        "你｜你不是说陪我跑一趟吗？",
-        "小A｜你旁边那架无人机就是我开的。我盯着你呢。",
-        "你｜合着我在外面跑，你在家里坐着？",
-        "小A｜那我站起来？",
-        "你｜……",
-        "小A｜看见地上能捡的东西了吗？走近按 E 试试。"
+        {
+          "character": "player",
+          "text": "诶？你人呢？"
+        },
+        {
+          "character": "small_a",
+          "text": "在家啊。"
+        },
+        {
+          "character": "player",
+          "text": "你不是说陪我跑一趟吗？"
+        },
+        {
+          "character": "small_a",
+          "text": "你旁边那架无人机就是我开的。我盯着你呢。"
+        },
+        {
+          "character": "player",
+          "text": "合着我在外面跑，你在家里坐着？"
+        },
+        {
+          "character": "small_a",
+          "text": "那我站起来？"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "看见地上能捡的东西了吗？走近按 E 试试。"
+        }
       ],
       "next": "A10",
       "wait": "pickup",
@@ -359,11 +476,26 @@
       "title": "成功拾取",
       "style": "radio",
       "lines": [
-        "小A｜左上角那个时间，看见没？那是你这身防护服还能撑多久。",
-        "小A｜记得给自己留点儿回程的时间。赶不回来，就得叫救援队去捞你了。",
-        "小A｜不过，你的东西可没人管。",
-        "你｜那口袋里的呢？",
-        "小A｜……也不至于专门给你掏出来扔了。"
+        {
+          "character": "small_a",
+          "text": "左上角那个时间，看见没？那是你这身防护服还能撑多久。"
+        },
+        {
+          "character": "small_a",
+          "text": "记得给自己留点儿回程的时间。赶不回来，就得叫救援队去捞你了。"
+        },
+        {
+          "character": "small_a",
+          "text": "不过，你的东西可没人管。"
+        },
+        {
+          "character": "player",
+          "text": "那口袋里的呢？"
+        },
+        {
+          "character": "small_a",
+          "text": "……也不至于专门给你掏出来扔了。"
+        }
       ],
       "next": "A12",
       "wait": "shelter",
@@ -374,11 +506,26 @@
       "title": "庇护所停表",
       "style": "radio",
       "lines": [
-        "小A｜运气不错，前面有个地下车库。进去看看。",
-        "你｜诶？时间不走了。",
-        "小A｜待在这儿就不往下掉了。想回满，得换块备用电芯。",
-        "你｜那我可以在这里睡一觉吗？",
-        "小A｜你睡吧，我回头来看你。"
+        {
+          "character": "small_a",
+          "text": "运气不错，前面有个地下车库。进去看看。"
+        },
+        {
+          "character": "player",
+          "text": "诶？时间不走了。"
+        },
+        {
+          "character": "small_a",
+          "text": "待在这儿就不往下掉了。想回满，得换块备用电芯。"
+        },
+        {
+          "character": "player",
+          "text": "那我可以在这里睡一觉吗？"
+        },
+        {
+          "character": "small_a",
+          "text": "你睡吧，我回头来看你。"
+        }
       ],
       "next": "A13"
     },
@@ -386,8 +533,14 @@
       "title": "教学电芯",
       "style": "radio",
       "lines": [
-        "你｜这里有块备用电芯！",
-        "小A｜正好，给防护服换上试试。"
+        {
+          "character": "player",
+          "text": "这里有块备用电芯！"
+        },
+        {
+          "character": "small_a",
+          "text": "正好，给防护服换上试试。"
+        }
       ],
       "next": "A14",
       "wait": "cell_used",
@@ -398,8 +551,14 @@
       "title": "恢复时限",
       "style": "radio",
       "lines": [
-        "你｜哇，满了！",
-        "小A｜下次捡到也可以留着卖，挺值电的。"
+        {
+          "character": "player",
+          "text": "哇，满了！"
+        },
+        {
+          "character": "small_a",
+          "text": "下次捡到也可以留着卖，挺值电的。"
+        }
       ],
       "wait": "return",
       "guide": "返回地铁站，按 E 撤离"
@@ -408,15 +567,42 @@
       "title": "带教超时",
       "style": "radio",
       "lines": [
-        "小A｜哎哎哎！你还在捡？！",
-        "系统｜车站救援队把你带回了车厢。",
-        "小A｜喂？喂？听得见吗？",
-        "你｜……嗯。",
-        "小A｜有没有哪儿不舒服？",
-        "你｜没事儿。",
-        "小A｜服了你了，歇会儿再出去吧。",
-        "你｜那你还陪我吗？",
-        "小A｜陪陪陪！"
+        {
+          "character": "small_a",
+          "text": "哎哎哎！你还在捡？！"
+        },
+        {
+          "character": "system",
+          "text": "车站救援队把你带回了车厢。"
+        },
+        {
+          "character": "small_a",
+          "text": "喂？喂？听得见吗？"
+        },
+        {
+          "character": "player",
+          "text": "……嗯。"
+        },
+        {
+          "character": "small_a",
+          "text": "有没有哪儿不舒服？"
+        },
+        {
+          "character": "player",
+          "text": "没事儿。"
+        },
+        {
+          "character": "small_a",
+          "text": "服了你了，歇会儿再出去吧。"
+        },
+        {
+          "character": "player",
+          "text": "那你还陪我吗？"
+        },
+        {
+          "character": "small_a",
+          "text": "陪陪陪！"
+        }
       ],
       "wait": "depart",
       "guide": "点击车门，再试一次",
@@ -426,8 +612,14 @@
       "title": "按时撤离",
       "style": "radio",
       "lines": [
-        "小A｜行啊，竖着回来了。",
-        "小A｜看看今天都捡了些什么吧。"
+        {
+          "character": "small_a",
+          "text": "行啊，竖着回来了。"
+        },
+        {
+          "character": "small_a",
+          "text": "看看今天都捡了些什么吧。"
+        }
       ],
       "next": "B04",
       "wait": "storage",
@@ -438,7 +630,10 @@
       "title": "查看收获",
       "style": "radio",
       "lines": [
-        "小A｜想卖的先放进柜子，再去窗口看看。"
+        {
+          "character": "small_a",
+          "text": "想卖的先放进柜子，再去窗口看看。"
+        }
       ],
       "next": "B07",
       "wait": "trade",
@@ -457,10 +652,22 @@
       "title": "有铜线",
       "style": "radio",
       "lines": [
-        "你｜这儿收不收铜线啊？",
-        "小A｜想想哪儿有人要这东西。",
-        "你｜同济呗，那边一堆修东西的。",
-        "小A｜那你打开导航看看。"
+        {
+          "character": "player",
+          "text": "这儿收不收铜线啊？"
+        },
+        {
+          "character": "small_a",
+          "text": "想想哪儿有人要这东西。"
+        },
+        {
+          "character": "player",
+          "text": "同济呗，那边一堆修东西的。"
+        },
+        {
+          "character": "small_a",
+          "text": "那你打开导航看看。"
+        }
       ],
       "next": "B09",
       "wait": "tongji",
@@ -470,10 +677,22 @@
       "title": "无铜线",
       "style": "radio",
       "lines": [
-        "小A｜拿铜线打个比方。不同站收的东西可不一样。",
-        "小A｜想想哪儿有人要这东西。",
-        "你｜同济呗，那边一堆修东西的。",
-        "小A｜那你打开导航看看。"
+        {
+          "character": "small_a",
+          "text": "拿铜线打个比方。不同站收的东西可不一样。"
+        },
+        {
+          "character": "small_a",
+          "text": "想想哪儿有人要这东西。"
+        },
+        {
+          "character": "player",
+          "text": "同济呗，那边一堆修东西的。"
+        },
+        {
+          "character": "small_a",
+          "text": "那你打开导航看看。"
+        }
       ],
       "next": "B09",
       "wait": "tongji",
@@ -483,7 +702,10 @@
       "title": "比价",
       "style": "radio",
       "lines": [
-        "小A｜再看看国权路。"
+        {
+          "character": "small_a",
+          "text": "再看看国权路。"
+        }
       ],
       "next": "B10",
       "wait": "guoquan",
@@ -493,10 +715,22 @@
       "title": "前往同济",
       "style": "radio",
       "lines": [
-        "小A｜嗯，同样的东西，不同地方收的价可不一样。赶上缺货的时候还能多赚点。",
-        "小A｜没事多看看电脑上的新闻。",
-        "你｜这一趟路费，得卖几卷铜线才能赚回来啊？",
-        "小A｜又没让你白跑。同济有汽修课，顺路去看看。"
+        {
+          "character": "small_a",
+          "text": "嗯，同样的东西，不同地方收的价可不一样。赶上缺货的时候还能多赚点。"
+        },
+        {
+          "character": "small_a",
+          "text": "没事多看看电脑上的新闻。"
+        },
+        {
+          "character": "player",
+          "text": "这一趟路费，得卖几卷铜线才能赚回来啊？"
+        },
+        {
+          "character": "small_a",
+          "text": "又没让你白跑。同济有汽修课，顺路去看看。"
+        }
       ],
       "next": "B11",
       "wait": "at_tongji",
@@ -506,7 +740,10 @@
       "title": "同济大学站",
       "style": "radio",
       "lines": [
-        "小A｜去窗口卖件材料吧。没有合适的，先不卖也行。"
+        {
+          "character": "small_a",
+          "text": "去窗口卖件材料吧。没有合适的，先不卖也行。"
+        }
       ],
       "next": "B13",
       "wait": "trade_closed",
@@ -525,9 +762,18 @@
       "title": "成交",
       "style": "radio",
       "lines": [
-        "你｜人生第一桶电！",
-        "小A｜恭喜啊，来，花了吧。",
-        "你｜？"
+        {
+          "character": "player",
+          "text": "人生第一桶电！"
+        },
+        {
+          "character": "small_a",
+          "text": "恭喜啊，来，花了吧。"
+        },
+        {
+          "character": "player",
+          "text": "？"
+        }
       ],
       "next": "B14"
     },
@@ -535,8 +781,14 @@
       "title": "暂不出售",
       "style": "radio",
       "lines": [
-        "你｜地方我记住了，今天先不卖了。",
-        "小A｜行，那就直接花吧。"
+        {
+          "character": "player",
+          "text": "地方我记住了，今天先不卖了。"
+        },
+        {
+          "character": "small_a",
+          "text": "行，那就直接花吧。"
+        }
       ],
       "next": "B14"
     },
@@ -544,8 +796,14 @@
       "title": "车电与账户",
       "style": "radio",
       "lines": [
-        "小A｜看看你车上还剩多少电。",
-        "小A｜正好同济有充电站，给车充点电。"
+        {
+          "character": "small_a",
+          "text": "看看你车上还剩多少电。"
+        },
+        {
+          "character": "small_a",
+          "text": "正好同济有充电站，给车充点电。"
+        }
       ],
       "next": "B15",
       "wait": "charged",
@@ -559,9 +817,18 @@
       "title": "汽修学费",
       "style": "radio",
       "lines": [
-        "你｜……这行真的能赚到电吗？",
-        "小A｜你这才跑了几趟啊！",
-        "小A｜点开汽车修理，先看看学费。"
+        {
+          "character": "player",
+          "text": "……这行真的能赚到电吗？"
+        },
+        {
+          "character": "small_a",
+          "text": "你这才跑了几趟啊！"
+        },
+        {
+          "character": "small_a",
+          "text": "点开汽车修理，先看看学费。"
+        }
       ],
       "next": "B16",
       "wait": "skills",
@@ -572,15 +839,42 @@
       "title": "结束带教",
       "style": "radio",
       "lines": [
-        "系统｜汽车修理　带上工具，可从废车上拆下零件。",
-        "小A｜行了，我也得出勤了。剩下的你自己来吧。",
-        "你｜啊？你这就走了？",
-        "小A｜怎么，舍不得我？",
-        "你｜主要是怕死。",
-        "小A｜……",
-        "小A｜给你电脑上留了几个待办，做完了来复旦找我，给你个好东西。",
-        "你｜机场线？",
-        "小A｜挂了。"
+        {
+          "character": "system",
+          "text": "汽车修理　带上工具，可从废车上拆下零件。"
+        },
+        {
+          "character": "small_a",
+          "text": "行了，我也得出勤了。剩下的你自己来吧。"
+        },
+        {
+          "character": "player",
+          "text": "啊？你这就走了？"
+        },
+        {
+          "character": "small_a",
+          "text": "怎么，舍不得我？"
+        },
+        {
+          "character": "player",
+          "text": "主要是怕死。"
+        },
+        {
+          "character": "small_a",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "给你电脑上留了几个待办，做完了来复旦找我，给你个好东西。"
+        },
+        {
+          "character": "player",
+          "text": "机场线？"
+        },
+        {
+          "character": "small_a",
+          "text": "挂了。"
+        }
       ],
       "set": [
         "independent"
@@ -590,15 +884,24 @@
       "title": "独自出勤",
       "style": "radio",
       "lines": [
-        "系统｜无人机已切换至自动跟随。"
+        {
+          "character": "system",
+          "text": "无人机已切换至自动跟随。"
+        }
       ]
     },
     "D02": {
       "title": "初遇孩子",
       "style": "portrait",
       "lines": [
-        "？？？｜……",
-        "你｜你好？"
+        {
+          "character": "unknown",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "你好？"
+        }
       ],
       "choices": [
         {
@@ -615,18 +918,54 @@
       "title": "换种语言",
       "style": "portrait",
       "lines": [
-        "？？？｜……",
-        "你｜（比划比划）你滴，会说话滴，思密达？",
-        "？？？｜……你好。",
-        "你｜啊，拆腻斯！你妈妈呢？家里人的有？",
-        "？？？｜……不知道。",
-        "你｜那你叫什么名字？怎么在这里？",
-        "？？？｜……不知道。",
-        "你｜你多大了？",
-        "？？？｜不知道。",
-        "你｜那你知道什么？",
-        "？？？｜……",
-        "？？？｜不知道。"
+        {
+          "character": "unknown",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "（比划比划）你滴，会说话滴，思密达？"
+        },
+        {
+          "character": "unknown",
+          "text": "……你好。"
+        },
+        {
+          "character": "player",
+          "text": "啊，拆腻斯！你妈妈呢？家里人的有？"
+        },
+        {
+          "character": "unknown",
+          "text": "……不知道。"
+        },
+        {
+          "character": "player",
+          "text": "那你叫什么名字？怎么在这里？"
+        },
+        {
+          "character": "unknown",
+          "text": "……不知道。"
+        },
+        {
+          "character": "player",
+          "text": "你多大了？"
+        },
+        {
+          "character": "unknown",
+          "text": "不知道。"
+        },
+        {
+          "character": "player",
+          "text": "那你知道什么？"
+        },
+        {
+          "character": "unknown",
+          "text": "……"
+        },
+        {
+          "character": "unknown",
+          "text": "不知道。"
+        }
       ],
       "next": "D04"
     },
@@ -634,7 +973,10 @@
       "title": "递来电芯",
       "style": "portrait",
       "lines": [
-        "系统｜小孩递来一枚防护服备用电芯。"
+        {
+          "character": "system",
+          "text": "小孩递来一枚防护服备用电芯。"
+        }
       ],
       "choices": [
         {
@@ -664,10 +1006,22 @@
       "title": "饿不饿",
       "style": "portrait",
       "lines": [
-        "你｜……你倒是知道我找什么。",
-        "系统｜获得防护服备用电芯。",
-        "你｜行吧。你饿不饿？",
-        "？？？｜（点头）"
+        {
+          "character": "player",
+          "text": "……你倒是知道我找什么。"
+        },
+        {
+          "character": "system",
+          "text": "获得防护服备用电芯。"
+        },
+        {
+          "character": "player",
+          "text": "行吧。你饿不饿？"
+        },
+        {
+          "character": "unknown",
+          "text": "（点头）"
+        }
       ],
       "next": "D07",
       "branches": [
@@ -683,7 +1037,10 @@
       "title": "分享口粮",
       "style": "portrait",
       "lines": [
-        "你｜吃点吧姐。"
+        {
+          "character": "player",
+          "text": "吃点吧姐。"
+        }
       ],
       "choices": [
         {
@@ -701,7 +1058,10 @@
       "title": "交付成功",
       "style": "portrait",
       "lines": [
-        "？？？｜谢谢。"
+        {
+          "character": "unknown",
+          "text": "谢谢。"
+        }
       ],
       "next": "D08"
     },
@@ -709,7 +1069,10 @@
       "title": "没有口粮",
       "style": "portrait",
       "lines": [
-        "你｜不好意思，我也没带。"
+        {
+          "character": "player",
+          "text": "不好意思，我也没带。"
+        }
       ],
       "next": "D08"
     },
@@ -717,16 +1080,46 @@
       "title": "邀请同行",
       "style": "portrait",
       "lines": [
-        "你｜跟我进地铁，带你找家人吧。",
-        "？？？｜（点头）",
-        "你｜哎哟，我得给你弄套防护服。",
-        "？？？｜（走出庇护所）",
-        "你｜哎哎哎，回来！外边有辐射！",
-        "？？？｜我没关系的。",
-        "你｜……",
-        "？？？｜姐姐，你别学我。",
-        "你｜……",
-        "你｜这小孩是什么生物……"
+        {
+          "character": "player",
+          "text": "跟我进地铁，带你找家人吧。"
+        },
+        {
+          "character": "unknown",
+          "text": "（点头）"
+        },
+        {
+          "character": "player",
+          "text": "哎哟，我得给你弄套防护服。"
+        },
+        {
+          "character": "unknown",
+          "text": "（走出庇护所）"
+        },
+        {
+          "character": "player",
+          "text": "哎哎哎，回来！外边有辐射！"
+        },
+        {
+          "character": "unknown",
+          "text": "我没关系的。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "unknown",
+          "text": "姐姐，你别学我。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "这小孩是什么生物……"
+        }
       ],
       "set": [
         "companion"
@@ -736,14 +1129,20 @@
       "title": "独自超时",
       "style": "radio",
       "lines": [
-        "系统｜你被救援人员带回了车厢。"
+        {
+          "character": "system",
+          "text": "你被救援人员带回了车厢。"
+        }
       ]
     },
     "D10": {
       "title": "救回两人",
       "style": "portrait",
       "lines": [
-        "系统｜救援队把你和小孩一起带回了车厢。"
+        {
+          "character": "system",
+          "text": "救援队把你和小孩一起带回了车厢。"
+        }
       ],
       "next": "D11"
     },
@@ -751,16 +1150,46 @@
       "title": "回车厢",
       "style": "portrait",
       "lines": [
-        "你｜小妹妹……弟弟？找到家里人之前，你先在我这儿住着，怎么样？",
-        "？？？｜真的吗？",
-        "你｜骗你干嘛？不过，你到时候可得还我人情啊！",
-        "？？？｜谢谢姐姐！",
-        "你｜对了，我叫你什么好？",
-        "？？？｜不知道。",
-        "你｜好的，小不知道。",
-        "？？？｜……",
-        "你｜……",
-        "你｜不开玩笑了。我给你取一个吧，就叫——"
+        {
+          "character": "player",
+          "text": "小妹妹……弟弟？找到家里人之前，你先在我这儿住着，怎么样？"
+        },
+        {
+          "character": "unknown",
+          "text": "真的吗？"
+        },
+        {
+          "character": "player",
+          "text": "骗你干嘛？不过，你到时候可得还我人情啊！"
+        },
+        {
+          "character": "unknown",
+          "text": "谢谢姐姐！"
+        },
+        {
+          "character": "player",
+          "text": "对了，我叫你什么好？"
+        },
+        {
+          "character": "unknown",
+          "text": "不知道。"
+        },
+        {
+          "character": "player",
+          "text": "好的，小不知道。"
+        },
+        {
+          "character": "unknown",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "不开玩笑了。我给你取一个吧，就叫——"
+        }
       ],
       "next": "D12"
     },
@@ -768,7 +1197,10 @@
       "title": "取名",
       "style": "portrait",
       "lines": [
-        "你｜就叫——"
+        {
+          "character": "player",
+          "text": "就叫——"
+        }
       ],
       "next": "D13",
       "input": "钼钼"
@@ -777,7 +1209,10 @@
       "title": "主角代号",
       "style": "portrait",
       "lines": [
-        "你｜你可以叫我——"
+        {
+          "character": "player",
+          "text": "你可以叫我——"
+        }
       ],
       "next": "D14",
       "input": "阿锈"
@@ -786,11 +1221,26 @@
       "title": "正式入住",
       "style": "portrait",
       "lines": [
-        "{钼钼}｜{钼钼}，{阿锈}……",
-        "{钼钼}｜{阿锈}！",
-        "你｜诶！没错！{钼钼}！",
-        "{钼钼}｜到！",
-        "你｜（满意地点头）"
+        {
+          "character": "momo",
+          "text": "{钼钼}，{阿锈}……"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}！"
+        },
+        {
+          "character": "player",
+          "text": "诶！没错！{钼钼}！"
+        },
+        {
+          "character": "momo",
+          "text": "到！"
+        },
+        {
+          "character": "player",
+          "text": "（满意地点头）"
+        }
       ],
       "set": [
         "resident"
@@ -803,72 +1253,198 @@
       "title": "小孩的秘密",
       "style": "portrait",
       "lines": [
-        "你｜对了{钼钼}，你是男孩还是女孩啊？",
-        "{钼钼}｜不知道。",
-        "你｜……这也不知道啊？",
-        "{钼钼}｜要看吗？",
-        "你｜不用！！！"
+        {
+          "character": "player",
+          "text": "对了{钼钼}，你是男孩还是女孩啊？"
+        },
+        {
+          "character": "momo",
+          "text": "不知道。"
+        },
+        {
+          "character": "player",
+          "text": "……这也不知道啊？"
+        },
+        {
+          "character": "momo",
+          "text": "要看吗？"
+        },
+        {
+          "character": "player",
+          "text": "不用！！！"
+        }
       ]
     },
     "E02": {
       "title": "喊名字",
       "style": "portrait",
       "lines": [
-        "你｜{钼钼}！",
-        "{钼钼}｜{钼钼}在！",
-        "你｜没事，叫叫你。",
-        "{钼钼}｜……",
-        "{钼钼}｜{阿锈}！",
-        "你｜嗯？",
-        "{钼钼}｜没事，叫叫你。",
-        "你｜……"
+        {
+          "character": "player",
+          "text": "{钼钼}！"
+        },
+        {
+          "character": "momo",
+          "text": "{钼钼}在！"
+        },
+        {
+          "character": "player",
+          "text": "没事，叫叫你。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}！"
+        },
+        {
+          "character": "player",
+          "text": "嗯？"
+        },
+        {
+          "character": "momo",
+          "text": "没事，叫叫你。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        }
       ]
     },
     "E03": {
       "title": "养不起你了",
       "style": "portrait",
       "lines": [
-        "你｜唉，养不起你了，明天把你卖了吧。",
-        "{钼钼}｜……",
-        "你｜？",
-        "{钼钼}｜{钼钼}能卖多少钱？",
-        "你｜……",
-        "你｜对不起，我错了。"
+        {
+          "character": "player",
+          "text": "唉，养不起你了，明天把你卖了吧。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "？"
+        },
+        {
+          "character": "momo",
+          "text": "{钼钼}能卖多少钱？"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "对不起，我错了。"
+        }
       ]
     },
     "E04": {
       "title": "想赚电",
       "style": "portrait",
       "lines": [
-        "{钼钼}｜{阿锈}，你要出去吗？",
-        "你｜出去赚电呀。",
-        "{钼钼}｜{钼钼}也来赚电！",
-        "你｜小朋友，你能背动多少东西？",
-        "{钼钼}｜……",
-        "你｜老实待着吧。还得找你的家人呢。"
+        {
+          "character": "momo",
+          "text": "{阿锈}，你要出去吗？"
+        },
+        {
+          "character": "player",
+          "text": "出去赚电呀。"
+        },
+        {
+          "character": "momo",
+          "text": "{钼钼}也来赚电！"
+        },
+        {
+          "character": "player",
+          "text": "小朋友，你能背动多少东西？"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "老实待着吧。还得找你的家人呢。"
+        }
       ]
     },
     "F01": {
       "title": "异站接应",
       "style": "radio",
       "lines": [
-        "{钼钼}｜{阿锈}，{阿锈}！",
-        "你｜{钼钼}？你在说话？",
-        "{钼钼}｜嗯！是{钼钼}！",
-        "{钼钼}｜{阿锈}，如果你想到别的地铁站的话，{钼钼}会来接你的！",
-        "你｜等等？你会开地铁？",
-        "{钼钼}｜会呀。{钼钼}刚才看了车上的导航。",
-        "你｜……你看个地图就会开地铁了？",
-        "{钼钼}｜嗯。十号线战前就能自动驾驶了。",
-        "{钼钼}｜{阿锈}这辆最高时速是八十公里。",
-        "你｜什么？我都不知道……",
-        "{钼钼}｜……",
-        "{钼钼}｜这一节原来不能自己走。",
-        "你｜……",
-        "你｜行啊，师傅。往前坐一站多少度？",
-        "{钼钼}｜{钼钼}不要电。",
-        "你｜这么大气？",
-        "{钼钼}｜但是车要用电。"
+        {
+          "character": "momo",
+          "text": "{阿锈}，{阿锈}！"
+        },
+        {
+          "character": "player",
+          "text": "{钼钼}？你在说话？"
+        },
+        {
+          "character": "momo",
+          "text": "嗯！是{钼钼}！"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}，如果你想到别的地铁站的话，{钼钼}会来接你的！"
+        },
+        {
+          "character": "player",
+          "text": "等等？你会开地铁？"
+        },
+        {
+          "character": "momo",
+          "text": "会呀。{钼钼}刚才看了车上的导航。"
+        },
+        {
+          "character": "player",
+          "text": "……你看个地图就会开地铁了？"
+        },
+        {
+          "character": "momo",
+          "text": "嗯。十号线战前就能自动驾驶了。"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}这辆最高时速是八十公里。"
+        },
+        {
+          "character": "player",
+          "text": "什么？我都不知道……"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "这一节原来不能自己走。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "行啊，师傅。往前坐一站多少度？"
+        },
+        {
+          "character": "momo",
+          "text": "{钼钼}不要电。"
+        },
+        {
+          "character": "player",
+          "text": "这么大气？"
+        },
+        {
+          "character": "momo",
+          "text": "但是车要用电。"
+        }
       ],
       "set": [
         "pickup_unlocked"
@@ -878,98 +1454,302 @@
       "title": "纸币",
       "style": "radio",
       "lines": [
-        "你｜嚯！一百块！",
-        "{钼钼}｜{阿锈}，你刚才捡的是什么呀？",
-        "你｜钱，钞票，人民币！以前我们管赚电叫赚钱。",
-        "{钼钼}｜那为什么后来改成赚电了呢？",
-        "你｜刚搬到地下那会儿，电是按人头配给的，所以政府给大家开了电力账户。",
-        "你｜后来大家都拿省下来的电换东西，慢慢就没人用人民币了。",
-        "{钼钼}｜那这张纸现在也买不了东西了吗？",
-        "你｜对咯。",
-        "{钼钼}｜那你刚才为什么那么高兴？",
-        "你｜……",
-        "你｜一定要提醒我吗？",
-        "你｜不过，倒是可以带回来给你摸摸。也说不定真的能用它换点电呢。",
-        "{钼钼}｜好耶！"
+        {
+          "character": "player",
+          "text": "嚯！一百块！"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}，你刚才捡的是什么呀？"
+        },
+        {
+          "character": "player",
+          "text": "钱，钞票，人民币！以前我们管赚电叫赚钱。"
+        },
+        {
+          "character": "momo",
+          "text": "那为什么后来改成赚电了呢？"
+        },
+        {
+          "character": "player",
+          "text": "刚搬到地下那会儿，电是按人头配给的，所以政府给大家开了电力账户。"
+        },
+        {
+          "character": "player",
+          "text": "后来大家都拿省下来的电换东西，慢慢就没人用人民币了。"
+        },
+        {
+          "character": "momo",
+          "text": "那这张纸现在也买不了东西了吗？"
+        },
+        {
+          "character": "player",
+          "text": "对咯。"
+        },
+        {
+          "character": "momo",
+          "text": "那你刚才为什么那么高兴？"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "一定要提醒我吗？"
+        },
+        {
+          "character": "player",
+          "text": "不过，倒是可以带回来给你摸摸。也说不定真的能用它换点电呢。"
+        },
+        {
+          "character": "momo",
+          "text": "好耶！"
+        }
       ]
     },
     "F04": {
       "title": "中国地图",
       "style": "radio",
       "lines": [
-        "{钼钼}｜{阿锈}，这是什么啊？",
-        "你｜一张地图！",
-        "{钼钼}｜还有这样的地图啊！这些弯弯的线都是地铁吗？",
-        "你｜啊，你说的是铁路和公路吧？喏，你看，下面有图例！",
-        "{钼钼}｜……",
-        "你｜那我走了？",
-        "{钼钼}｜等等！我在看。",
-        "{钼钼}｜北京、辽宁、陕西、西藏……这不是坐地铁就可以去的地方吗？",
-        "你｜哈哈哈哈哈，这是中国地图，你说的这些地方离我们老远了。",
-        "你｜上海人就喜欢拿这些老远的地方给自己的路起名字。",
-        "{钼钼}｜这样啊！有多远？",
-        "你｜就说北京吧，离咱们一千多公里呢。",
-        "{钼钼}｜哇，那要开十几个小时的地铁才能到啊！",
-        "你｜你可真会算。",
-        "{钼钼}｜{阿锈}，我们在哪里呀？",
-        "你｜（指出上海）",
-        "{钼钼}｜那五角场呢？",
-        "你｜在我指甲盖底下。",
-        "{钼钼}｜那、那交通大学呢？",
-        "你｜一样。",
-        "{钼钼}｜……",
-        "{钼钼}｜中国好大啊。"
+        {
+          "character": "momo",
+          "text": "{阿锈}，这是什么啊？"
+        },
+        {
+          "character": "player",
+          "text": "一张地图！"
+        },
+        {
+          "character": "momo",
+          "text": "还有这样的地图啊！这些弯弯的线都是地铁吗？"
+        },
+        {
+          "character": "player",
+          "text": "啊，你说的是铁路和公路吧？喏，你看，下面有图例！"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "那我走了？"
+        },
+        {
+          "character": "momo",
+          "text": "等等！我在看。"
+        },
+        {
+          "character": "momo",
+          "text": "北京、辽宁、陕西、西藏……这不是坐地铁就可以去的地方吗？"
+        },
+        {
+          "character": "player",
+          "text": "哈哈哈哈哈，这是中国地图，你说的这些地方离我们老远了。"
+        },
+        {
+          "character": "player",
+          "text": "上海人就喜欢拿这些老远的地方给自己的路起名字。"
+        },
+        {
+          "character": "momo",
+          "text": "这样啊！有多远？"
+        },
+        {
+          "character": "player",
+          "text": "就说北京吧，离咱们一千多公里呢。"
+        },
+        {
+          "character": "momo",
+          "text": "哇，那要开十几个小时的地铁才能到啊！"
+        },
+        {
+          "character": "player",
+          "text": "你可真会算。"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}，我们在哪里呀？"
+        },
+        {
+          "character": "player",
+          "text": "（指出上海）"
+        },
+        {
+          "character": "momo",
+          "text": "那五角场呢？"
+        },
+        {
+          "character": "player",
+          "text": "在我指甲盖底下。"
+        },
+        {
+          "character": "momo",
+          "text": "那、那交通大学呢？"
+        },
+        {
+          "character": "player",
+          "text": "一样。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "中国好大啊。"
+        }
       ]
     },
     "F05": {
       "title": "废墟",
       "style": "radio",
       "lines": [
-        "{钼钼}｜{阿锈}，这里以前是干什么的？",
-        "你｜不知道啊。",
-        "{钼钼}｜{阿锈}以前没来过吗？",
-        "你｜没啊，我又不是上海人。",
-        "{钼钼}｜诶？可是{阿锈}对上海好熟悉啊。",
-        "你｜那是地下！地上我也是头一回来。",
-        "你｜我刚到上海没两天就打仗了，哪有工夫到处逛啊。",
-        "{钼钼}｜那{阿锈}是哪里人？",
-        "你｜我啊？抚顺的。",
-        "{钼钼}｜带“路”吗？",
-        "你｜不带。"
+        {
+          "character": "momo",
+          "text": "{阿锈}，这里以前是干什么的？"
+        },
+        {
+          "character": "player",
+          "text": "不知道啊。"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}以前没来过吗？"
+        },
+        {
+          "character": "player",
+          "text": "没啊，我又不是上海人。"
+        },
+        {
+          "character": "momo",
+          "text": "诶？可是{阿锈}对上海好熟悉啊。"
+        },
+        {
+          "character": "player",
+          "text": "那是地下！地上我也是头一回来。"
+        },
+        {
+          "character": "player",
+          "text": "我刚到上海没两天就打仗了，哪有工夫到处逛啊。"
+        },
+        {
+          "character": "momo",
+          "text": "那{阿锈}是哪里人？"
+        },
+        {
+          "character": "player",
+          "text": "我啊？抚顺的。"
+        },
+        {
+          "character": "momo",
+          "text": "带“路”吗？"
+        },
+        {
+          "character": "player",
+          "text": "不带。"
+        }
       ]
     },
     "F06": {
       "title": "钼钼救援",
       "style": "portrait",
       "lines": [
-        "{钼钼}｜{阿锈}，{阿锈}……",
-        "你｜……嗯？",
-        "{钼钼}｜{阿锈}！！太好了，{阿锈}还活着！",
-        "你｜我这是……",
-        "{钼钼}｜{阿锈}倒在外面了，{钼钼}把{阿锈}捡回来了！",
-        "{钼钼}｜但是，东西太重了，{钼钼}只带回来了口袋里的东西。",
-        "{钼钼}｜对不起……",
-        "你｜……你这小孩，还真了不起啊。没受伤吧？",
-        "{钼钼}｜没有！",
-        "你｜那就好。真是麻烦你了。"
+        {
+          "character": "momo",
+          "text": "{阿锈}，{阿锈}……"
+        },
+        {
+          "character": "player",
+          "text": "……嗯？"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}！！太好了，{阿锈}还活着！"
+        },
+        {
+          "character": "player",
+          "text": "我这是……"
+        },
+        {
+          "character": "momo",
+          "text": "{阿锈}倒在外面了，{钼钼}把{阿锈}捡回来了！"
+        },
+        {
+          "character": "momo",
+          "text": "但是，东西太重了，{钼钼}只带回来了口袋里的东西。"
+        },
+        {
+          "character": "momo",
+          "text": "对不起……"
+        },
+        {
+          "character": "player",
+          "text": "……你这小孩，还真了不起啊。没受伤吧？"
+        },
+        {
+          "character": "momo",
+          "text": "没有！"
+        },
+        {
+          "character": "player",
+          "text": "那就好。真是麻烦你了。"
+        }
       ]
     },
     "G01": {
       "title": "小A来访",
       "style": "portrait",
       "lines": [
-        "小A｜哟，大忙人，终于舍得来看我了？",
-        "你｜东西呢？",
-        "小A｜……",
-        "小A｜你就不能先跟我寒暄两句？",
-        "你｜最近身体怎么样？东西呢？",
-        "小A｜拿去拿去。",
-        "你｜哇！你不是说送不起吗？",
-        "小A｜我自己车上拆下来的。",
-        "你｜啊？那你用什么？",
-        "小A｜我用新的啊。",
-        "你｜……",
-        "小A｜回去装上，给我发条消息试试。"
+        {
+          "character": "small_a",
+          "text": "哟，大忙人，终于舍得来看我了？"
+        },
+        {
+          "character": "player",
+          "text": "东西呢？"
+        },
+        {
+          "character": "small_a",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "你就不能先跟我寒暄两句？"
+        },
+        {
+          "character": "player",
+          "text": "最近身体怎么样？东西呢？"
+        },
+        {
+          "character": "small_a",
+          "text": "拿去拿去。"
+        },
+        {
+          "character": "player",
+          "text": "哇！你不是说送不起吗？"
+        },
+        {
+          "character": "small_a",
+          "text": "我自己车上拆下来的。"
+        },
+        {
+          "character": "player",
+          "text": "啊？那你用什么？"
+        },
+        {
+          "character": "small_a",
+          "text": "我用新的啊。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "回去装上，给我发条消息试试。"
+        }
       ],
       "set": [
         "module"
@@ -979,7 +1759,10 @@
       "title": "开通本地消息",
       "style": "radio",
       "lines": [
-        "系统｜本地消息已开通。异地邮件需另装邮件收发模块。"
+        {
+          "character": "system",
+          "text": "本地消息已开通。异地邮件需另装邮件收发模块。"
+        }
       ],
       "next": "H01",
       "set": [
@@ -990,16 +1773,46 @@
       "title": "联系小A",
       "style": "message",
       "lines": [
-        "你｜111",
-        "小A｜222",
-        "小A｜对了，你上次去通信所问了没",
-        "你｜问了。这次通了！",
-        "小A｜真的假的？",
-        "你｜真的！我都习惯了，结果那天她问我给谁发邮件",
-        "你｜我愣了半天，差点没想起来我爸叫什么",
-        "小A｜你爸不是我？",
-        "你｜滚吧！❗",
-        "系统｜发送失败，通讯余额不足，请充值后重试。"
+        {
+          "character": "player",
+          "text": "111"
+        },
+        {
+          "character": "small_a",
+          "text": "222"
+        },
+        {
+          "character": "small_a",
+          "text": "对了，你上次去通信所问了没"
+        },
+        {
+          "character": "player",
+          "text": "问了。这次通了！"
+        },
+        {
+          "character": "small_a",
+          "text": "真的假的？"
+        },
+        {
+          "character": "player",
+          "text": "真的！我都习惯了，结果那天她问我给谁发邮件"
+        },
+        {
+          "character": "player",
+          "text": "我愣了半天，差点没想起来我爸叫什么"
+        },
+        {
+          "character": "small_a",
+          "text": "你爸不是我？"
+        },
+        {
+          "character": "player",
+          "text": "滚吧！❗"
+        },
+        {
+          "character": "system",
+          "text": "发送失败，通讯余额不足，请充值后重试。"
+        }
       ],
       "next": "H02"
     },
@@ -1007,11 +1820,26 @@
       "title": "余额不足",
       "style": "message",
       "lines": [
-        "小A｜？",
-        "小A｜人呢？",
-        "小A｜按理说你应该已经骂我了啊",
-        "小A｜哦，忘了给你充话费了",
-        "系统｜小A为您的通讯账户充值了1 kWh"
+        {
+          "character": "small_a",
+          "text": "？"
+        },
+        {
+          "character": "small_a",
+          "text": "人呢？"
+        },
+        {
+          "character": "small_a",
+          "text": "按理说你应该已经骂我了啊"
+        },
+        {
+          "character": "small_a",
+          "text": "哦，忘了给你充话费了"
+        },
+        {
+          "character": "system",
+          "text": "小A为您的通讯账户充值了1 kWh"
+        }
       ],
       "choices": [
         {
@@ -1026,41 +1854,146 @@
       "title": "重发成功",
       "style": "message",
       "lines": [
-        "你｜滚吧",
-        "小A｜好的，收到了",
-        "小A｜所以叔叔阿姨有消息了吗",
-        "你｜还没呢",
-        "你｜这次东北那边一共开放了四十六个安置区的通信业务，也不知道他们在哪个",
-        "小A｜那你给哪个发了",
-        "你｜都发了",
-        "小A｜？",
-        "小A｜通信所不是发一封要排一次队吗",
-        "你｜对啊，我发完第一封回头看了一眼队尾",
-        "你｜然后剩下四十五封就去别人家发了",
-        "小A｜不会是通信所楼上那家代发吧？",
-        "你｜对啊，她家自己就有个邮件收发模块",
-        "小A｜她收你多少？",
-        "你｜一封三度",
-        "小A｜楼下那家才一度",
-        "你｜……",
-        "你｜楼下也有？",
-        "小A｜…………",
-        "小A｜我说你怎么突然想起来自己还有个回收员证了",
-        "小A｜回信也寄她家？",
-        "你｜哪敢啊，万一看一封再收我三度",
-        "你｜我留的复旦通信所的地址",
-        "你｜所以，你知道有谁出邮件收发模块吗？",
-        "小A｜？",
-        "小A｜你知道那东西值多少电吗？",
-        "你｜坏的也行",
-        "小A｜行，我帮你问问",
-        "小A｜对了，给你推个人",
-        "系统｜小A向您推荐了联系人「心如止水」",
-        "你｜她有？",
-        "小A｜她有活儿",
-        "小A｜最近在找回收员，报酬开得挺高的。你去问问吧",
-        "你｜好嘞！谢谢爹！",
-        "小A｜滚吧！"
+        {
+          "character": "player",
+          "text": "滚吧"
+        },
+        {
+          "character": "small_a",
+          "text": "好的，收到了"
+        },
+        {
+          "character": "small_a",
+          "text": "所以叔叔阿姨有消息了吗"
+        },
+        {
+          "character": "player",
+          "text": "还没呢"
+        },
+        {
+          "character": "player",
+          "text": "这次东北那边一共开放了四十六个安置区的通信业务，也不知道他们在哪个"
+        },
+        {
+          "character": "small_a",
+          "text": "那你给哪个发了"
+        },
+        {
+          "character": "player",
+          "text": "都发了"
+        },
+        {
+          "character": "small_a",
+          "text": "？"
+        },
+        {
+          "character": "small_a",
+          "text": "通信所不是发一封要排一次队吗"
+        },
+        {
+          "character": "player",
+          "text": "对啊，我发完第一封回头看了一眼队尾"
+        },
+        {
+          "character": "player",
+          "text": "然后剩下四十五封就去别人家发了"
+        },
+        {
+          "character": "small_a",
+          "text": "不会是通信所楼上那家代发吧？"
+        },
+        {
+          "character": "player",
+          "text": "对啊，她家自己就有个邮件收发模块"
+        },
+        {
+          "character": "small_a",
+          "text": "她收你多少？"
+        },
+        {
+          "character": "player",
+          "text": "一封三度"
+        },
+        {
+          "character": "small_a",
+          "text": "楼下那家才一度"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "楼下也有？"
+        },
+        {
+          "character": "small_a",
+          "text": "…………"
+        },
+        {
+          "character": "small_a",
+          "text": "我说你怎么突然想起来自己还有个回收员证了"
+        },
+        {
+          "character": "small_a",
+          "text": "回信也寄她家？"
+        },
+        {
+          "character": "player",
+          "text": "哪敢啊，万一看一封再收我三度"
+        },
+        {
+          "character": "player",
+          "text": "我留的复旦通信所的地址"
+        },
+        {
+          "character": "player",
+          "text": "所以，你知道有谁出邮件收发模块吗？"
+        },
+        {
+          "character": "small_a",
+          "text": "？"
+        },
+        {
+          "character": "small_a",
+          "text": "你知道那东西值多少电吗？"
+        },
+        {
+          "character": "player",
+          "text": "坏的也行"
+        },
+        {
+          "character": "small_a",
+          "text": "行，我帮你问问"
+        },
+        {
+          "character": "small_a",
+          "text": "对了，给你推个人"
+        },
+        {
+          "character": "system",
+          "text": "小A向您推荐了联系人「心如止水」"
+        },
+        {
+          "character": "player",
+          "text": "她有？"
+        },
+        {
+          "character": "small_a",
+          "text": "她有活儿"
+        },
+        {
+          "character": "small_a",
+          "text": "最近在找回收员，报酬开得挺高的。你去问问吧"
+        },
+        {
+          "character": "player",
+          "text": "好嘞！谢谢爹！"
+        },
+        {
+          "character": "small_a",
+          "text": "滚吧！"
+        }
       ],
       "choices": [
         {
@@ -1073,16 +2006,46 @@
       "title": "联系委托人",
       "style": "message",
       "lines": [
-        "你｜您好，我是小A介绍来的回收员。听说您有东西需要回收？",
-        "心如止水｜您好您好，麻烦您了。",
-        "心如止水｜是这样的，我家孩子生病了，现在需要一种药，站里的医疗点没有。",
-        "心如止水｜医生说新华医院里可能还有一些。",
-        "心如止水｜想请问您能不能帮忙去找一下？",
-        "你｜可以先看看具体是什么药吗？",
-        "心如止水｜当然可以！您方便来一趟抚顺路站吗？医生也在这里，有些事情我怕自己说不清楚。",
-        "你｜好的，那我到了联系您。",
-        "心如止水｜好，谢谢您！",
-        "系统｜新增待办：前往抚顺路站，会见委托人。"
+        {
+          "character": "player",
+          "text": "您好，我是小A介绍来的回收员。听说您有东西需要回收？"
+        },
+        {
+          "character": "still_water",
+          "text": "您好您好，麻烦您了。"
+        },
+        {
+          "character": "still_water",
+          "text": "是这样的，我家孩子生病了，现在需要一种药，站里的医疗点没有。"
+        },
+        {
+          "character": "still_water",
+          "text": "医生说新华医院里可能还有一些。"
+        },
+        {
+          "character": "still_water",
+          "text": "想请问您能不能帮忙去找一下？"
+        },
+        {
+          "character": "player",
+          "text": "可以先看看具体是什么药吗？"
+        },
+        {
+          "character": "still_water",
+          "text": "当然可以！您方便来一趟抚顺路站吗？医生也在这里，有些事情我怕自己说不清楚。"
+        },
+        {
+          "character": "player",
+          "text": "好的，那我到了联系您。"
+        },
+        {
+          "character": "still_water",
+          "text": "好，谢谢您！"
+        },
+        {
+          "character": "system",
+          "text": "新增待办：前往抚顺路站，会见委托人。"
+        }
       ],
       "set": [
         "appointment"
@@ -1092,11 +2055,59 @@
       "title": "抚顺路面谈",
       "style": "portrait",
       "lines": [
-        "系统｜你已抵达抚顺路站。委托人和医生正在等你。"
+        {
+          "character": "system",
+          "text": "你已抵达抚顺路站。委托人和医生正在等你。"
+        }
       ],
       "set": [
         "meeting"
       ]
+    }
+  },
+  "characters": {
+    "player": {
+      "name": "你",
+      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+    },
+    "small_a": {
+      "name": "小A",
+      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+    },
+    "system": {
+      "name": "系统",
+      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+    },
+    "unknown": {
+      "name": "？？？",
+      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+    },
+    "momo": {
+      "name": "{钼钼}",
+      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+    },
+    "still_water": {
+      "name": "心如止水",
+      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+    },
+    "narrator": {
+      "name": "旁白"
+    },
+    "scavenger": {
+      "name": "拾荒老人",
+      "portrait": "res://assets/textures/characters/scavenger.png"
+    },
+    "mechanic": {
+      "name": "维修工",
+      "portrait": "res://assets/textures/characters/mechanic.png"
+    },
+    "commuter": {
+      "name": "通勤旅客",
+      "portrait": "res://assets/textures/characters/commuter.png"
+    },
+    "medic": {
+      "name": "医护人员",
+      "portrait": "res://assets/textures/characters/medic.png"
     }
   }
 }

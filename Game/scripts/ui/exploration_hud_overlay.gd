@@ -18,6 +18,9 @@ var _last_bag_sig := ""
 var _on_bag_toggle: Callable
 var _on_pause: Callable
 
+func set_pause_visible(shown: bool) -> void:
+	for item in ["PauseIcon", "PauseKeyBg", "PauseKeyLbl", "PauseBtn"]:
+		find_child(item, true, false).visible = shown
 
 func configure(state: RefCounted, on_bag_toggle: Callable, on_pause: Callable) -> void:
 	add_to_group("item_sheet_views")

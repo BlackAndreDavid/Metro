@@ -7,6 +7,7 @@ var padded_image: Image
 var hovered := false
 var automatic_hover:=true
 var show_function_label:=true
+var hit_transparent_pixels := false
 @onready var visual: TextureRect = $Texture
 @onready var caption: Label = $Function
 
@@ -18,15 +19,16 @@ func _ready() -> void:
 	focus_entered.connect(pointer_highlight.bind(true))
 	focus_exited.connect(pointer_highlight.bind(false))
 
-func set_item(texture: Texture2D, function_text: String, surface: Control = null) -> void:
+func set_item(texture: Texture2D, function_text: String, surface: Control = null, padding: int = 2) -> void:
 	drag_surface = surface
 	var source := texture.get_image()
 	if source.is_compressed():
 		source.decompress()
 	source.convert(Image.FORMAT_RGBA8)
-	padded_image = Image.create(source.get_width() + 4, source.get_height() + 4, false, Image.FORMAT_RGBA8)
+	var gutter := Vector2i.ONE * padding
+	padded_image = Image.create(source.get_width() + 2 * padding, source.get_height() + 2 * padding, false, Image.FORMAT_RGBA8)
 	padded_image.fill(Color.TRANSPARENT)
-	padded_image.blit_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), Vector2i(2, 2))
+	padded_image.blit_rect(source, Rect2i(Vector2i.ZERO, source.get_size()), gutter)
 	visual.texture = ImageTexture.create_from_image(padded_image)
 	var outline := ShaderMaterial.new()
 	outline.shader = Outline
@@ -45,6 +47,8 @@ func set_highlighted(value: bool) -> void:
 	caption.visible = value and show_function_label
 
 func _has_point(point: Vector2) -> bool:
+	if hit_transparent_pixels:
+		return Rect2(Vector2.ZERO, size).has_point(point)
 	if padded_image == null or size.x <= 0 or size.y <= 0:
 		return false
 	var pixel := Vector2i(point / size * Vector2(padded_image.get_size()))

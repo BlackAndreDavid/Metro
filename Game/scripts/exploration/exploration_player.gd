@@ -37,6 +37,7 @@ var phase := Phase.IDLE
 var tick := 0.0
 var plant_on_right := false
 @onready var art: Sprite2D = $Art
+@onready var interaction_shape: CollisionShape2D = $InteractionBody/Shape
 
 func _ready() -> void:
 	if Engine.is_editor_hint():

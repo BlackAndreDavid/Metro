@@ -105,6 +105,9 @@ func _ready() -> void:
 	_apply_camera()
 
 
+func set_settings_visible(shown: bool) -> void:
+	_settings_btn.visible = shown
+
 func configure(owner_home: Control, message: String = "") -> void:
 	home = owner_home
 	state = owner_home.state

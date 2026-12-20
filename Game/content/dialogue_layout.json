@@ -1,0 +1,8 @@
+{
+  "width": 1060,
+  "height": 195,
+  "without_portrait": {"x": 110, "y": 480, "text_x": 105, "text_y": 29, "opacity": 1},
+  "with_portrait": {"x": 195, "y": 480, "text_x": 105, "text_y": 29, "opacity": 1, "portrait_x": 60},
+  "portrait_width": 250,
+  "portrait_height": 390
+}

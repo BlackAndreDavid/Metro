@@ -3,6 +3,15 @@ extends Node2D
 
 # These values are serialized in existing street and palette scenes.
 enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHICLE, PICKUP, OBSTACLE, INTERIOR_EXIT, CABINET = 10, ENEMY = 11, NPC = 12 }
+const Highlight = preload("res://scenes/items/highlightable_item.tscn")
+const OUTLINE_WIDTH := 3.0
+const OUTLINE_WAVE_AMPLITUDE := 0.20
+const OUTLINE_PADDING := 4
+const BUILDING_OUTLINE_WIDTH := 4.0
+const BUILDING_OUTLINE_WAVE_AMPLITUDE := 1.0
+const BUILDING_OUTLINE_PADDING := 6
+const FRONT_ARROW = preload("res://assets/textures/authored/street/link_front.png")
+const BACK_ARROW = preload("res://assets/textures/authored/street/link_back.png")
 @export var kind: Kind = Kind.DECORATION:
 	set(value):
 		kind = value
@@ -13,6 +22,8 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 @export var pair_id := ""
 @export var other_street_id := ""
 @export var link_prompt := ""
+## 朝向作为此部件的默认美术方向。游戏按两端小地图坐标确定实际方向。
+@export var link_art_direction := Vector2i.UP
 @export_node_path("Marker2D") var exit_landing: NodePath
 @export var station_name := "邮电新村"
 @export_multiline var station_message := "从这里返回车厢？"
@@ -25,26 +36,56 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 @export var loot_weights: Dictionary[String, float] = {}
 @export var enemy_id := "mutant_rat"
 @export_enum("朝左:-1", "朝右:1") var initial_facing := -1
-@export var customer_id := "mechanic"
+@export var character_id := "mechanic"
 @export var interior_walk := Vector2(-350, 350)
 @export var room_light := true
+## 可指定单独的门或把手作为描边对象。默认使用 Art。
+@export_node_path("Sprite2D") var highlight_art: NodePath
 @export var preview_interior := false:
 	set(value):
 		preview_interior = value
 		if Engine.is_editor_hint() and is_node_ready(): show_interior(value)
+var outline: Control
+var outline_texture: Texture2D
+var exterior_opacity := 1.0
 
 static func destination_label(destination: String) -> String:
 	return "前往" + destination
 
 func _ready() -> void:
 	if kind == Kind.BUILDING:
+		var exterior := get_node_or_null("Exterior") as Node2D
+		if exterior != null:
+			exterior_opacity = exterior.modulate.a
 		show_interior(Engine.is_editor_hint() and preview_interior)
 
 func show_interior(value: bool) -> void:
 	var exterior := get_node_or_null("Exterior") as Node2D
 	var interior := get_node_or_null("Interior") as Node2D
-	if exterior != null: exterior.visible = not value
+	if exterior != null:
+		exterior.modulate.a = exterior_opacity * (0.8 if value else 1.0)
 	if interior != null: interior.visible = value
+
+static func direction_to_cell(source: Vector2i, target: Vector2i) -> Vector2i:
+	var delta := target - source
+	if absi(delta.y) >= absi(delta.x):
+		return Vector2i(0, signi(delta.y))
+	return Vector2i(signi(delta.x), 0)
+
+func apply_link_direction(direction: Vector2i) -> void:
+	var art := get_node_or_null("Art") as Sprite2D
+	if direction == Vector2i.ZERO or direction == link_art_direction or art == null or art.texture == null:
+		return
+	var center := art.transform * art.get_rect().get_center()
+	var rotation_delta := Vector2(link_art_direction).angle_to(Vector2(direction))
+	if art.texture in [FRONT_ARROW, BACK_ARROW]:
+		# Use the existing rear silhouette for down, and the front silhouette for the other directions.
+		var old_base := Vector2.DOWN if art.texture == BACK_ARROW else Vector2.UP
+		art.texture = BACK_ARROW if direction == Vector2i.DOWN else FRONT_ARROW
+		var new_base := Vector2.DOWN if art.texture == BACK_ARROW else Vector2.UP
+		rotation_delta += new_base.angle_to(old_base)
+	art.rotation += wrapf(rotation_delta, -PI, PI)
+	art.position += center - art.transform * art.get_rect().get_center()
 
 func _validate_property(property: Dictionary) -> void:
 	if property.name == "item_kind" and kind == Kind.PICKUP:
@@ -61,11 +102,11 @@ func _validate_property(property: Dictionary) -> void:
 		if data is Dictionary and data.get("stations") is Dictionary:
 			property.hint = PROPERTY_HINT_ENUM
 			property.hint_string = ",".join(PackedStringArray(data.stations.keys()))
-	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "link_prompt": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
+	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "link_prompt": [Kind.LINK], "link_art_direction": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
 		"station_name": [Kind.STATION], "station_message": [Kind.STATION], "station_picture": [Kind.STATION],
 		"garage_path": [Kind.GARAGE_ENTRY], "item_kind": [Kind.PICKUP], "spawn_chance": [Kind.PICKUP, Kind.CABINET],
 		"loot_rolls": [Kind.PICKUP, Kind.CABINET], "loot_weights": [Kind.PICKUP, Kind.CABINET],
-		"enemy_id": [Kind.ENEMY], "initial_facing": [Kind.ENEMY], "customer_id": [Kind.NPC],
+		"enemy_id": [Kind.ENEMY], "initial_facing": [Kind.ENEMY], "character_id": [Kind.NPC],
 		"interior_walk": [Kind.BUILDING], "room_light": [Kind.BUILDING], "preview_interior": [Kind.BUILDING]}
 	if kinds.has(property.name) and kind not in kinds[property.name]:
 		property.usage = PROPERTY_USAGE_STORAGE
@@ -77,6 +118,46 @@ func area_bounds(in_room: Node2D, path: String) -> Rect2:
 	var shape_rect := node.shape.get_rect()
 	var transform := in_room.global_transform.affine_inverse() * node.global_transform
 	return transform * shape_rect
+
+func set_interaction_highlighted(shown: bool) -> void:
+	if not shown:
+		if is_instance_valid(outline):
+			outline.set_highlighted(false)
+			outline.hide()
+		return
+	var sprite := get_node_or_null(highlight_art if not highlight_art.is_empty() else NodePath("Art")) as Sprite2D
+	if sprite == null or sprite.texture == null or not sprite.is_visible_in_tree():
+		set_interaction_highlighted(false)
+		return
+	if outline == null:
+		outline = Highlight.instantiate()
+		outline.name = "InteractionOutline"
+		sprite.add_child(outline)
+		outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outline.focus_mode = Control.FOCUS_NONE
+		outline.show_behind_parent = true
+		outline.automatic_hover = false
+		outline.show_function_label = false
+		outline.visual.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var building_door := kind == Kind.BUILDING
+	var gutter := BUILDING_OUTLINE_PADDING if building_door else OUTLINE_PADDING
+	if sprite.texture != outline_texture:
+		outline_texture = sprite.texture
+		outline.set_item(outline_texture, "", null, gutter)
+		outline.visual.material.set_shader_parameter("outline_only", true)
+		outline.visual.material.set_shader_parameter("outline_width",
+			BUILDING_OUTLINE_WIDTH if building_door else OUTLINE_WIDTH)
+		outline.visual.material.set_shader_parameter("outline_wave_amplitude",
+			BUILDING_OUTLINE_WAVE_AMPLITUDE if building_door else OUTLINE_WAVE_AMPLITUDE)
+		outline.visual.material.set_shader_parameter("outline_staggered_waves", building_door)
+	var rect := sprite.get_rect()
+	var padding := rect.size / outline_texture.get_size() * gutter
+	outline.position = rect.position - padding
+	outline.size = rect.size + padding * 2.0
+	outline.visual.flip_h = sprite.flip_h
+	outline.visual.flip_v = sprite.flip_v
+	outline.show()
+	outline.set_highlighted(true)
 
 func arrival(in_room: Node2D, marker_name: String = "Arrival") -> Vector2:
 	var marker := get_node_or_null(marker_name) as Marker2D

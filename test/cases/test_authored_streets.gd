@@ -72,6 +72,9 @@ func run() -> void:
 		return
 	native.set_process(false)
 	var street_one := native.current_street
+	var cell_name: Label = home.view.get_node("CellName")
+	check(cell_name.visible and cell_name.text == street_one.display_name
+		and cell_name.get_node("HideTimer").wait_time == 1.8, "departure briefly shows the current cell name")
 	var id_one := street_one.identity()
 	check(native.rooms.size() == 7 and native.warnings.is_empty(), "the three connected streets and four station copies have valid IDs and exits")
 	check(native.camera_x == native.camera_bound(native.player_x), "first camera snaps to authored arrival")
@@ -141,6 +144,14 @@ func run() -> void:
 		await process_frame
 		await process_frame
 		root.get_texture().get_image().save_png(capture_dir.path_join("street-glint.png"))
+	var reach: Rect2 = road_item.area_bounds(street_one, "Interaction/Shape")
+	native.player_x = reach.end.x + 10.0
+	native.refresh_scene()
+	check(native.in_reach(road_item) and road_item.outline == null and art.is_visible_in_tree(),
+		"ground loot is in reach and its glint shows without a separate outline")
+	native.player_x = reach.end.x + 100.0
+	native.refresh_scene()
+	check(not native.in_reach(road_item), "leaving the trigger makes ground loot unreachable")
 	native.player_x = road_item.position.x
 	check(native.interaction().get("caption", "") == "拾取 " + home.state.item_name(road_item.item_kind), "nearby pickup caption uses the live item name")
 	native.refresh_scene()
@@ -155,6 +166,7 @@ func run() -> void:
 	check(home.state.ground_kind(slot).is_empty() and not road_item.visible and home.state.inventory.size() == 1,
 		"pickup uses active game's bag and stays collected")
 	var east = street_one.get_node("Middle/东口")
+	check(is_equal_approx(east.get_node("Art").rotation, PI / 2.0), "street 1 points right to the cell on its right")
 	native.player_x = east.position.x
 	native.move_horizontal(1.0, 0.03)
 	check(native.current_street == street_one, "walking into an exit leaves the room until E")
@@ -163,29 +175,114 @@ func run() -> void:
 	var street_two := native.current_street
 	check(street_two != street_one and home.state.trip_deadline_ms == deadline and home.state.inventory.size() == 1,
 		"E changes street without resetting the expedition or bag")
+	check(cell_name.visible and cell_name.text == street_two.display_name, "changing cells refreshes the name banner")
+	check(not native.minimap_window().cells[Vector2i.ZERO].has("name"), "minimap cells carry no name labels")
+	check(is_equal_approx(street_two.get_node("Middle/西口/Art").rotation, -PI / 2.0), "street 2 points left toward street 1")
+	var front = street_two.get_node("Middle/后街口")
+	var street_three: Street = native.destination(front)[0]
+	var back = street_three.get_node("Middle/前街口")
+	check(native.minimap_window().cells.has(Vector2i.UP)
+		and front.get_node("Art").texture == front.FRONT_ARROW and back.get_node("Art").texture == back.BACK_ARROW,
+		"upper minimap cell uses the front arrow and its return uses the back arrow")
+	native.player_x = front.position.x + 45.0
+	native.refresh_scene()
+	native.moved.emit()
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-front-arrow.png"))
+	press_e()
+	check(native.current_street == street_three and cell_name.text == street_three.display_name,
+		"using the front arrow enters the upper minimap cell")
+	await create_timer(1.85).timeout
+	check(not cell_name.visible, "cell name hides by itself after the short display time")
+	native.player_x = back.position.x
+	press_e()
+	check(native.current_street == street_two and cell_name.visible, "back arrow returns to the lower cell and shows its banner")
 	native.player_x = street_two.get_node("Middle/西口").position.x
+	var original_name := street_one.display_name
 	street_one.display_name = "已重命名主街"
 	press_e()
 	check(native.current_street == street_one and native.current_street.identity() == id_one and not road_item.visible
 		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
 		"returning through the paired exit restores the outdoor height and preserves street identity and collected loot")
+	street_one.display_name = original_name
+	if not capture_dir.is_empty():
+		await cell_name.get_node("HideTimer").timeout
 	native.player_x = 3760.0
 	native.move_horizontal(1.0, 0.8, true)
 	check(native.player_x < 3867.0 and native.player_x > 3760.0, "sprinting cannot cross the obstacle collision")
 	var building = street_one.get_node("Middle/建筑1")
+	var exterior_art: Sprite2D = building.get_node("Exterior/门")
+	var interior_art: Sprite2D = building.get_node("Interior/内侧")
+	var exterior_color := exterior_art.self_modulate
+	var interior_color := interior_art.self_modulate
 	native.player_x = building.position.x
+	native.camera_x = native.camera_bound(native.player_x)
+	native.refresh_scene()
+	native.moved.emit()
+	var outline: Control = building.outline
+	check(outline != null and outline.hovered and outline.get_parent() == exterior_art
+		and outline.z_index == 0 and outline.z_as_relative, "outline traces only the original building entrance art")
+	var outline_material: ShaderMaterial = outline.visual.material
+	check(is_equal_approx(float(outline_material.get_shader_parameter("outline_width")), 4.0)
+		and outline.visual.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR
+		and outline.padded_image.get_width() == exterior_art.texture.get_width() + 12,
+		"door outline leaves sampling room for its 4-texel width and 1-texel wave")
+	check(is_equal_approx(float(outline_material.get_shader_parameter("outline_wave_amplitude")), 1.0)
+		and outline_material.get_shader_parameter("outline_staggered_waves") and outline.show_behind_parent,
+		"the door uses two staggered waves behind the original art")
+	var art_origin := exterior_art.global_position
+	var outline_origin := outline.global_position
+	var door_bounds: Rect2 = building.area_bounds(street_one, "Interaction/Shape")
+	await create_timer(0.55).timeout
+	native.refresh_scene()
+	check(outline.global_position.is_equal_approx(outline_origin) and exterior_art.global_position.is_equal_approx(art_origin)
+		and building.area_bounds(street_one, "Interaction/Shape") == door_bounds,
+		"the outline, door and interaction shape remain anchored across wave intervals")
+	if not capture_dir.is_empty():
+		building.set_interaction_highlighted(false)
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("building-entrance-unoutlined.png"))
+		native.refresh_scene()
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("building-entrance.png"))
 	press_e()
-	check(native.inside == building and building.get_node("Interior").visible and not building.get_node("Exterior").visible,
-		"E enters building and shows the authored cutaway")
+	var outer: Node2D = building.get_node("Exterior")
+	check(native.inside == building and building.get_node("Interior").visible and outer.visible and is_equal_approx(outer.modulate.a, 0.8),
+		"E enters building with its exterior at 80 percent opacity")
+	check(exterior_art.self_modulate.is_equal_approx(Color(exterior_color.r * 0.75, exterior_color.g * 0.75,
+		exterior_color.b * 0.75, exterior_color.a)) and interior_art.self_modulate == interior_color,
+		"outdoor art is darkened by 25 percent even inside the cutaway rectangle, while interior art keeps its own color")
+	var interior_exit = building.get_node("Interior/出口")
+	native.player_x = building.position.x
+	native.refresh_scene()
+	native.moved.emit()
+	check(interior_exit.outline != null and interior_exit.outline.hovered and not building.outline.visible,
+		"the cutaway exit gains the outline while the outside entrance loses it")
+	check(is_equal_approx(float(interior_exit.outline.visual.material.get_shader_parameter("outline_width")), 3.0)
+		and not interior_exit.outline.visual.material.get_shader_parameter("outline_staggered_waves"),
+		"the separate exit marker keeps the standard single-wave outline")
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("building-interior.png"))
 	var interior_item = building.get_node("Interior/饮用水")
 	check(interior_item.get_node("Art").texture == icon, "indoor and outdoor items show the same marker")
 	native.player_x = building.position.x + interior_item.position.x
+	native.refresh_scene()
+	check(native.in_reach(interior_item) and interior_item.outline == null,
+		"indoor ground loot also stays unoutlined while in reach")
 	press_e()
 	check(not interior_item.visible and home.state.inventory.size() == 2, "building interior has working loot")
 	native.player_x = building.position.x
 	press_e()
 	check(native.inside == null and building.get_node("Exterior").visible and is_equal_approx(native.world_hero.position.y, arrival_position.y),
 		"interior exit restores the outside facade and walking height")
+	check(is_equal_approx(outer.modulate.a, 1.0) and exterior_art.self_modulate.is_equal_approx(exterior_color),
+		"exit restores the facade opacity and clears exterior dimming")
 	var garage_entry = street_one.get_node("Middle/地库入口")
 	var garage := street_one.get_node("Middle/地库") as Street
 	var map_count := native.world.get_child_count()
@@ -215,6 +312,9 @@ func run() -> void:
 	check(not native.in_reach(exit), "the old exit position stops triggering after moving the interaction area")
 	native.player_x = street_one.to_local(exit_area.global_position).x
 	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
+	native.refresh_scene()
+	check(exit.outline != null and exit.outline.hovered and exit.outline.get_parent() == exit.get_node("../出口标记"),
+		"garage exit outlines the existing arrow artwork")
 	press_e()
 	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100
 		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
@@ -233,7 +333,8 @@ func run() -> void:
 		"minimap with more than nine rooms shows a current-centered 3×3 window")
 	native.player_x = east.position.x
 	press_e()
-	check(native.minimap_window().cells[Vector2i.ZERO].name == street_two.display_name, "minimap recenters after the room changes")
+	check(native.minimap_window().cells[Vector2i.ZERO].current and native.minimap_window().cells.has(Vector2i.UP)
+		and cell_name.text == street_two.display_name, "minimap recenters after the room changes")
 	var station = street_two.get_node("Middle/地铁站")
 	native.player_x = station.position.x
 	press_e()

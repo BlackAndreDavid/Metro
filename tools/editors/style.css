@@ -25,3 +25,38 @@ details[data-trade-category]>label.trade-sell-row{grid-template-columns:minmax(1
 #unsavedDialog{width:min(520px,calc(100vw - 48px));max-width:520px;padding:24px}#unsavedDialog .bar{flex-wrap:wrap}#unsavedError{color:#ffaba0;white-space:pre-wrap;overflow-wrap:anywhere}
 
 body{padding-bottom:80px}#saveDock{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:flex-end;padding:12px 16px;background:#242032;border-top:1px solid #514b67}#saveDock #saveAll{width:285px;max-width:100%;min-width:0;min-height:42px;flex:0 1 285px}button.save-dirty{background:#a33140;border-color:#ed8290;color:#fff}button.save-dirty:hover{background:#bd3e50}button.save-clean{background:#236c4b;border-color:#72c79a;color:#fff}button.save-clean:hover{background:#2d845d}
+
+#levelView { grid-template-columns:minmax(0,1fr); }
+.street-layout { display:grid; grid-template-columns:minmax(165px,20%) minmax(280px,1fr) minmax(208px,23%); gap:12px; align-items:start; }
+#mapPresentation #networkCanvas { background:#414c5b; }
+.street-layout > * { min-width:0; }
+.street-tree-panel,.street-properties { position:sticky; top:calc(var(--editor-header-height, 80px) + 12px); max-height:calc(100vh - var(--editor-header-height, 80px) - 104px); overflow:auto; }
+.street-properties { padding:0 12px 12px; }
+.street-actions { position:sticky; top:0; z-index:1; background:#242033; display:grid; gap:7px; padding:10px 0; }
+.street-actions button { width:100%; text-align:left; }
+#streetPath,.street-node-path { color:#c3bacf; overflow-wrap:anywhere; font-size:.86em; margin:.25em 0; }
+#streetTree { display:grid; gap:3px; }
+#streetTree button { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; padding-block:4px; width:100%; }
+#streetTree details { margin:0; padding:4px; }
+#streetTree details details { padding-inline-start:12px; }
+#streetTree summary { cursor:pointer; padding:4px 2px; overflow-wrap:anywhere; }
+#streetTree > details > summary { font-weight:600; }
+#streetTree button { margin-top:3px; }
+#streetCanvas { display:block; width:100%; height:clamp(310px,52vh,700px); background:#d7d7d7; border:1px solid #6a607a; border-radius:6px; touch-action:none; }
+#streetCanvas image { image-rendering:pixelated; }
+.street-canvas-tools,.street-insert { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 8px; }
+.street-insert { margin-top:10px; }
+.street-insert input { max-width:7em; }
+.street-canvas-tools label,.street-insert label { display:flex; align-items:center; gap:4px; }
+#streetInspector { display:grid; gap:8px; }
+#streetInspector textarea,#streetInspector input:not([type=checkbox]),#streetInspector select,.street-tree-panel input,.street-tree-panel select { width:100%; box-sizing:border-box; }
+.street-help { margin:6px 0; color:#c3bacf; font-size:.86em; }
+.street-hit,.street-marker,.street-curve,.street-chosen { vector-effect:non-scaling-stroke; stroke-width:1.5px; stroke:#37d3f7; }
+.street-hit,.street-marker { fill:#28bde848; }
+.street-curve { fill:none; }
+.street-chosen { fill:#ffbd5780; stroke:#fff0bf; stroke-width:2px; }
+@media(max-width:740px){
+ .street-layout { grid-template-columns:minmax(125px,32%) minmax(0,1fr); }
+ .street-workspace { grid-column:1/-1; grid-row:2; }
+ .street-tree-panel,.street-properties { position:static; max-height:340px; }
+}

@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="1"]
+
+[node name="右切换点" instance=ExtResource("1")]
+title = "右切换点"
+link_art_direction = Vector2i(1, 0)
+
+[node name="Art" parent="." index="0"]
+position = Vector2(0, -56)
+rotation = 1.5707963
+scale = Vector2(0.72, 0.72)
+centered = true

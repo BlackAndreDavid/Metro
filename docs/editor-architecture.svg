@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="670" viewBox="0 0 1220 670" role="img" aria-labelledby="title desc">
+  <title id="title">Metro 内容编辑器架构</title>
+  <desc id="desc">编辑器通过本地内容服务编辑正式街景、角色与主线对白、线路地图和物品怪物定义。Godot 读取相同资源。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0l7 3.5L0 7z" fill="#a29ab6"/></marker>
+    <style>
+      text{fill:#eeeaf6;font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+      .title{font-size:32px;font-weight:700}.section{font-size:18px;font-weight:700;fill:#f1cb92}
+      .head{font-size:18px;font-weight:700}.body{font-size:15px;fill:#d0c8df}.file{font-size:13px;fill:#a9dfd0}
+      .card{fill:#28243a;stroke:#51465e;stroke-width:1.5}.middle{fill:#263b3c;stroke:#80b9a9;stroke-width:1.5}
+      .arrow{stroke:#a29ab6;stroke-width:1.5;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1220" height="670" fill="#171521"/>
+  <text class="title" x="38" y="55">Metro 内容编辑器架构</text>
+  <text class="section" x="38" y="104">编辑器内置页面</text>
+  <g>
+    <rect class="card" x="38" y="122" width="265" height="117" rx="8"/>
+    <text class="head" x="54" y="151">线路地图</text>
+    <text class="body" x="54" y="182">站点、线路、地图贴图</text>
+    <text class="body" x="54" y="209">与街道中的步行连接独立编辑</text>
+    <rect class="card" x="330" y="122" width="265" height="117" rx="8"/>
+    <text class="head" x="346" y="151">站点与关卡、建筑</text>
+    <text class="body" x="346" y="182">场景树、美术、碰撞、出入口</text>
+    <text class="body" x="346" y="209">打开原生 Godot 场景或试玩</text>
+    <rect class="card" x="622" y="122" width="265" height="117" rx="8"/>
+    <text class="head" x="638" y="151">主线对话</text>
+    <text class="body" x="638" y="182">幕、对话段、角色、分支</text>
+    <text class="body" x="638" y="209">逐句预览、对白布局、立绘动画</text>
+    <rect class="card" x="914" y="122" width="265" height="117" rx="8"/>
+    <text class="head" x="930" y="151">物品、怪物</text>
+    <text class="body" x="930" y="182">物品参数、占格和贴图</text>
+    <text class="body" x="930" y="209">怪物定义和素材</text>
+  </g>
+  <path class="arrow" d="M170 239v43M462 239v43M754 239v43M1046 239v43"/>
+  <rect class="middle" x="38" y="284" width="1141" height="77" rx="8"/>
+  <text class="head" x="54" y="313">共享保存流程 · 本地内容服务</text>
+  <text class="body" x="54" y="340">保存按钮、草稿保护、格式校验和版本冲突检测。总设置连接同一个 Game 工程及 Godot 可执行文件。</text>
+  <path class="arrow" d="M170 361v45M462 361v45M754 361v45M1046 361v45"/>
+  <g>
+    <rect class="card" x="38" y="407" width="265" height="95" rx="8"/>
+    <text class="head" x="54" y="438">线路数据</text>
+    <text class="file" x="54" y="474">content/network_map.json</text>
+    <rect class="card" x="330" y="407" width="265" height="95" rx="8"/>
+    <text class="head" x="346" y="438">正式街景场景与目录</text>
+    <text class="file" x="346" y="474">street_*.tscn · street_district.tres</text>
+    <rect class="card" x="622" y="407" width="265" height="95" rx="8"/>
+    <text class="head" x="638" y="438">角色、对白与默认布局</text>
+    <text class="file" x="638" y="474">dialogue.json · dialogue_layout.json</text>
+    <rect class="card" x="914" y="407" width="265" height="95" rx="8"/>
+    <text class="head" x="930" y="438">内容定义与贴图资源</text>
+    <text class="file" x="930" y="474">items.json · enemies.json · PNG</text>
+  </g>
+  <path class="arrow" d="M170 502v45M462 502v45M754 502v45M1046 502v45"/>
+  <rect class="middle" x="38" y="549" width="1141" height="81" rx="8"/>
+  <text class="head" x="54" y="580">Godot 游戏工程</text>
+  <text class="body" x="54" y="608">线路导航 · 原生街景探索 · 角色与剧情演出 · 物资、储物和站点交易</text>
+</svg>

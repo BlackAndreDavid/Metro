@@ -3,7 +3,7 @@ extends Node
 const View = preload("res://scripts/ui/dialogue_view.gd")
 const DATA = "res://content/dialogue.json"
 const PLAYER_LAYER = "ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer"
-const Flags = preload("res://scripts/commerce/customer_dialogue.gd")
+const Flags = preload("res://scripts/dialogue/story_conditions.gd")
 var home
 var state
 var ui
@@ -41,6 +41,7 @@ func setup(owner_home) -> void:
 	ui.process_mode = Node.PROCESS_MODE_PAUSABLE
 	home.add_child(ui)
 	ui.advance.connect(advance)
+	ui.skip.connect(skip_portrait_lines)
 	ui.selected.connect(select)
 	ui.named.connect(submit)
 	bind_state()
@@ -329,17 +330,9 @@ func show_current() -> void:
 		return
 	var lines: Array = data.lines
 	var index := clampi(int(p.get("line",0)),0,lines.size()-1)
-	var parts := str(lines[index]).split("｜",true,1)
-	var entry := data.duplicate()
-	var line_options: Dictionary = data.get("overrides",{}).get(str(index),{})
-	entry.merge(line_options,true)
-	if not entry.has("speed"): entry.speed = book.charactersPerSecond
-	if entry.style == "radio" and not entry.has("auto"): entry.auto = book.autoSeconds
-	var is_player := parts[0] in ["你", "主角", "{阿锈}"]
-	var who := resolve(parts[0])
-	if who == "你" and p.has("阿锈"): who = p["阿锈"]
-	ui.show_line(entry,who,resolve(parts[1] if parts.size()>1 else parts[0]),is_player)
+	present_line(data, index)
 	if ui.blocking:
+		home.set_story_settings_hidden(true)
 		if not paused_view:
 			paused_view = home.view
 			restore_mode = paused_view.process_mode
@@ -349,6 +342,46 @@ func show_current() -> void:
 			player.hide()
 			if is_instance_valid(spot): spot.hide()
 	else: release_view()
+
+func present_line(data: Dictionary, index: int) -> void:
+	var sentence: Variant = data.lines[index]
+	var entry := data.duplicate()
+	var speaker := ""
+	var text := ""
+	var is_player := false
+	if sentence is Dictionary:
+		var character_id := str(sentence.character)
+		var character: Dictionary = book.get("characters", {}).get(character_id, {})
+		speaker = "" if character_id == "narrator" else character.get("name", character_id)
+		text = sentence.text
+		is_player = character_id == "player"
+		if not entry.has("texture"):
+			entry.texture = character.get("portrait", "")
+		entry.merge(sentence.get("presentation", {}), true)
+		var animations: Dictionary = character.get("animations", {})
+		var animation_name: String = entry.get("animation", character.get("default_animation", ""))
+		entry.character_animation = animations.get(animation_name, {})
+		if not entry.has("show_portrait"):
+			entry.show_portrait = not str(entry.texture).is_empty() or not entry.character_animation.is_empty()
+	else:
+		var parts := str(sentence).split("｜", true, 1)
+		speaker = parts[0] if parts.size() > 1 else ""
+		text = parts[-1]
+		is_player = speaker in ["你", "主角", "{阿锈}"]
+		entry.merge(data.get("overrides", {}).get(str(index), {}), true)
+	if not entry.has("speed"): entry.speed = book.charactersPerSecond
+	if entry.style == "radio" and not entry.has("auto"): entry.auto = book.autoSeconds
+	var who := str(p["阿锈"]) if is_player and p.has("阿锈") else resolve(speaker)
+	ui.show_line(entry, who, resolve(text), is_player)
+
+func skip_portrait_lines() -> void:
+	var data := current()
+	if data.is_empty() or ui.style != "portrait" or not ui.panel or ui.controls.visible:
+		return
+	p.line = data.lines.size() - 1
+	if data.has("choices") or data.has("input"):
+		show_current()
+	advance()
 
 func resolve(text: String) -> String:
 	return text.replace("{钼钼}",p.get("钼钼","钼钼")).replace("{阿锈}",p.get("阿锈","阿锈")).replace("{站点}",state.station)
@@ -453,6 +486,7 @@ func refill() -> void:
 func release_view() -> void:
 	if is_instance_valid(paused_view): paused_view.process_mode = restore_mode
 	paused_view = null
+	home.set_story_settings_hidden(false)
 	if is_instance_valid(player): player.show()
 	if state: state.story_pause(false)
 
@@ -487,6 +521,15 @@ func talk() -> bool:
 	var event := choose_event(spot.event_name)
 	if event.is_empty(): return false
 	begin(event)
+	return true
+
+func start_character_encounter(id: String) -> bool:
+	if ui.blocking or not active_id.is_empty() or not available():
+		return false
+	var rule := choose_event("character/" + id)
+	if rule.is_empty():
+		return false
+	begin(rule)
 	return true
 
 func handle(ev: InputEvent) -> bool:

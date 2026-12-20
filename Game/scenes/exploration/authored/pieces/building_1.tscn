@@ -15,6 +15,7 @@ script = ExtResource("r1")
 kind = 3
 title = "建筑1"
 interior_walk = Vector2(-430, 565)
+highlight_art = NodePath("Exterior/门")
 
 [node name="Exterior" type="Node2D" parent="."]
 

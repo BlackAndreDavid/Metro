@@ -10,6 +10,7 @@ size = Vector2(115, 108)
 script = ExtResource("r1")
 kind = 1
 title = "后切换点"
+link_art_direction = Vector2i(0, 1)
 
 [node name="Art" type="Sprite2D" parent="."]
 texture = ExtResource("r2")

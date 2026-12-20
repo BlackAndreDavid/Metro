@@ -31,6 +31,15 @@ func key(code: Key) -> void:
 		event.pressed = pressed
 		root.push_input(event,true)
 
+func click(point: Vector2) -> void:
+	for pressed in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.global_position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		root.push_input(event,true)
+
 func run() -> void:
 	root.size = Vector2i(1280,720)
 	home = load("res://scenes/game/home.tscn").instantiate()
@@ -50,9 +59,43 @@ func run() -> void:
 	key(KEY_E)
 	await tick()
 	check(d.active_id=="E01" and d.ui.blocking and not hero.visible,"E opens portrait")
-	flush("E01")
+	var box: TextureRect = d.ui.panel.get_node("TextBox")
+	var portrait: TextureRect = d.ui.panel.get_node("Portrait")
+	var nameplate: Control = box.get_node("Speaker")
+	var settings: Control = home.view.get_node("CabinArtwork")._settings_btn
+	check(not settings.visible and not home.view.can_process(),"portrait hides settings and blocks cabin")
+	check(portrait.z_index > box.z_index and portrait.get_rect().intersects(box.get_rect()),"portrait overlaps the front of the box")
+	var fit := minf(portrait.size.x / portrait.texture.get_width(), portrait.size.y / portrait.texture.get_height())
+	var bottom: float = portrait.get_rect().get_center().y + (d.ui._visible_bottom(portrait.texture) - portrait.texture.get_height() * 0.5) * fit
+	check(is_equal_approx(bottom, box.get_rect().end.y),"visible portrait bottom matches box")
+	check(nameplate.position.x == d.ui.words.position.x and nameplate.get_rect().end.y < d.ui.words.position.y,"name above and aligned with subtitle")
+	var with_box := box.get_rect()
+	d.ui.show_line({"style":"portrait","speed":0},"旁白","旁白测试",false)
 	await tick()
-	check(d.active_id=="A01" and hero.visible and not s.has_story("resident"),"return to call without changing story")
+	var narrator_box: TextureRect = d.ui.panel.get_node("TextBox")
+	check(with_box.size.x == narrator_box.size.x and with_box.position.x > narrator_box.position.x,"portrait box shifts right at equal width")
+	check(not d.ui.panel.get_node("Portrait").visible and not narrator_box.get_node("Speaker").visible,"narration hides name and portrait")
+	d.book.characters["review_character"] = {"name":"新角色","portrait":"res://assets/textures/ui_shop/mainchr.png"}
+	d.present_line({"style":"portrait","lines":[{"character":"review_character","text":"上行 | 保留符号\n下行仍属同一句","presentation":{"font_size":38}}]}, 0)
+	check(d.ui.speaker.text == "新角色" and d.ui.panel.get_node("Portrait").visible and d.ui.words.get_theme_font_size("font_size") == 38,
+		"a line resolves its linked character, portrait and local presentation")
+	check(d.ui.words.text == "上行 | 保留符号\n下行仍属同一句", "structured line preserves pipes and newlines in the text")
+	d.book.characters.review_character.animations = {"idle":{"fps":4,"frames":[
+		"res://assets/textures/ui_shop/mainchr.png","res://assets/textures/ui_carriage/mainchr.png"
+	]}}
+	d.present_line({"style":"portrait","lines":[{"character":"review_character","text":"动画测试","presentation":{"animation":"idle"}}]}, 0)
+	var first_frame: Texture2D = d.ui.panel.get_node("Portrait").texture
+	d.ui._process(0.26)
+	check(d.ui.panel.get_node("Portrait").texture != first_frame,"linked character animation advances in the live dialogue view")
+	d.show_current()
+	await tick()
+	click(Vector2(40,40))
+	check(d.ui.finished and s.story.line == 0,"screen click reveals the line")
+	click(Vector2(40,40))
+	check(s.story.line == 1,"screen click advances the line")
+	click(d.ui.panel.get_node("TextBox/Skip").get_global_rect().get_center())
+	await tick()
+	check(d.active_id=="A01" and hero.visible and settings.visible and not s.has_story("resident"),"skip restores the call and settings")
 	key(KEY_E)
 	check(d.active_id=="E02","chat rotation")
 	key(KEY_ESCAPE)
@@ -109,7 +152,8 @@ func run() -> void:
 	s.enter_trip_shelter()
 	await tick()
 	check(d.active_id=="D02" and s.has_story("explored"),"shelter meeting")
-	flush("D02")
+	click(d.ui.panel.get_node("TextBox/Skip").get_global_rect().get_center())
+	check(d.ui.controls.visible and d.choices.size() == 2,"skip keeps the segment's required choice")
 	d.select(1)
 	flush("D03")
 	flush("D04")

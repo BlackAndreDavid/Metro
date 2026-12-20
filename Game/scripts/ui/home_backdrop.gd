@@ -5,9 +5,6 @@ extends Control
 @export_range(0.0, 1.0) var background_parallax := 0.25
 @export_range(1.0, 1000.0) var return_speed := 320.0
 const HIGHLIGHTABLE = preload("res://scenes/items/highlightable_item.tscn")
-const FURNITURE = preload("res://scenes/items/furniture.tscn")
-const Catalog = preload("res://scripts/items/furniture_catalog.gd")
-var DEFINITIONS: Dictionary = Catalog.DEFINITIONS
 var train_count := 1
 var train_zoom := 1.0
 var focused_carriage := 0
@@ -119,37 +116,7 @@ func _process(delta: float) -> void:
 		offset = offset.move_toward(return_target, return_speed * delta)
 		_apply_offset()
 
-func furniture_rect(kind: String, placement: Dictionary) -> Rect2:
-	return Catalog.placement_rect(kind, placement)
-
-func make_grid(parent: Control, hanging: bool) -> void:
-	var grid = preload("res://scripts/construction/placement_grid.gd").new()
-	grid.name = "MountPoints" if hanging else "FurnitureGrid"
-	grid.cars = train_count
-	grid.hanging = hanging
-	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(grid)
-
-func make_preview(parent: Control, name: String) -> void:
-	var preview = preload("res://scripts/construction/placement_preview.gd").new()
-	preview.name = name
-	preview.z_index=4 # Placement feedback stays above the world layers.
-	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(preview)
-
-func update_preview(kind: String, placement: Dictionary, valid: bool) -> void:
-	for name in ["FloorPreview", "HangingFixtures/HangingPreview"]:
-		var preview = carriage.get_node(name)
-		preview.texture = null
-		if not kind.is_empty() and not placement.is_empty() and (placement.has("mount") == name.begins_with("Hanging")):
-			preview.bounds = Catalog.placement_rect(kind, placement)
-			preview.kind = kind
-			preview.texture = Catalog.DEFINITIONS[kind].texture
-			preview.valid = valid
-		preview.queue_redraw()
-
 func configure_world(home: Control) -> void:
-	home.state.ensure_carriage_fixtures()
 	train_count = home.state.carriage_count
 	home_controller = home
 	focused_carriage = clampi(home.focused_carriage, 0, train_count - 1)
@@ -167,21 +134,6 @@ func configure_world(home: Control) -> void:
 		extra.position = Vector2(154 + index * 972, 144)
 		extra.size = Vector2(972, 432)
 		carriage.add_child(extra)
-	var fixtures := Control.new()
-	fixtures.name = "Fixtures"
-	fixtures.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	carriage.add_child(fixtures)
-	if home.construction.active:
-		make_grid(carriage, false)
-	var wall_layer:=Control.new()
-	wall_layer.name="WallFixtures";wall_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	carriage.add_child(wall_layer)
-	var floor_layer := Control.new()
-	floor_layer.name = "FurnitureSlots"
-	floor_layer.z_index=1
-	floor_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	carriage.add_child(floor_layer)
-	make_preview(carriage, "FloorPreview")
 	var rail_layer:=Control.new()
 	rail_layer.name="Rails";rail_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;rail_layer.z_index=2
 	carriage.add_child(rail_layer)
@@ -190,45 +142,40 @@ func configure_world(home: Control) -> void:
 		rail.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;rail.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		rail.position=Vector2(158+index*972,152);rail.size=Vector2(964,416);rail.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		rail_layer.add_child(rail)
-	var hanging_layer := Control.new()
-	hanging_layer.name = "HangingFixtures"
-	hanging_layer.z_index=3
-	hanging_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	carriage.add_child(hanging_layer)
-	if home.construction.active:
-		make_grid(hanging_layer, true)
-	for kind in home.state.furniture_layout:
-		var placement: Variant = home.state.furniture_layout[kind]
-		if placement == null:
-			continue
-		var bounds := Catalog.visual_rect(kind, furniture_rect(kind, placement))
-		var data: Resource = DEFINITIONS[kind]
-		var planes: Array=[2,1] if data.placement_type!="hanging" and not data.floor_cells.is_empty() and not data.wall_cells.is_empty() else [0]
-		var depth_views: Array=[]
-		for plane in planes:
-			var item = FURNITURE.instantiate()
-			item.render_plane=plane
-			depth_views.append(item)
-			item.name = kind.capitalize()
-			var raw := Vector2(data.texture.get_size())
-			var pixel_scale := bounds.size / raw
-			item.size = (raw + Vector2(4, 4)) * pixel_scale
-			item.position = bounds.position - Vector2(2, 2) * pixel_scale
-			(hanging_layer if data.placement_type == "hanging" else wall_layer if plane==2 or (data.floor_cells.is_empty() and not data.wall_cells.is_empty()) else floor_layer).add_child(item)
-			home.construction.register_furniture(item, data)
-			item.configure(data, home, self)
-			if not interaction_enabled:
-				item.automatic_hover=false;item.focus_mode=Control.FOCUS_NONE;item.mouse_filter=Control.MOUSE_FILTER_IGNORE;item.caption.hide()
-			if home.construction.moving and home.construction.selected_id == kind:
-				item.modulate.a = 0.25
-				item.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if depth_views.size()==2:
-			depth_views[0].depth_partner=weakref(depth_views[1]);depth_views[1].depth_partner=weakref(depth_views[0])
-	make_preview(hanging_layer, "HangingPreview")
+	for index in range(train_count):
+		add_fixture("储物柜", "locker", "locker.png", Rect2(208, 324, 122, 178), index)
+		add_fixture("电脑", "computer", "laptop.png", Rect2(350, 388, 96, 70), index)
+		add_fixture("充电", "charging", "charging.png", Rect2(451, 391, 68, 82), index)
+		add_fixture("交易窗口", "trade", "trade_window_stroke.png", Rect2(540, 306, 152, 146), index)
+		add_fixture("出发", "gear", "main_door.png", Rect2(722, 292, 128, 208), index)
+		add_fixture("休息", "rest", "bed.png", Rect2(870, 407, 207, 98), index)
 	_apply_offset()
 
+func add_fixture(label: String, action: String, texture_name: String, rect: Rect2, car: int) -> void:
+	var fixture = HIGHLIGHTABLE.instantiate()
+	fixture.name = action.capitalize() if car == 0 else "%s%d" % [action.capitalize(), car + 1]
+	carriage.add_child(fixture)
+	fixture.position = rect.position + Vector2(car * 972, 0)
+	fixture.size = rect.size
+	fixture.z_index = 1
+	fixture.set_item(load("res://assets/textures/ui_carriage/" + texture_name), label, self)
+	fixture.automatic_hover = interaction_enabled
+	fixture.hit_transparent_pixels = true
+	if interaction_enabled:
+		fixture.activated.connect(func():
+			if action == "computer":
+				home_controller.show_computer()
+			elif action == "charging":
+				home_controller.show_charger()
+			else:
+				home_controller.use_hotspot(action)
+		)
+	else:
+		fixture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fixture.focus_mode = Control.FOCUS_NONE
+
 func _open_trade() -> void:
-	if is_instance_valid(home_controller) and home_controller.screen == "cabin" and not home_controller.construction.active:
+	if is_instance_valid(home_controller) and home_controller.screen == "cabin":
 		home_controller.use_hotspot("trade")
 
 func zoom_for_count() -> float:

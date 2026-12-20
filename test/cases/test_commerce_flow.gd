@@ -12,7 +12,6 @@ func check(ok: bool, message: String) -> void:
 
 
 func _initialize() -> void:
-	load(get_script().resource_path.get_base_dir() + "/support/furniture_fixtures.gd").canonical_profile()
 	call_deferred("run")
 
 
@@ -88,7 +87,7 @@ func run() -> void:
 	home.state.locker.append(deep_entry)
 	var deep_id := int(deep_entry.id)
 
-	var hotspot = home.home_backdrop.get_node("Carriage/WallFixtures/Window")
+	var hotspot = home.home_backdrop.get_node("Carriage/Trade")
 	await _click_vp_direct(hotspot)
 	await process_frame
 	await process_frame

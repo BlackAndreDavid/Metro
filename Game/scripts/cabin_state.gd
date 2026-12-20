@@ -29,19 +29,13 @@ const RARITY := {
 const RARITY_NAMES := ["普通", "少见", "稀有", "珍稀"]
 const RARITY_COLORS := [Color("60cf98"), Color("f3ce57"), Color("ff914c"), Color("fa5864")]
 const EPOCH := "2026-07-11T00:00:00"
-const CABIN_SAVE_VERSION := 20
-const CustomerDialogue = preload("res://scripts/commerce/customer_dialogue.gd")
-const CustomerOrders = preload("res://scripts/commerce/customer_orders.gd")
+const CABIN_SAVE_VERSION := 21
 const ItemCatalog = preload("res://scripts/items/item_catalog.gd")
 static var ITEM_DEFINITIONS: Dictionary = {}
-const Furniture = preload("res://scripts/items/furniture_catalog.gd")
 const MAX_CARRIAGES := 3
 const EXPANSION_COST := {"steel_plate": 2, "bolts": 4, "tools": 1}
 const EXTRA_TRAVEL_COST := 10
 const EXTRA_DAILY_COST := 2.0
-var FURNITURE_IDS: Array:
-	get:return furniture_layout.keys()
-const Renovation=preload("res://scripts/construction/renovation_rules.gd")
 
 const CAR_CAPACITY := 500.0
 const CAR_START_POWER := 100.0
@@ -57,19 +51,12 @@ const TRIP_LIMIT_SECONDS := 90
 const BLACKOUT_INTERVAL := 5
 
 var carriage_count := 1
-var furniture_layout := Furniture.initial_layout()
 var station := START_STATION
 const PREPARATION := Vector2i(8, 6)
 const TOOL_CAPABILITIES := {"flashlight":"light", "crowbar":"crowbar", "wrench":"wrench", "large_backpack":"wide"}
 var preparation: Array[Dictionary] = []
-var furniture_storage: Dictionary = {}
 var storage_sizes: Dictionary = {}
-var furniture_owned: Array = []
-var temporary_furniture: Array = []
-var fixtures_seeded_cars := 1
-var renovation_active := false
 var technologies: Dictionary = {}
-var learned_furniture: Array = []
 var locker: Array[Dictionary] = []
 var wide_bag := false
 var collected: Dictionary = {}
@@ -81,10 +68,8 @@ var pocket: Array[Dictionary] = []
 const Storage=preload("res://scripts/storage/storage_component.gd")
 const Equipment=preload("res://scripts/items/equipment_rules.gd")
 var market_usage: Dictionary = {}
-var customer_visits: Dictionary = {}
 var content_flags: Dictionary = {}
-var dialogue_progress: Dictionary = {}
-# Campaign progress survives overnight customer resets. Older saves stay in free play.
+# Older saves without campaign progress stay in free play.
 var story: Dictionary = {}
 signal story_event(kind: String)
 var story_clock_ms := -1
@@ -103,10 +88,6 @@ func story_pause(frozen: bool) -> void:
 	elif not frozen and story_clock_ms >= 0:
 		if trip_active: trip_deadline_ms += now - story_clock_ms
 		story_clock_ms = -1
-var npc_affection: Dictionary = {}
-var faction_trust: Dictionary = {}
-var narrative_history: Dictionary = {}
-var daily_customer_ids: Dictionary = {}
 var installed_charge := FULL_CHARGE
 var flashlight_on := false
 var flashlight_drain := 0.0
@@ -135,10 +116,6 @@ func _init() -> void:
 	add_supply("computer", "locker")
 	give_preparation_tools()
 	backpack_item.id=next_id;next_id+=1
-	for kind in FURNITURE_IDS:
-		if Furniture.DEFINITIONS[kind].default_owned:
-			furniture_owned.append(kind)
-			if furniture_layout[kind]==null and Furniture.DEFINITIONS[kind].item_id.is_empty():temporary_furniture.append(kind)
 
 func date_unix(extra_days: int = 0) -> int:
 	return Time.get_unix_time_from_datetime_string(EPOCH) + (day - 1 + extra_days) * 86400
@@ -271,10 +248,6 @@ func entries(container: String) -> Array[Dictionary]:
 		if installed_charge != NO_CELL:
 			slot.append({"id": NO_CELL, "kind": "aaa", "x": 0, "y": 0, "rotated": false, "charge": installed_charge})
 		return slot
-	if container.begins_with("furniture:"):
-		var kind:=container.trim_prefix("furniture:")
-		if not furniture_storage.has(kind):furniture_storage[kind]=[] as Array[Dictionary]
-		return furniture_storage[kind]
 	if container == "preparation": return preparation
 	return locker if container == "locker" else inventory
 
@@ -283,9 +256,7 @@ func grid_size(container: String) -> Vector2i:
 	if container=="backpack":return Vector2i(3,4)
 	if container == "battery":
 		return Vector2i.ONE
-	var kind:=container.trim_prefix("furniture:") if container.begins_with("furniture:") else container
-	if storage_sizes.has(kind):return Vector2i(int(storage_sizes[kind][0]),int(storage_sizes[kind][1]))
-	if (container.begins_with("furniture:") or container in ["locker","preparation"]) and Furniture.DEFINITIONS.has(kind):return Furniture.DEFINITIONS[kind].storage
+	if storage_sizes.has(container):return Vector2i(int(storage_sizes[container][0]),int(storage_sizes[container][1]))
 	if container == "preparation": return PREPARATION
 	return LOCKER if container == "locker" else bag_size()
 
@@ -756,9 +727,6 @@ func recharge_battery(id: int) -> String:
 	return ""
 
 func next_day() -> void:
-	customer_visits.clear()
-	daily_customer_ids.clear()
-	dialogue_progress.clear()
 	super.next_day()
 	market_usage.clear()
 	charger_used.clear()
@@ -858,7 +826,6 @@ func survival_after_day() -> Dictionary:
 func save_next_day(path: String) -> Error:
 	if trip_active or not game_over_reason.is_empty():
 		return ERR_BUSY
-	if renovation_active and not furniture_completion_problem().is_empty():return ERR_INVALID_DATA
 	var data := save_data()
 	data.day = day + 1
 	data.charger_used = {}
@@ -873,7 +840,6 @@ func save_next_day(path: String) -> Error:
 	return OK
 
 func save_current(path: String) -> Error:
-	if renovation_active and not furniture_completion_problem().is_empty():return ERR_INVALID_DATA
 	if trip_active:
 		return ERR_BUSY
 	return write_save(path, save_data())
@@ -881,22 +847,16 @@ func save_current(path: String) -> Error:
 func save_data() -> Dictionary:
 	return {
 		"base_name": base_name, "version": CABIN_SAVE_VERSION, "day": day, "account": account, "station": station,
-		"wide": bag_size()==LARGE, "bag": inventory, "locker": locker, "preparation": preparation, "furniture_storage": furniture_storage, "storage_sizes": storage_capacity_snapshot(), "furniture_owned": furniture_owned, "temporary_furniture":temporary_furniture.duplicate(), "fixtures_seeded_cars":fixtures_seeded_cars, "technologies":technologies.duplicate(), "learned_furniture":learned_furniture.duplicate(), "furniture_content_signature":furniture_signature(), "active_item":active_item.duplicate(true), "backpack_item":backpack_item.duplicate(true), "pocket":pocket.duplicate(true),
+		"wide": bag_size()==LARGE, "bag": inventory, "locker": locker, "preparation": preparation, "storage_sizes": storage_capacity_snapshot(), "technologies":technologies.duplicate(), "active_item":active_item.duplicate(true), "backpack_item":backpack_item.duplicate(true), "pocket":pocket.duplicate(true),
 		"installed_charge": installed_charge, "debt": debt,
 		"days_in_debt": days_in_debt, "days_without_water": days_without_water,
 		"days_without_food": days_without_food, "drank_today": drank_today,
 		"ate_today": ate_today, "game_over_reason": game_over_reason,
 		"car_power": car_power, "world_seed": world_seed, "charger_used": charger_used,
 		"auto_repair_level": auto_repair_level,
-		"customer_visits": customer_visits.duplicate(true),
 		"story": story.duplicate(true),
 		"content_flags": content_flags.duplicate(true),
-		"dialogue_progress": dialogue_progress.duplicate(true),
-		"npc_affection": npc_affection.duplicate(true),
-		"faction_trust": faction_trust.duplicate(true),
-		"narrative_history": narrative_history.duplicate(true),
-		"daily_customer_ids": daily_customer_ids.duplicate(true),
-		"carriage_count": carriage_count, "furniture_layout": furniture_layout.duplicate(true),
+		"carriage_count": carriage_count,
 	}
 
 func write_save(path: String, data: Dictionary) -> Error:
@@ -971,23 +931,17 @@ func load_cabin(path: String, known_stations: Array) -> bool:
 
 func load_data(data: Dictionary, known_stations: Array) -> bool:
 	var version: Variant = data.get("version")
-	if version != 1 and version != 2 and version != 3 and version != 4 and version != 5 and version != 6 and version != 7 and version != 8 and version != 9 and version != 10 and version != 11 and version != 12 and version != 13 and version != 14 and version != 15 and version != 16 and version != 17 and version != 18 and version != 19 and version != CABIN_SAVE_VERSION:
+	if not valid_index(version, 1, CABIN_SAVE_VERSION):
 		return false
 	var progress = data.get("story", {})
 	if not progress is Dictionary: return false
 	for key in progress:
 		if not progress[key] is String and not progress[key] is bool and not valid_index(progress[key], 0, 10000000): return false
-	if version >= 15 and not CustomerDialogue.valid_social(data):
-		return false
-	if version >= 14 and not CustomerDialogue.valid_saved(data.get("content_flags"),data.get("dialogue_progress")):
-		return false
-	if version >= 12 and not CustomerOrders.valid_saved(data.get("customer_visits"),version == 12):
-		return false
 	if version >= 3 and not valid_car_state(data):
 		return false
 	if not valid_index(data.get("auto_repair_level", 0), 0, AutoRepair.COURSES.size()):
 		return false
-	if version >= 4 and not valid_home_layout(data, int(version)):
+	if version >= 4 and not valid_index(data.get("carriage_count"), 1, MAX_CARRIAGES):
 		return false
 	var needs_upgrade: bool = version == 1
 	if not needs_upgrade and not valid_vitals(data):
@@ -1001,29 +955,18 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 		return false
 	var raw_sizes: Variant=data.get("storage_sizes",{}) if version>=18 else {}
 	if not raw_sizes is Dictionary:return false
-	var loaded_sizes: Dictionary=raw_sizes.duplicate(true)
+	var loaded_sizes: Dictionary={}
+	for kind in ["locker", "preparation"]:
+		if raw_sizes.has(kind):loaded_sizes[kind]=raw_sizes[kind]
 	for kind in loaded_sizes:
 		var dimensions: Variant=loaded_sizes[kind]
-		if not Furniture.DEFINITIONS.has(kind) or Furniture.DEFINITIONS[kind].storage==Vector2i.ZERO or not dimensions is Array or dimensions.size()!=2 or not valid_index(dimensions[0],1,16) or not valid_index(dimensions[1],1,16):return false
+		if kind not in ["locker","preparation"]:continue
+		if not dimensions is Array or dimensions.size()!=2 or not valid_index(dimensions[0],1,16) or not valid_index(dimensions[1],1,16):return false
 	# Saves before capacity snapshots used fixed defaults, even if content differed.
 	for legacy in [["locker",LOCKER],["preparation",PREPARATION]]:
 		if not loaded_sizes.has(legacy[0]):loaded_sizes[legacy[0]]=[legacy[1].x,legacy[1].y]
 	if loaded_sizes.has("locker") and int(loaded_sizes.locker[0]) < LOCKER.x or int(loaded_sizes.locker[1]) < LOCKER.y:
 		loaded_sizes.locker = [maxi(int(loaded_sizes.locker[0]), LOCKER.x), maxi(int(loaded_sizes.locker[1]), LOCKER.y)]
-	var loaded_extra: Dictionary={}
-	var raw_extra: Variant=data.get("furniture_storage",{}) if version>=18 else {}
-	if not raw_extra is Dictionary:return false
-	for kind in raw_extra:
-		if not Furniture.DEFINITIONS.has(kind) or Furniture.DEFINITIONS[kind].storage==Vector2i.ZERO or kind in ["locker","preparation"]:return false
-		var dimensions: Vector2i=Furniture.DEFINITIONS[kind].storage
-		if loaded_sizes.has(kind):dimensions=Vector2i(loaded_sizes[kind][0],loaded_sizes[kind][1])
-		var cargo:=read_cargo(raw_extra[kind],dimensions)
-		if cargo.is_empty():return false
-		loaded_extra[kind]=cargo.entries
-	var loaded_owned: Variant=data.get("furniture_owned",Furniture.LEGACY_IDS.duplicate()) if version>=18 else Furniture.LEGACY_IDS.duplicate()
-	if not loaded_owned is Array:return false
-	for kind in loaded_owned:
-		if not kind is String or (version>=18 and not data.furniture_layout.has(kind)) or not Furniture.ensure_instance(kind):return false
 	var loaded_backpack: Dictionary={}
 	var loaded_pocket: Dictionary={"entries":[]}
 	if version>=20:
@@ -1041,14 +984,9 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	var loaded_preparation := read_cargo(data.get("preparation"),Vector2i(loaded_sizes.preparation[0],loaded_sizes.preparation[1]) if loaded_sizes.has("preparation") else PREPARATION) if version >= 17 else {"entries":[]}
 	if loaded_preparation.is_empty():return false
 	if version>=19:
-		if not data.get("technologies",{}) is Dictionary or not data.get("learned_furniture",[]) is Array:return false
+		if not data.get("technologies",{}) is Dictionary:return false
 		for key in data.get("technologies",{}):
 			if not (key is String or key is StringName) or not valid_index(data.technologies[key],0,100):return false
-		for id in data.get("learned_furniture",[]):
-			if id not in Furniture.IDS:return false
-		if not data.get("temporary_furniture") is Array or not valid_index(data.get("fixtures_seeded_cars"),0,int(data.carriage_count)):return false
-		for id in data.temporary_furniture:
-			if not id is String or id not in loaded_owned or not data.furniture_layout.has(id) or data.furniture_layout[id]!=null:return false
 	var loaded_active := {}
 	if version >= 16:
 		var raw_active: Variant = data.get("active_item")
@@ -1059,26 +997,14 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 			var active_check := read_cargo([raw_active],active_bounds)
 			if active_check.is_empty() or active_check.entries.size() != 1: return false
 			loaded_active = active_check.entries[0]
-	var loaded_layout := Furniture.copy_layout(data.furniture_layout) if version >= 18 else migrate_furniture(data, int(version))
-	var extra_cargo: Array=[]
-	for cargo in loaded_extra.values():extra_cargo.append_array(cargo)
-	var computers:=0
-	for id in loaded_layout:
-		if Furniture.base_kind(id)=="computer" and loaded_layout[id]!=null:computers+=1
-	for entry in loaded_bag.entries + loaded_locker.entries + loaded_preparation.entries + extra_cargo + ([loaded_active] if not loaded_active.is_empty() else []):
-		if entry.kind == "computer": computers += 1
-	if computers > 1 and version < 19:
-		return false
 	inventory.assign(loaded_bag.entries)
 	pocket.assign(loaded_pocket.entries)
 	backpack_item=loaded_backpack
 	locker.assign(loaded_locker.entries)
 	preparation.assign(loaded_preparation.entries)
-	furniture_storage=loaded_extra;storage_sizes=loaded_sizes;furniture_owned=loaded_owned.duplicate()
-	furniture_layout=loaded_layout;carriage_count=int(data.get("carriage_count",1))
-	temporary_furniture=data.get("temporary_furniture",[]).duplicate() if version>=19 else []
-	fixtures_seeded_cars=int(data.get("fixtures_seeded_cars",0)) if version>=19 else 0
-	technologies=data.get("technologies",{}).duplicate();learned_furniture=data.get("learned_furniture",[]).duplicate()
+	storage_sizes=loaded_sizes
+	technologies=data.get("technologies",{}).duplicate()
+	if not restore_legacy_storage(data.get("furniture_storage",{})):return false
 	active_item = loaded_active
 	# Reissue runtime IDs across both grids after validating the saved placements.
 	next_id = 1
@@ -1108,19 +1034,6 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 			if not stored:return false
 	if version < 17: give_preparation_tools()
 	carriage_count = int(data.carriage_count) if version >= 4 else 1
-	furniture_layout = loaded_layout
-	ensure_carriage_fixtures()
-	if version<19 or data.get("furniture_content_signature","")!=furniture_signature():
-		furniture_layout=Furniture.reconcile_layout(furniture_layout,carriage_count)
-	for id in furniture_layout:
-		if furniture_layout[id]!=null:
-			if id not in furniture_owned:furniture_owned.append(id)
-			temporary_furniture.erase(id)
-	for id in furniture_owned:
-		if furniture_layout.get(id)==null and Furniture.DEFINITIONS[id].item_id.is_empty() and id not in temporary_furniture:temporary_furniture.append(id)
-	if version < 6 and furniture_layout.computer == null and material_count("computer") == 0:
-		if not add_supply("computer", "locker") and not add_supply("computer", "bag"):
-			furniture_layout.computer = Furniture.default_placement("computer")
 	base_name = str(data.get("base_name", "未命名基地"))
 	station = data.station
 	wide_bag = data.wide
@@ -1138,19 +1051,8 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	end_trip()
 	collected.clear()
 	market_usage.clear()
-	customer_visits = data.customer_visits.duplicate(true) if version >= 12 else {}
 	story = progress.duplicate(true)
-	content_flags = data.content_flags.duplicate(true) if version >= 14 else {}
-	dialogue_progress = data.dialogue_progress.duplicate(true) if version >= 14 else {}
-	npc_affection = data.get("npc_affection",{}).duplicate(true) if version >= 15 else {}
-	faction_trust = data.get("faction_trust",{}).duplicate(true) if version >= 15 else {}
-	narrative_history = data.get("narrative_history",{}).duplicate(true) if version >= 15 else {}
-	daily_customer_ids = data.get("daily_customer_ids",{}).duplicate(true) if version >= 15 else {}
-	if version < 15:
-		for visits in customer_visits.values():
-			if not visits.active.is_empty(): daily_customer_ids[CustomerOrders.Visitors.definition(int(visits.active.visitor)).id] = true
-	if version == 12:
-		for visits in customer_visits.values(): visits.dismissed = 0
+	content_flags = data.get("content_flags", {}).duplicate(true) if data.get("content_flags", {}) is Dictionary else {}
 	flashlight_drain = 0.0
 	restore_vitals({} if needs_upgrade else data)
 	if needs_upgrade:
@@ -1192,51 +1094,6 @@ func daily_power_cost() -> float:
 func can_edit_home() -> bool:
 	return not trip_active and game_over_reason.is_empty()
 
-func furniture_placement_problem(kind: String, placement: Variant) -> String:
-	if not can_edit_home():
-		return "当前不能布置家具。"
-	if not Furniture.valid_placement(kind, placement, carriage_count):
-		return "超出网格边界或位置类型不匹配；屏幕只能放在独立挂点。"
-	for other in FURNITURE_IDS:
-		if other != kind and furniture_layout[other] != null and Furniture.overlaps(kind, placement, other, furniture_layout[other]):
-			return "此处占位格已被%s占用。" % Furniture.DEFINITIONS[other].display_name
-	var trial:=furniture_layout.duplicate(true);trial[kind]=Furniture.canonical(placement)
-	for other in trial:
-		if trial[other]!=null:
-			var support:=Furniture.support_problem(other,trial[other],trial)
-			if not support.is_empty():return support
-	return Furniture.distance_problem(trial)
-
-func place_furniture(kind: String, placement: Variant) -> String:
-	var problem := furniture_placement_problem(kind, placement)
-	if not problem.is_empty():
-		return problem
-	var item_id: String=Furniture.DEFINITIONS[kind].item_id
-	if not item_id.is_empty() and furniture_layout.get(kind)==null and kind not in temporary_furniture:
-		var consumed:=false
-		for cargo in all_cargo_arrays():
-			for entry in cargo:
-				if entry.kind==ItemCatalog.runtime_id(item_id):cargo.erase(entry);consumed=true;break
-			if consumed:break
-		if not consumed and not active_item.is_empty() and active_item.kind==ItemCatalog.runtime_id(item_id):active_item={};consumed=true
-		if not consumed:return "储物格里没有可摆放的"+Furniture.DEFINITIONS[kind].display_name+"。"
-	if item_id.is_empty() and kind not in furniture_owned:return "请先花费材料建造此家具。"
-	if kind not in furniture_owned:furniture_owned.append(kind)
-	temporary_furniture.erase(kind)
-	furniture_layout[kind] = Furniture.canonical(placement)
-	return ""
-
-func store_furniture(kind: String) -> String:
-	if Furniture.DEFINITIONS.has(kind) and not Furniture.DEFINITIONS[kind].item_id.is_empty():return Renovation.pack_item(self,kind)
-	return Renovation.temporary_store(self,kind)
-
-func temporarily_store_furniture(kind: String) -> String:
-	return Renovation.temporary_store(self,kind)
-func decompose_furniture(kind: String) -> String:
-	return Renovation.decompose(self,kind)
-func build_furniture(kind: String,placement: Dictionary) -> String:
-	return Renovation.build(self,kind,placement)
-
 func material_count(kind: String) -> int:
 	kind = ItemCatalog.runtime_id(kind)
 	var count := 0
@@ -1268,84 +1125,8 @@ func expand_carriage() -> String:
 					cargo.remove_at(index)
 					remaining -= 1
 	carriage_count += 1
-	ensure_carriage_fixtures()
 	return ""
 
-func valid_home_layout(data: Dictionary, version: int = CABIN_SAVE_VERSION) -> bool:
-	if not valid_index(data.get("carriage_count"), 1, MAX_CARRIAGES):
-		return false
-	var layout: Variant = data.get("furniture_layout")
-	var ids: Array = (["bed", "computer"] if version == 4 else Furniture.LEGACY_IDS) if version < 18 else (data.furniture_layout.keys() if data.get("furniture_layout") is Dictionary else [])
-	if not layout is Dictionary or (version < 18 and layout.size()!=ids.size()):
-		return false
-	for required in Furniture.LEGACY_IDS:
-		if version>=18 and not layout.has(required):return false
-	for key in layout:
-		if key not in ids or (version>=18 and not Furniture.ensure_instance(key)):
-			return false
-	if version <= 5:
-		var occupied: Array[int] = []
-		for kind in ids:
-			var value: Variant = layout.get(kind)
-			var per_car := 2 if version == 4 else 10
-			if not valid_index(value, -1, int(data.carriage_count) * per_car - 1):
-				return false
-			if int(value) < 0:
-				continue
-			var span := 2 if kind == "door" and version == 5 else 1
-			var local := int(value) % per_car
-			if version == 5 and ((kind == "screen" and local < 6) or (kind != "screen" and local + span > 6)):
-				return false
-			for cell in range(int(value), int(value) + span):
-				if cell in occupied:
-					return false
-				occupied.append(cell)
-		return true
-	for kind in ids:
-		var p: Variant = layout.get(kind)
-		if p == null:
-			continue
-		if not Furniture.valid_placement(kind, p, int(data.carriage_count), version):
-			return false
-		for other in ids:
-			if (version<18 or version>=19 and data.get("furniture_content_signature","")==furniture_signature()) and other != kind and layout.get(other) != null and Furniture.valid_placement(other, layout[other], int(data.carriage_count), version) and Furniture.overlaps(kind, p, other, layout[other], version):
-				return false
-	return true
-
-func migrate_furniture(data: Dictionary, version: int) -> Dictionary:
-	if version in [11,12,13,14,15,16,17,18]:
-		return Furniture.add_missing_layout(data.furniture_layout,int(data.carriage_count))
-	if version in [6, 7, 8, 9, 10]:
-		var migrated:=Furniture.migrate_grid_layout(data.furniture_layout,version)
-		for key in FURNITURE_IDS:
-			if key not in Furniture.LEGACY_IDS:migrated.erase(key)
-		return Furniture.add_missing_layout(migrated,int(data.carriage_count))
-	var layout := Furniture.initial_layout()
-	if version <= 3:
-		layout.bed = Furniture.default_placement("bed")
-		layout.computer = Furniture.default_placement("computer")
-		return layout
-	var legacy: Dictionary = data.furniture_layout
-	var ids: Array = (["bed", "computer"] if version == 4 else Furniture.LEGACY_IDS) if version < 18 else (data.furniture_layout.keys() if data.get("furniture_layout") is Dictionary else [])
-	for kind in ids:
-		var old := int(legacy[kind])
-		if old < 0:
-			layout[kind] = null
-			continue
-		var per_car := 2 if version == 4 else 10
-		var car := floori(old / float(per_car))
-		layout[kind] = Furniture.default_placement(kind, car)
-		if kind == "screen":
-			layout[kind].mount = old % 10 - 6
-	return layout
-
-func stored_furniture_available(kind: String) -> bool:
-	if not Furniture.DEFINITIONS.has(kind) or furniture_layout.get(kind)!=null:return false
-	if kind in temporary_furniture:return true
-	var item_id: String=Furniture.DEFINITIONS[kind].item_id
-	return false if item_id.is_empty() else material_count(item_id)>0 or (not active_item.is_empty() and active_item.kind==ItemCatalog.runtime_id(item_id))
-
-## Equip/swap is atomic; the active container owns its entry outside the backpack grid.
 func equip_active(id: int, source: String = "bag") -> String:
 	if trip_active and is_base_container(source):return "探索中不能访问基地仓库。"
 	var incoming:=picked(source,id)
@@ -1440,19 +1221,13 @@ func sync_carried_tools() -> void:
 		if not carried.light:flashlight_on=false
 
 
-func storage_container(kind: String) -> String:
-	return kind if kind in ["locker","preparation"] else "furniture:"+kind
-
 func storage_containers() -> Array:
-	var result: Array=["locker","preparation"]
-	for kind in FURNITURE_IDS:
-		if kind not in ["locker","preparation"] and Furniture.DEFINITIONS[kind].storage!=Vector2i.ZERO and (furniture_layout.get(kind)!=null or kind in furniture_owned or furniture_storage.has(kind)):result.append(storage_container(kind))
-	return result
+	return ["locker","preparation"]
 
 func storage_capacity_snapshot() -> Dictionary:
 	var result:=storage_sizes.duplicate(true)
 	for container in storage_containers():
-		var kind: String=container.trim_prefix("furniture:")
+		var kind: String=container
 		var dimensions:=grid_size(container)
 		result[kind]=[dimensions.x,dimensions.y]
 	return result
@@ -1473,83 +1248,27 @@ func is_base_container(container: String) -> bool:
 func valid_container(container: String, source: bool=false) -> bool:
 	return container in (["bag","battery","active","backpack","pocket"] if source else ["bag","battery","active","backpack","pocket"]) or container in storage_containers() or (source and container=="ground")
 
-func resize_furniture_storage(kind: String, dimensions: Vector2i) -> String:
-	if not can_edit_home() or not Furniture.DEFINITIONS.has(kind) or Furniture.DEFINITIONS[kind].storage==Vector2i.ZERO:return "该家具没有可调整的储物空间。"
-	if dimensions.x<1 or dimensions.y<1 or dimensions.x>16 or dimensions.y>16:return "储物格尺寸须为1～16。"
-	for entry in entries(storage_container(kind)):
-		if not item_within_bounds(entry,dimensions):return "缩小后有物品超出边界，请先移动物品。"
-	storage_sizes[kind]=[dimensions.x,dimensions.y]
-	return ""
-
-func furniture_completion_problem() -> String:
-	if not temporary_furniture.is_empty():
-		var names: PackedStringArray=[]
-		for id in temporary_furniture:names.append(Furniture.DEFINITIONS[id].display_name)
-		return "临时收纳仓库仍有家具："+"、".join(names)+"。请放回或分解；物品类家具可摆放后拖入储物格。"
-	for base in ["door","window"]:
-		if Renovation.count_placed(self,base)<1:return "全车至少保留一个车门和一个车窗。"
-	for id in furniture_layout:
-		if furniture_layout[id]==null:continue
-		var problem:=furniture_placement_problem(id,furniture_layout[id])
-		if not problem.is_empty():return Furniture.DEFINITIONS[id].display_name+"："+problem
-	return ""
-
-
-func available_storage_containers() -> Array:
-	var result: Array=[]
-	for kind in FURNITURE_IDS:
-		if furniture_layout.get(kind)!=null and Furniture.DEFINITIONS[kind].storage!=Vector2i.ZERO:result.append(storage_container(kind))
-	return result
-
-
-func furniture_signature() -> String:
-	return FileAccess.get_file_as_string("res://content/furniture.json").sha256_text()
-
-func ensure_carriage_fixtures() -> void:
-	for car in range(fixtures_seeded_cars,carriage_count):
-		for base in ["door","window"]:
-			var present:=false
-			for id in furniture_layout:
-				if Furniture.base_kind(id)==base and furniture_layout[id]!=null and int(furniture_layout[id].car)==car:present=true;break
-			if present:continue
-			var id:=Renovation.next_id(self,base)
-			furniture_layout[id]=Furniture.default_placement(base,car)
-			if id not in furniture_owned:furniture_owned.append(id)
-	fixtures_seeded_cars=carriage_count
-
-
 func technology_level(id: String) -> int:
 	return auto_repair_level if id=="auto_repair" else int(technologies.get(id,0))
-func build_conditions(id: String) -> Array:
-	var definition: Resource=Furniture.DEFINITIONS[id]
-	var result: Array=[]
-	for tech in definition.required_technology:
-		var required:=int(definition.required_technology[tech]);var current:=technology_level(tech)
-		result.append({"met":current>=required,"text":"技术 · %s %d/%d级" % [{"auto_repair":"汽修","carpentry":"木工","electronics":"电工"}.get(tech,tech),current,required]})
-	if definition.required_technology.is_empty():result.append({"met":true,"text":"技术 · 无需技术"})
-	var materials: Dictionary=definition.build_cost.duplicate()
-	if not definition.item_id.is_empty():materials[definition.item_id]=int(materials.get(definition.item_id,0))+1
-	for kind in materials:
-		var amount:=material_count(kind)
-		if not active_item.is_empty() and kind==definition.item_id and active_item.kind==ItemCatalog.runtime_id(kind):amount+=1
-		result.append({"met":amount>=int(materials[kind]),"text":"材料 · %s %d/%d" % [item_name(kind),amount,int(materials[kind])]})
-	if materials.is_empty():result.append({"met":true,"text":"材料 · 无需材料"})
-	return result
-func build_options() -> Array:
-	var result: Array=[]
-	for id in Furniture.IDS:
-		var definition: Resource=Furniture.DEFINITIONS[id]
-		if not definition.enabled or not (definition.known or id in learned_furniture):continue
-		var conditions:=build_conditions(id);var ready:=true
-		for condition in conditions:
-			if not condition.met:ready=false
-		result.append({"id":id,"conditions":conditions,"ready":ready})
-	result.sort_custom(func(a,b):return a.ready if a.ready!=b.ready else String(a.id).to_lower()<String(b.id).to_lower())
-	return result
-func build_requirements_problem(id: String) -> String:
-	if not Furniture.DEFINITIONS.has(id):return "未知家具。"
-	var definition: Resource=Furniture.DEFINITIONS[id]
-	if not definition.enabled or not (definition.known or Furniture.base_kind(id) in learned_furniture):return "尚未掌握该家具的建造方式。"
-	for condition in build_conditions(id):
-		if not condition.met:return "尚未满足："+condition.text
-	return ""
+
+func restore_legacy_storage(raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	for records in raw.values():
+		var cargo := read_cargo(records, Vector2i(16, 16))
+		if cargo.is_empty():
+			return false
+		for item: Dictionary in cargo.entries:
+			var placed := false
+			for target in ["preparation", "locker", "bag"]:
+				var available := first_free_placement(item.kind, target, item.mirrored)
+				if not available.is_empty():
+					item.x = available.cell.x
+					item.y = available.cell.y
+					item.rotated = available.rotated
+					entries(target).append(item)
+					placed = true
+					break
+			if not placed:
+				return false
+	return true

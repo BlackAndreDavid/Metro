@@ -257,7 +257,7 @@ func _rebuild_layers() -> void:
 	var grey_node := Node2D.new()
 	grey_node.name = "LineGreyLayer"
 	map_world.add_child(grey_node)
-	_spawn_tiles(grey_node, layers.get("line_grey", []))
+	spawn_tiles(grey_node, layers.get("line_grey", []))
 
 	# 2. Highlight lines (22 separate line groups, toggled by selected station lines)
 	var hi_root := Node2D.new()
@@ -269,7 +269,7 @@ func _rebuild_layers() -> void:
 		line_node.name = "Line_%s" % str(line_key)
 		line_node.visible = false
 		hi_root.add_child(line_node)
-		_spawn_tiles(line_node, hi_dict[line_key])
+		spawn_tiles(line_node, hi_dict[line_key])
 		highlight_groups[str(line_key)] = line_node
 
 	# 3. Selected highlight badge (under symbols/names so station symbol & label stay pure white)
@@ -285,13 +285,13 @@ func _rebuild_layers() -> void:
 	var sym_node := Node2D.new()
 	sym_node.name = "StationSymbolsLayer"
 	map_world.add_child(sym_node)
-	_spawn_tiles(sym_node, layers.get("station_symbols", []))
+	spawn_tiles(sym_node, layers.get("station_symbols", []))
 
 	# 5. Station names (04 站名, PSD rasterized bilingual lettering)
 	var names_node := Node2D.new()
 	names_node.name = "StationNamesLayer"
 	map_world.add_child(names_node)
-	_spawn_tiles(names_node, layers.get("station_names", []))
+	spawn_tiles(names_node, layers.get("station_names", []))
 
 	# 5.5. Pulsing beacons for all open interactive stations (under names so labels stay crisp)
 	open_pulse_layer = Node2D.new()
@@ -321,8 +321,9 @@ func _rebuild_layers() -> void:
 		hit.focus_mode = Control.FOCUS_NONE
 		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		hit.tooltip_text = station
-		hit.position = center - Vector2(46.0, 34.0)
-		hit.size = Vector2(96.0, 68.0)
+		var hitbox: Array = meta.get("hitbox", [center.x - 46.0, center.y - 34.0, 96.0, 68.0])
+		hit.position = Vector2(hitbox[0], hitbox[1])
+		hit.size = Vector2(hitbox[2], hitbox[3])
 		hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		hit.add_theme_stylebox_override("hover", _hover_style())
 		hit.add_theme_stylebox_override("pressed", _hover_style())
@@ -339,15 +340,20 @@ func _hover_style() -> StyleBoxFlat:
 	return box
 
 
-func _spawn_tiles(parent: Node2D, tile_list: Array) -> void:
+static func spawn_tiles(parent: Node2D, tile_list: Array) -> void:
 	for tile in tile_list:
-		var tex := load(str(tile.texture)) as Texture2D
+		if not tile.get("visible", true):
+			continue
+		var path := str(tile.texture)
+		var tex := load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else preload("res://scripts/content/project_texture.gd").load_texture(path)
 		if tex == null:
 			continue
 		var sprite := Sprite2D.new()
 		sprite.texture = tex
 		sprite.centered = false
 		sprite.position = Vector2(float(tile.rect[0]), float(tile.rect[1]))
+		sprite.scale = Vector2(float(tile.rect[2]), float(tile.rect[3])) / tex.get_size()
+		sprite.modulate.a = float(tile.get("opacity", 1.0))
 		parent.add_child(sprite)
 
 
