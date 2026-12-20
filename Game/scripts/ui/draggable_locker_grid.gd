@@ -31,10 +31,14 @@ var _scroll_offset := Vector2.ZERO
 var _panning := false
 var _pan_last := Vector2.ZERO
 var _sel_box: ColorRect
-var _release_pos := Vector2.INF
+var _pointer := Vector2.INF
+var _target: Control
+var _target_cells: Array[Vector2i] = []
+var _target_valid := false
 
 
 func setup(cabin_state: RefCounted, target: String, view_size: Vector2, tex_cell: Texture2D, tex_locked: Texture2D = null, p_cell_size: int = 180) -> void:
+	add_to_group("item_sheet_views")
 	state = cabin_state
 	container_name = target
 	cell_size = p_cell_size
@@ -82,6 +86,13 @@ func _ensure_nodes() -> void:
 	_items_layer.mouse_filter = Control.MOUSE_FILTER_PASS
 	_content.add_child(_items_layer)
 
+	_target = Control.new()
+	_target.name = "DropTarget"
+	_target.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_target.draw.connect(_draw_target)
+	_target.hide()
+	_content.add_child(_target)
+
 
 func get_scroll_offset() -> Vector2:
 	return _scroll_offset
@@ -94,7 +105,12 @@ func set_scroll_offset(off: Vector2) -> void:
 	_scroll_offset = Vector2(clampf(off.x, 0.0, max_x), clampf(off.y, 0.0, max_y))
 	if _content != null:
 		_content.position = -_scroll_offset
+		if is_inside_tree() and get_viewport().gui_is_dragging(): _update_target()
 
+
+func refresh_item_sheet() -> void:
+	_sel_box.hide()
+	refresh()
 
 func refresh() -> void:
 	if state == null:
@@ -110,6 +126,8 @@ func refresh() -> void:
 	_cells_layer.size = full_sz
 	_sel_layer.size = full_sz
 	_items_layer.size = full_sz
+	_target.size = full_sz
+	_clear_target()
 	set_scroll_offset(_scroll_offset)
 
 	for ch in _cells_layer.get_children():
@@ -150,6 +168,8 @@ func refresh() -> void:
 			var offer: Dictionary = state.market_offer("demand", entry.kind, state.station, int(entry.get("charge", state.FULL_CHARGE)))
 			if offer.is_empty() or int(offer.remaining) <= 0:
 				alpha = 0.45
+		Helper.rarity_plate(card, Rect2(Vector2.ZERO, card.size), state.rarity_color(entry.kind), alpha)
+		if not item_hovered.has_connections(): card.tooltip_text = state.item_hint(entry.kind)
 		if tex != null:
 			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), bool(entry.get("rotated", false)), bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
 			sp.position += Vector2(10, 10)
@@ -158,6 +178,7 @@ func refresh() -> void:
 
 
 func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:
+	if entered and get_viewport().gui_is_dragging(): return
 	if entered:
 		_sel_box.position = card_rect.position - Vector2(3, 3)
 		_sel_box.size = card_rect.size + Vector2(6, 6)
@@ -198,24 +219,73 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# A scaled SubViewport can report the OS cursor instead of the forwarded release point.
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_release_pos = Vector2.INF
-		if not event.pressed and get_viewport().gui_is_dragging():
-			_release_pos = get_global_transform_with_canvas().affine_inverse() * event.position
+	if event is InputEventMouse:
+		# These are the forwarded viewport coordinates, including on button release.
+		_pointer = get_global_transform_with_canvas().affine_inverse() * event.position
+		if get_viewport().gui_is_dragging():
+			_update_target()
 
 
-func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return allow_drop and data is Dictionary and data.has("source") and data.has("id")
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		_sel_box.hide()
+		_update_target()
+	elif what == NOTIFICATION_DRAG_END:
+		_clear_target()
+
+
+func _cell_for(local: Vector2, data: Dictionary) -> Vector2i:
+	return Vector2i(((local + _scroll_offset) / cell_size).floor()) - Vector2i(data.get("grab_cell", Vector2i.ZERO))
+
+
+func _clear_target() -> void:
+	_target_cells.clear()
+	_target_valid = false
+	if is_instance_valid(_target): _target.hide()
+
+
+func _update_target() -> void:
+	var data: Variant = get_viewport().gui_get_drag_data()
+	if not allow_drop or not is_visible_in_tree() or not Rect2(Vector2.ZERO, size).has_point(_pointer) or not (data is Dictionary and data.has("grab_cell")):
+		_clear_target()
+		return
+	var origin := _cell_for(_pointer, data)
+	var candidate := {"kind": data.kind, "x": origin.x, "y": origin.y, "rotated": data.rotated, "mirrored": data.mirrored}
+	var cells: Array[Vector2i] = state.item_cells(candidate)
+	var valid: bool = state.can_place(data, container_name, origin)
+	if _target_cells == cells and valid == _target_valid: return
+	_target_cells = cells
+	_target_valid = valid
+	_target.show()
+	_target.queue_redraw()
+
+
+func _draw_target() -> void:
+	var color := Color("71ffc3") if _target_valid else Color("ff6876")
+	var stroke := maxf(3.0, roundf(cell_size * 0.035))
+	var bounds := Rect2i(0, 0, grid_cols, grid_rows)
+	for cell in _target_cells:
+		if not bounds.has_point(cell): continue
+		var box := Rect2(cell * cell_size, Vector2.ONE * cell_size)
+		_target.draw_rect(box.grow(-2), Color(color, 0.40))
+		for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			if cell + dir in _target_cells and bounds.has_point(cell + dir): continue
+			var mid := box.get_center() + Vector2(dir) * ((cell_size - stroke) * 0.5 - 2)
+			var edge := Vector2(dir).orthogonal() * (cell_size * 0.5 - 2)
+			_target.draw_line(mid - edge, mid + edge, Color("253040"), stroke + 3.0)
+			_target.draw_line(mid - edge, mid + edge, color, stroke)
+
+
+func _can_drop_data(at: Vector2, data: Variant) -> bool:
+	if not (allow_drop and data is Dictionary and data.has("grab_cell")): return false
+	var local := _pointer if _pointer.is_finite() else at
+	return Rect2(Vector2.ZERO, size).has_point(local) and state.can_place(data, container_name, _cell_for(local, data))
 
 
 func _drop_data(at: Vector2, data: Variant) -> void:
-	if not (data is Dictionary):
-		return
-	var local := (_release_pos if _release_pos.is_finite() else at) + _scroll_offset
-	_release_pos = Vector2.INF
-	var cell := Vector2i(floori(local.x / cell_size), floori(local.y / cell_size))
-	item_dropped.emit(data, container_name, cell)
+	if not _can_drop_data(at, data): return
+	var local := _pointer if _pointer.is_finite() else at
+	item_dropped.emit(data, container_name, _cell_for(local, data))
 
 
 func _quick_transfer(entry: Dictionary) -> void:
@@ -242,23 +312,23 @@ class _GridItemCard extends Control:
 				grid._on_item_hover(entry, get_rect(), false)
 		)
 
-	func _get_drag_data(_at: Vector2) -> Variant:
-		if grid == null or grid.state == null:
-			return null
-		var preview := Control.new()
-		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tex: Texture2D = grid.state.ITEM_DEFINITIONS[entry.kind].texture if grid.state.ITEM_DEFINITIONS.has(entry.kind) else null
-		if tex != null:
-			var tr := TextureRect.new()
-			tr.texture = tex
-			tr.size = Vector2(72, 72)
-			tr.position = Vector2(-36, -36)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			preview.add_child(tr)
-		set_drag_preview(preview)
-		return {"source": grid.container_name, "id": int(entry.id), "kind": str(entry.kind), "rotated": bool(entry.get("rotated", false)), "mirrored": bool(entry.get("mirrored", false))}
+	func _get_drag_data(at: Vector2) -> Variant:
+		if grid == null or grid.state == null or not grid.allow_drop: return null
+		grid._on_item_hover(entry, get_rect(), false)
+		Helper.start_item_drag(self, at)
+		return {"source": grid.container_name, "id": int(entry.id), "kind": str(entry.kind),
+			"rotated": bool(entry.get("rotated", false)), "mirrored": bool(entry.get("mirrored", false)),
+			"grab_cell": Vector2i((at / grid.cell_size).floor())}
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_DRAG_END: Helper.finish_item_drag(self)
+
+	# A long item can overlap its old footprint while moving by a single cell.
+	func _can_drop_data(at: Vector2, data: Variant) -> bool:
+		return grid._can_drop_data(position + at - grid.get_scroll_offset(), data)
+
+	func _drop_data(at: Vector2, data: Variant) -> void:
+		grid._drop_data(position + at - grid.get_scroll_offset(), data)
 
 	func _gui_input(event: InputEvent) -> void:
 		if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or grid == null:

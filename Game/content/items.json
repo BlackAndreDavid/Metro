@@ -22,30 +22,24 @@
         "width": 1.8864590167999262,
         "height": 1.4763592305390727,
         "rotation": 0
-      }
+      },
+      "description": "车厢里的旧电脑。查线路、看待办都靠它，机身侧面还有空着的接口。"
     },
     {
       "deleted": false,
       "id": "copper",
-      "name": "铜线束",
+      "name": "一卷铜线",
       "width": 2,
       "height": 1,
       "price": 27,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/scrap_metal.png",
+      "texture": "res://assets/textures/items/一卷铜线.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0.5000002384185791,
-        "y": -0.017709684371948198,
-        "width": 1.1395809650421147,
-        "height": 1.012015931641878,
-        "rotation": 0
       },
       "cells": [
         [
@@ -58,7 +52,8 @@
         ]
       ],
       "runtime_id": "copper",
-      "aliases": []
+      "aliases": [],
+      "description": "线头剥开了一截，露出的铜还亮着。同济大学站的工坊收这个。"
     },
     {
       "id": "tools",
@@ -99,7 +94,8 @@
           0,
           1
         ]
-      ]
+      ],
+      "description": "扳手、钳子和一套批头。拆电脑、扩建车厢都用得上。"
     },
     {
       "id": "book",
@@ -132,7 +128,8 @@
           1,
           0
         ]
-      ]
+      ],
+      "description": "翻得最旧的那一页，画着一张密密麻麻的接线图。"
     },
     {
       "id": "meds",
@@ -181,7 +178,8 @@
           2,
           1
         ]
-      ]
+      ],
+      "description": "封条完好，里面的急救用品还很齐全。使用后恢复较多生命值。"
     },
     {
       "id": "circuit",
@@ -222,7 +220,8 @@
           0,
           0
         ]
-      ]
+      ],
+      "description": "拆下来的通信板，接口处留着旧焊锡。还能回收利用。"
     },
     {
       "id": "powercore",
@@ -245,7 +244,8 @@
         "width": 2.406250476837158,
         "height": 1.9108459669000961,
         "rotation": 0
-      }
+      },
+      "description": "一整组沉甸甸的备用电源。光是接头就比防护服的电芯大。"
     },
     {
       "id": "relic",
@@ -268,7 +268,8 @@
         "width": 2.086460018157959,
         "height": 1.9696182571411132,
         "rotation": 0
-      }
+      },
+      "description": "快门按下去还有一声脆响。取景框里倒是一片灰。"
     },
     {
       "id": "aaa",
@@ -277,7 +278,7 @@
       "height": 1,
       "price": 12,
       "category": "power",
-      "texture": "res://assets/textures/temp/items/single_cell.png",
+      "texture": "res://assets/textures/items/七号电池.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
@@ -285,35 +286,22 @@
         "action": "none",
         "amount": 1
       },
-      "texture_binding": {
-        "x": 0.1562497615814209,
-        "y": 0.017708873748779164,
-        "width": 0.6403455031769618,
-        "height": 0.956249284744263,
-        "rotation": 0
-      }
+      "description": "手电筒用的细电池。装上之前，先看看还剩多少电。"
     },
     {
       "id": "water",
-      "name": "饮用水",
+      "name": "渔夫山泉瓶装水",
       "width": 1,
       "height": 2,
       "price": 6,
       "category": "supplies",
-      "texture": "res://assets/textures/temp/items/water_bottle.png",
+      "texture": "res://assets/textures/items/瓶装水.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
-        "action": "drink",
+        "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0,
-        "y": 0,
-        "width": 1.0183746181550573,
-        "height": 1.8270838737487791,
-        "rotation": 0
       },
       "cells": [
         [
@@ -324,29 +312,23 @@
           0,
           1
         ]
-      ]
+      ],
+      "description": "瓶盖下的塑料环还连着。今天的水有着落了。"
     },
     {
       "id": "ration",
-      "name": "口粮",
+      "name": "密封午餐肉罐头",
       "width": 2,
       "height": 1,
       "price": 8,
       "category": "supplies",
-      "texture": "res://assets/textures/temp/items/ration.png",
+      "texture": "res://assets/textures/items/密封午餐肉罐头.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
-        "action": "eat",
+        "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0.3668478260869561,
-        "y": -0.015397610871688228,
-        "width": 1.2599652331808335,
-        "height": 1.056745034280699,
-        "rotation": 0
       },
       "cells": [
         [
@@ -359,7 +341,8 @@
         ]
       ],
       "runtime_id": "ration",
-      "aliases": []
+      "aliases": [],
+      "description": "拉环完好，罐底还印着一行食用建议。配米饭，或夹面包。"
     },
     {
       "id": "tire",
@@ -368,7 +351,7 @@
       "height": 2,
       "price": 18,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/lens_device.png",
+      "texture": "res://assets/textures/items/轮胎.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
@@ -376,15 +359,9 @@
         "action": "none",
         "amount": 1
       },
-      "texture_binding": {
-        "x": 0,
-        "y": 0.04657442179586058,
-        "width": 1.9953440765508772,
-        "height": 1.883604808264028,
-        "rotation": 0
-      },
       "runtime_id": "tire",
-      "aliases": []
+      "aliases": [],
+      "description": "胎纹还很深，轮毂也没变形。麻烦的是得一路把它背回去。"
     },
     {
       "id": "bolts",
@@ -393,14 +370,15 @@
       "height": 1,
       "price": 8,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/green_ammo.png",
+      "texture": "res://assets/textures/items/螺丝.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "从废车上拧下来的几颗螺丝。扩建车厢时，少一颗都得满地找。"
     },
     {
       "id": "steel_plate",
@@ -409,14 +387,15 @@
       "height": 1,
       "price": 36,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/metal_plate.png",
+      "texture": "res://assets/textures/items/钢板.png",
       "rarity": 1,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "从车身上拆下的几块钢板。边口锋利，扩建车厢能用上。"
     },
     {
       "id": "car_battery",
@@ -432,7 +411,8 @@
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "车上拆下的蓄电池。提手看着单薄，拎起来才知道有多沉。"
     },
     {
       "id": "engine",
@@ -455,7 +435,8 @@
         "width": 2.0812495231628416,
         "height": 1.9277147222737796,
         "rotation": 0
-      }
+      },
+      "description": "从废车里拆出的整台发动机。油尺还在，壳子上尽是洗不掉的油泥。"
     },
     {
       "id": "controller",
@@ -471,29 +452,24 @@
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "一排接线端子都标了号。原本控制哪台机器，已经无从查起。"
     },
     {
       "id": "item_1",
-      "name": "压缩饼干",
+      "name": "应急压缩饼干",
       "enabled": true,
-      "texture": "res://assets/textures/temp/items/supply_crate.png",
+      "texture": "res://assets/textures/items/应急压缩饼干.png",
       "price": 20,
       "width": 1,
       "height": 1,
       "rarity": 0,
       "category": "materials",
       "active_use": {
-        "action": "eat",
+        "action": "none",
         "amount": 25
       },
-      "texture_binding": {
-        "x": 0,
-        "y": 0,
-        "width": 0.9916667938232419,
-        "height": 0.9565635444843661,
-        "rotation": 0
-      }
+      "description": "一小包就能顶一顿。第一口下去，最好已经拧开了水瓶。"
     },
     {
       "id": "flashlight",
@@ -502,14 +478,15 @@
       "height": 2,
       "price": 25,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/lens_device.png",
+      "texture": "res://assets/textures/items/手电筒.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "装一节七号电池就能照亮前路。出了暗处，记得省着点电。"
     },
     {
       "id": "crowbar",
@@ -518,14 +495,15 @@
       "height": 3,
       "price": 30,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/scrap_metal.png",
+      "texture": "res://assets/textures/items/撬棍.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "弯头能咬住门缝，扁头还能起钉子。带在身上就能用。"
     },
     {
       "id": "wrench",
@@ -534,14 +512,15 @@
       "height": 2,
       "price": 35,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/metal_plate.png",
+      "texture": "res://assets/textures/items/扳手.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "活动扳手，开口能调。学过汽修，就能带它去拆路边的废车。"
     },
     {
       "id": "large_backpack",
@@ -550,7 +529,7 @@
       "height": 2,
       "price": 50,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/locked_case.png",
+      "texture": "res://assets/textures/items/大背包.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
@@ -564,7 +543,8 @@
       "storage": {
         "width": 6,
         "height": 5
-      }
+      },
+      "description": "橙色登山包，腰带还能扣紧。比小背包多装十格东西。"
     },
     {
       "id": "small_backpack",
@@ -573,7 +553,7 @@
       "height": 2,
       "price": 20,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/locked_case.png",
+      "texture": "res://assets/textures/items/小背包.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
@@ -587,7 +567,8 @@
       "storage": {
         "width": 5,
         "height": 4
-      }
+      },
+      "description": "一只轻便的绿背包。里面有二十格，出门前得想好带什么。"
     },
     {
       "id": "gauze",
@@ -603,7 +584,8 @@
       "active_use": {
         "action": "heal",
         "amount": 15
-      }
+      },
+      "description": "单独封装的一卷纱布。处理小伤口，能恢复少量生命值。"
     },
     {
       "id": "dressing_pack",
@@ -619,7 +601,8 @@
       "active_use": {
         "action": "heal",
         "amount": 30
-      }
+      },
+      "description": "一套换药用的敷料和绷带。比单用纱布恢复得多。"
     },
     {
       "id": "comm_module",
@@ -628,14 +611,15 @@
       "height": 2,
       "price": 135,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/beacon.png",
+      "texture": "res://assets/textures/items/车载通讯模块.png",
       "rarity": 2,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      }
+      },
+      "description": "接上车厢里的电脑，就能收发站内消息。想往家里寄信，还得另装邮件模块。"
     },
     {
       "id": "suit_cell",
@@ -644,11 +628,134 @@
       "height": 1,
       "price": 30,
       "category": "power",
-      "texture": "res://assets/textures/temp/items/single_cell.png",
+      "texture": "res://assets/textures/items/防护服备用电芯.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
-      "active_use": {"action": "none", "amount": 1}
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "description": "防护服上用的快拆电芯。换上它，就能在地面多待一会儿。"
+    },
+    {
+      "id": "light_bulbs",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "supplies",
+      "rarity": 0,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "一盒灯泡",
+      "description": "纸盒上写着「轻拿轻放」。晃了晃，里面没响。",
+      "texture": "res://assets/textures/items/一盒灯泡.png"
+    },
+    {
+      "id": "laundry_soap",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "supplies",
+      "rarity": 0,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "洗衣皂",
+      "description": "还剩大半块，闻着有股柠檬味。搓袖口的机油印正合适。",
+      "texture": "res://assets/textures/items/肥皂.png"
+    },
+    {
+      "id": "old_blanket",
+      "width": 3,
+      "height": 2,
+      "price": 0,
+      "category": "supplies",
+      "rarity": 0,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "旧毛毯",
+      "description": "边角磨薄了，叠两层还能挡住车门缝里钻进来的风。",
+      "texture": "res://assets/textures/items/旧毛毯.png"
+    },
+    {
+      "id": "old_phone",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "documents",
+      "rarity": 2,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "美为旧手机",
+      "description": "屏幕上还贴着一层钢化膜。裂的是膜，还是屏幕，得揭开才知道。",
+      "texture": "res://assets/textures/items/美为旧手机.png"
+    },
+    {
+      "id": "pocket_camera",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "documents",
+      "rarity": 2,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "小疆BOCKET4",
+      "description": "巴掌大的云台相机。镜头转起来还挺顺，腕带倒是早没了。",
+      "texture": "res://assets/textures/items/小疆BOCKET4.png"
+    },
+    {
+      "id": "ram_stick",
+      "width": 1,
+      "height": 2,
+      "price": 0,
+      "category": "materials",
+      "rarity": 1,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "可用内存条",
+      "description": "从台式机里拆下来的内存条。金手指干净，缺口两边没有裂痕。",
+      "texture": "res://assets/textures/items/可用内存条.png"
+    },
+    {
+      "id": "music_cd",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "documents",
+      "rarity": 1,
+      "enabled": false,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "name": "战前音乐CD",
+      "description": "盘面有几道浅划痕。有人在背面写了「第三首一定要听」。",
+      "texture": "res://assets/textures/items/音乐CD.png"
     }
   ]
 }

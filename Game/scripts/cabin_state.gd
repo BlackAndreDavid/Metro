@@ -27,7 +27,7 @@ const RARITY := {
 	"tire": 0, "bolts": 0, "steel_plate": 1, "car_battery": 2, "engine": 3,
 }
 const RARITY_NAMES := ["普通", "少见", "稀有", "珍稀"]
-const RARITY_COLORS := [Color("bfc3ce"), Color("e4be76"), Color("ffa271"), Color("ff7873")]
+const RARITY_COLORS := [Color("60cf98"), Color("f3ce57"), Color("ff914c"), Color("fa5864")]
 const EPOCH := "2026-07-11T00:00:00"
 const CABIN_SAVE_VERSION := 20
 const CustomerDialogue = preload("res://scripts/commerce/customer_dialogue.gd")
@@ -237,6 +237,15 @@ func item_name(kind: String) -> String:
 	if AutoRepair.PART_NAMES.has(kind):
 		return AutoRepair.PART_NAMES[kind]
 	return ITEMS[kind].name
+
+func reload_item_sheet() -> bool:
+	if not ItemCatalog.update_from_sheet(): return false
+	ITEM_DEFINITIONS = ItemCatalog.resources(false)
+	return true
+
+func item_hint(kind: String) -> String:
+	var detail: String = ItemCatalog.definition(kind).get("description", "")
+	return item_name(kind) + "  ·  " + rarity_name(kind) + ("\n" + detail if not detail.is_empty() else "")
 
 func rarity_name(kind: String) -> String:
 	return RARITY_NAMES[int(ItemCatalog.definition(kind).get("rarity",RARITY.get(kind,0)))]
@@ -466,6 +475,10 @@ func market_offer(side: String, kind: String, location: String = "", charge: int
 		return {}
 	var used: int = market_usage.get(market_key(market_station, side, kind), 0)
 	var multiplier := 1.5 if kind == "aaa" and is_blackout() else market_multiplier(kind)
+	# Preserve the station spread while applying the workbook price once.
+	var data := ItemCatalog.definition(kind)
+	var reference := float(data.get("reference_price", 0))
+	if reference > 0: multiplier *= float(data.price) / reference
 	if side == "demand" and kind == "aaa":
 		multiplier *= lerpf(0.5, 1.0, float(charge) / FULL_CHARGE)
 	return {
@@ -663,22 +676,9 @@ func supply_count(kind: String) -> int:
 			count += 1
 	return count
 
-func consume_supply(kind: String) -> String:
-	if trip_active or not game_over_reason.is_empty() or kind not in ["water", "ration"]:
-		return "当前无法使用补给。"
-	var water := kind == "water"
-	if (water and drank_today) or (not water and ate_today):
-		return "今日已%s。" % ("喝水" if water else "进食")
-	for cargo in all_cargo_arrays():
-		for entry in cargo:
-			if entry.kind == kind:
-				cargo.erase(entry)
-				if water:
-					drank_today = true
-				else:
-					ate_today = true
-				return ""
-	return "没有%s，可到交易窗口购买。" % item_name(kind)
+# Kept for older callers. Only trade and explicit story hand-ins remove food.
+func consume_supply(_kind: String) -> String:
+	return "已停用个人饮食。"
 
 func usable_spares() -> int:
 	var count := 0
@@ -844,23 +844,15 @@ func fail_trip() -> int:
 	return fee
 
 func survival_after_day() -> Dictionary:
-	var dry_days := 0 if drank_today else days_without_water + 1
-	var hungry_days := 0 if ate_today else days_without_food + 1
 	var overdue_days := days_in_debt + 1 if debt > 0.0 else 0
-	var reasons := PackedStringArray()
-	if dry_days >= 2:
-		reasons.append("连续两天未喝水")
-	if hungry_days >= 3:
-		reasons.append("连续三天未进食")
-	if overdue_days >= 2:
-		reasons.append("连续两天欠费未结清")
+	# Keep the v20 save keys so the same slot can still be opened on older branches.
 	return {
-		"days_without_water": dry_days,
-		"days_without_food": hungry_days,
+		"days_without_water": 0,
+		"days_without_food": 0,
 		"days_in_debt": overdue_days,
 		"drank_today": false,
 		"ate_today": false,
-		"game_over_reason": "、".join(reasons),
+		"game_over_reason": "连续两天欠费未结清" if overdue_days >= 2 else "",
 	}
 
 func save_next_day(path: String) -> Error:
@@ -929,11 +921,15 @@ func restore_vitals(data: Dictionary) -> void:
 	installed_charge = int(data.get("installed_charge", FULL_CHARGE))
 	debt = float(data.get("debt", 0.0))
 	days_in_debt = int(data.get("days_in_debt", 0))
-	days_without_water = int(data.get("days_without_water", 0))
-	days_without_food = int(data.get("days_without_food", 0))
-	drank_today = data.get("drank_today", false)
-	ate_today = data.get("ate_today", false)
-	game_over_reason = data.get("game_over_reason", "")
+	days_without_water = 0
+	days_without_food = 0
+	drank_today = false
+	ate_today = false
+	var reasons := PackedStringArray()
+	for reason in str(data.get("game_over_reason", "")).split("、", false):
+		if reason not in ["连续两天未喝水", "连续三天未进食"]:
+			reasons.append(reason)
+	game_over_reason = "、".join(reasons)
 
 func valid_vitals(data: Dictionary) -> bool:
 	var amount: Variant = data.get("debt")
@@ -1390,12 +1386,6 @@ func use_active() -> String:
 	if capability=="crowbar":return "该工具在携带时自动生效。"
 	var action: String = ItemCatalog.definition(active_item.kind).get("active_use",{}).get("action","none")
 	match action:
-		"drink":
-			if drank_today: return "今天已经喝过水。"
-			drank_today = true
-		"eat":
-			if ate_today: return "今天已经进食。"
-			ate_today = true
 		"heal":
 			if health >= 100: return "当前无需医疗。"
 			health = minf(100,health+float(ItemCatalog.definition(active_item.kind).get("active_use",{}).get("amount",25)))

@@ -272,7 +272,8 @@ func refresh_scene() -> void:
 	if active_garage != null: apply_parallax(active_garage)
 	world_hero.place(Vector2(player_x, player_feet_y()), facing)
 	for slot in range(loot_pieces.size()):
-		loot_pieces[slot].visible = not state.ground_kind(slot).is_empty()
+		var piece: Piece = loot_pieces[slot]
+		piece.visible = not state.ground_kind(slot).is_empty() and belongs_here(piece)
 	update_lighting()
 	auto_manage_flashlight()
 

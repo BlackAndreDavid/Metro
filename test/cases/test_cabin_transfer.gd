@@ -63,6 +63,56 @@ func capture(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(folder.path_join(label + ".png"))
 
+func hold_drag(start: Vector2, finish: Vector2) -> void:
+	motion(start, Vector2.ZERO, false)
+	mouse_button(start, true)
+	await tick()
+	motion(start.lerp(finish, 0.5), (finish-start) * 0.5, true)
+	await tick()
+	motion(finish, (finish-start) * 0.5, true)
+	await tick()
+
+func check_drag_preview(home: Control, bag: Control, locker: Control) -> void:
+	var state = home.state
+	var battery: Dictionary = state.entry_at("bag", Vector2i.ZERO)
+	if battery.is_empty(): return
+	var to := center(locker, 4, 1)
+	await hold_drag(center(bag, 0, 0), to)
+	check(locker._target.visible and locker._target_valid and locker._target_cells == [Vector2i(4,1)], "single-cell valid target")
+	check(not home.active_overlay_ui._hover_cap.visible and not bag._sel_box.visible, "drag hides hover overlay")
+	var ghost = root.find_child("CarriedItem", true, false)
+	var source = bag._items_layer.get_node("Bag_" + str(battery.id)).get_child(1)
+	check(ghost != null and ghost.get_child(0).size == source.size and not source.visible, "one original-size sprite")
+	await capture("drag-battery")
+	var blocked := center(locker, 0, 0)
+	motion(blocked, blocked - to, true)
+	await tick()
+	check(locker._target.visible and not locker._target_valid, "occupied target marked invalid")
+	await capture("drag-blocked")
+	mouse_button(blocked, false)
+	await tick()
+	check(source.visible and not locker._target.visible and state.entry_at("bag", Vector2i.ZERO).get("id") == battery.id, "rejected drop restores sprite and inventory")
+
+	var bottle: Dictionary = state.inventory.filter(func(e): return e.kind == "water")[0]
+	var from_cell := Vector2i(bottle.x, bottle.y)
+	var start := center(bag, bottle.x, bottle.y + 1)
+	to = center(locker, 5, 3)
+	await hold_drag(start, to)
+	check(locker._target_valid and locker._target_cells == [Vector2i(5,2),Vector2i(5,3)], "two-cell target preserves bottom grab")
+	await capture("drag-bottle")
+	mouse_button(to, false)
+	await tick()
+	check(state.entry_at("locker", Vector2i(5,2)).get("id") == bottle.id, "placed exactly in highlighted cells")
+	await drag(to, center(locker,5,4))
+	check(state.entry_at("locker",Vector2i(5,3)).get("id") == bottle.id and state.entry_at("locker",Vector2i(5,2)).is_empty(), "same-grid slide can overlap source")
+	await drag(center(locker,5,4), center(bag, from_cell.x, from_cell.y+1))
+	check(state.entry_at("bag", from_cell).get("id") == bottle.id, "restored two-cell bottle")
+	await hold_drag(start, center(bag, 3, 0))
+	check(not bag._target_valid and bag._target.visible, "partially outside is invalid")
+	mouse_button(center(bag, 3, 0), false)
+	await tick()
+	check(state.entry_at("bag", from_cell).get("id") == bottle.id and not bag._target.visible, "boundary drop leaves no ghost")
+
 func run() -> void:
 	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
@@ -97,6 +147,7 @@ func run() -> void:
 	if not state.find_entry("locker", id).is_empty():
 		await click(center(locker, item.x, item.y), true)
 	check(state.entry_at("bag", Vector2i.ZERO).get("id") == id and state.find_entry("locker", id).is_empty(), "locker Shift-click returns item")
+	await check_drag_preview(home, bag, locker)
 	await drag(center(bag, 0, 0), center(locker, 4, 1))
 	check(state.entry_at("locker", Vector2i(4,1)).get("id") == id and state.find_entry("bag", id).is_empty(), "bag to locker drag")
 	check(not screen.has_node("TransferHint"), "locker has no transfer banner after a drop")

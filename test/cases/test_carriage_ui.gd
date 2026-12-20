@@ -48,8 +48,8 @@ func run() -> void:
 	var r: Control = cabin.get_node("ViewportContainer/Viewport/Root3840")
 	check("邮电新村" in r.get_node("CarriageWorld/LedLayer/CenterClip/CenterLabel").text, "center LED shows current station")
 	check("100/500" in r.get_node("CarriageWorld/LedLayer/RightClip/PowerLabel").text, "right LED shows power and balance")
-	check(r.get_node("CarriageWorld/DeskSupplies").get_node_or_null("Desk_water") != null, "water bottle placed on desk")
-	check(r.get_node("CarriageWorld/DeskSupplies").get_node_or_null("Desk_ration") != null, "ration placed on desk")
+	check(r.get_node("CarriageWorld/DeskSupplies").get_child_count() == 0, "desk supplies stay empty")
+	check(not r.has_node("CarriageWorld/HitsLayer/Hit_desk"), "no invisible desk button")
 
 	# Hover wall screen -> 技能 label appears
 	cabin._on_hotspot_hover("wall_screen", true)
@@ -63,13 +63,42 @@ func run() -> void:
 		await process_frame
 		root.get_texture().get_image().save_png(capture_dir.path_join("carriage_default_x0.png"))
 
-	# Drink water via desk water bottle (auto-pan + walk opens/triggers action)
-	var water_btn: Button = r.get_node("CarriageWorld/DeskSupplies/Desk_water")
-	await _click_vp(water_btn)
-	await create_timer(0.75).timeout
-	check(home.state.drank_today, "clicking water on desk drinks water")
-	cabin = home.view.get_node("CabinArtwork")
-	r = cabin.get_node("ViewportContainer/Viewport/Root3840")
+	check(r.has_node("CarriageWorld/HitsLayer/Hit_laptop"), "computer remains interactive")
+
+	home.show_rest()
+	await process_frame
+	var rest: Control = home.active_overlay_ui.root3840
+	check(not rest.has_node("WaterL") and not rest.has_node("FoodL") and not rest.has_node("WarnBadge"), "no meal indicators or reminders at bedtime")
+	check(rest.has_node("PowerInfo") and rest.has_node("DebtR"), "power and debt settlement remain visible")
+	if not capture_dir.is_empty():
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("rest-clean.png"))
+	home.close_overlay_ui()
+	await process_frame
+	var isolated := preload("res://scripts/cabin_state.gd").new()
+	for kind in ["water", "ration", "item_1"]:
+		isolated.active_item = {"kind": kind}
+		check(not isolated.use_active().is_empty() and not isolated.active_item.is_empty(), "personal use does not consume " + kind)
+	isolated.active_item = {}
+	var supplies := isolated.inventory.duplicate(true)
+	isolated.consume_supply("water")
+	isolated.consume_supply("ration")
+	check(isolated.inventory == supplies and not isolated.drank_today and not isolated.ate_today, "old consumption calls are harmless")
+	var save_path := "user://test_meal_free_%d.save" % Time.get_ticks_usec()
+	for n in 4:
+		check(isolated.save_next_day(save_path) == OK and isolated.game_over_reason.is_empty(), "day %d does not need water or food" % (n + 1))
+	var reopened := preload("res://scripts/cabin_state.gd").new()
+	check(reopened.load_cabin(save_path, isolated.Rail.STATIONS.keys()) and reopened.day == isolated.day and reopened.inventory == isolated.inventory, "four-day save reloads with the same items")
+	var old_slot := reopened.save_data()
+	old_slot.merge({"days_without_water": 2, "days_without_food": 3, "game_over_reason": "连续两天未喝水、连续三天未进食"}, true)
+	check(reopened.write_save(save_path, old_slot) == OK and isolated.load_cabin(save_path, isolated.Rail.STATIONS.keys()), "loads v20 hunger and thirst save")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	check(isolated.game_over_reason.is_empty() and isolated.days_without_water == 0 and isolated.days_without_food == 0, "loading an old slot clears hunger and thirst penalties")
+	isolated.debt = 3.0
+	isolated.days_in_debt = 1
+	var overdue: String = isolated.survival_after_day().game_over_reason
+	isolated.restore_vitals({"game_over_reason": "连续两天未喝水、" + overdue})
+	check(not overdue.is_empty() and isolated.game_over_reason == overdue, "current and old debt penalties survive")
 
 	# Pan right to expose charging, locker, bed
 	cabin.camera_x = cabin.max_scroll_x

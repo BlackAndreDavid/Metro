@@ -82,7 +82,18 @@ func _ready() -> void:
 	else:
 		show_cabin("读取存档失败，已开始新游戏。" if has_save and not loaded else "")
 
+var sheet_delay := 0.0
+
 func _process(delta: float) -> void:
+	if not OS.has_feature("template"):
+		sheet_delay -= delta
+		if sheet_delay <= 0.0 and not get_viewport().gui_is_dragging():
+			sheet_delay = 1.5
+			var previous_error := State.ItemCatalog.sheet_error
+			if state.reload_item_sheet():
+				get_tree().call_group("item_sheet_views", "refresh_item_sheet")
+			elif not State.ItemCatalog.sheet_error.is_empty() and previous_error != State.ItemCatalog.sheet_error:
+				report("物品表未更新：" + State.ItemCatalog.sheet_error)
 	if screen == "surface" and story and story.ui.blocking: return
 	if screen == "surface" and not check_trip_timeout():
 		update_trip_clock()
@@ -263,28 +274,17 @@ func show_cabin(message: String = "") -> void:
 	view.get_node("StationStatus").text = "%s / %s / %s" % [state.station, state.date_text(), state.weather()]
 	power(view, Vector2(641, 8), "车内电源", car_power_text(), MINT)
 	power(view, Vector2(889, 8), "账户余额", "%s 度" % energy_text(state.account), AMBER)
-	var water := action(view, "已喝水" if state.drank_today else "喝水 · %d" % state.supply_count("water"),
-		Rect2(32, 78, 122, 32), use_supply.bind("water"))
-	water.disabled = state.drank_today
-	var ration := action(view, "已进食" if state.ate_today else "进食 · %d" % state.supply_count("ration"),
-		Rect2(164, 78, 122, 32), use_supply.bind("ration"))
-	ration.disabled = state.ate_today
 	var has_charger := state.has_charger(state.station)
-	action(view, "充电站" if has_charger else "找充电站", Rect2(296, 78, 122, 32),
+	action(view, "充电站" if has_charger else "找充电站", Rect2(32, 78, 122, 32),
 		show_charger.bind("") if has_charger else find_charger)
-	action(view, "电池充电", Rect2(428, 78, 122, 32), show_battery_charger.bind(""))
-	action(view, "汽修培训" if state.station == AutoRepair.STATION else "技能", Rect2(560, 78, 122, 32), show_skills.bind(""))
+	action(view, "电池充电", Rect2(164, 78, 122, 32), show_battery_charger.bind(""))
+	action(view, "汽修培训" if state.station == AutoRepair.STATION else "技能", Rect2(296, 78, 122, 32), show_skills.bind(""))
 	label(view, "%d 节车厢 · 行车 %d 度/站 · 每日 %s 度" % [state.carriage_count, state.travel_cost_per_stop(), energy_text(state.daily_power_cost())], Rect2(32, 116, 1100, 25), 15, MINT)
 	if state.debt > 0:
 		label(view, "欠费 %s 度" % energy_text(state.debt), Rect2(964, 82, 268, 32), 16, AMBER)
 	if not message.is_empty():
 		plate(view, Rect2(208, 647, 864, 38), Color("252527e8"), BORDER)
 		label(view, message, Rect2(222, 647, 836, 38), 16, MINT, HORIZONTAL_ALIGNMENT_CENTER)
-
-func use_supply(kind: String) -> void:
-	var problem := state.consume_supply(kind)
-	var success := "今日已喝水。" if kind == "water" else "今日已进食。"
-	show_cabin(success if problem.is_empty() else problem)
 
 func show_skills(message: String = "") -> void:
 	if screen != "skills" or not is_instance_valid(view) or view.scene_file_path != "res://scenes/ui/skills_page.tscn":
@@ -370,7 +370,7 @@ func show_rules(message: String) -> void:
 		["用电与欠费", "行车每站耗 %d 度，车厢每日结算耗 %d 度。充电、购物和租防护服时，余额不足可挂账。七号电池在车内充。" % [state.travel_cost_per_stop(), state.daily_power_cost()]],
 		["限时探索", "每次出站限时 %d 秒。门旁预备仓库可拖拽携带工具，手电筒按 1 开关照明。" % state.trip_limit()],
 		["超时赔偿", "超时只保留口袋物品。普通防护服赔偿 300 度，加强型 500 度，余额不足可挂账。" if story.enabled else "超时丢失随身物品。普通防护服赔偿 300 度，加强型 500 度。"],
-		["每日生存", "每天喝水、进食，睡觉时结算。连续两天未喝水或欠费、连续三天未进食都会结束本轮。"],
+		["休息与存档", "点击床铺可睡到次日并保存。连续两天欠费未结清会结束本轮。"],
 	]
 	for index in range(rules.size()):
 		var y := 83 + index * 89
@@ -514,14 +514,10 @@ func show_rest() -> void:
 	var panel := modal("休息与存档", Rect2(340, 180, 600, 360))
 	label(panel, "醒来日期   %s" % state.date_text(1), Rect2(24, 85, 480, 34), 20, MINT)
 	var after := state.survival_after_day()
-	label(panel, "今日饮水 · %s     结算后连续未喝 %d / 2 天" % ["已喝" if state.drank_today else "未喝", after.days_without_water],
-		Rect2(24, 129, 552, 26), 16, MUTED)
-	label(panel, "今日进食 · %s     结算后连续未吃 %d / 3 天" % ["已吃" if state.ate_today else "未吃", after.days_without_food],
-		Rect2(24, 163, 552, 26), 16, MUTED)
 	label(panel, "待还欠费 %s 度     结算后连续欠费 %d / 2 天" % [energy_text(state.debt), after.days_in_debt],
-		Rect2(24, 197, 552, 26), 16, MUTED)
+		Rect2(24, 145, 552, 32), 16, MUTED)
 	label(panel, "车厢每日耗电 %d 度     结算后车内剩余 %s 度" % [state.daily_power_cost(), energy_text(state.overnight_power())],
-		Rect2(24, 231, 552, 26), 16, MUTED)
+		Rect2(24, 189, 552, 32), 16, MUTED)
 	status = label(panel, "", Rect2(24, 259, 552, 26), 15, AMBER)
 	report("今晚结算会结束本轮。" if not after.game_over_reason.is_empty() else "")
 	action(panel, "睡到下一天并保存", Rect2(24, 290, 552, 43), sleep_and_save, true)
@@ -919,7 +915,8 @@ func update_surface_position() -> void:
 		title = "%s · %d 楼" % [location.name, surface_block.floor_index + 1]
 	if is_instance_valid(surface_location): surface_location.text = title
 	var target: Dictionary = surface_block.interaction()
-	surface_prompt.text = "" if target.is_empty() or surface_block.has_visual_target(target) else "[ E ]  " + target.caption
+	var show_prompt: bool = not target.is_empty() and (target.get("kind") == "pickup" or not surface_block.has_visual_target(target))
+	surface_prompt.text = "[ E ]  " + target.caption if show_prompt else ""
 	if not location.is_empty() and not state.flashlight_on and not surface_block.is_bright() and target.is_empty():
 		surface_prompt.text = "[ 1 ]  打开手电筒"
 	if selection.get("source") == "ground" and not surface_block.can_take(selection.id):

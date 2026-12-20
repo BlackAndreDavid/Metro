@@ -114,7 +114,42 @@ func run() -> void:
 	check(is_equal_approx(native.camera_x, street_one.camera_limits.x + street_one.view_width / 2.0) and native.player_x < native.camera_x,
 		"centered following still honors the authored left camera limit")
 	var road_item = street_one.get_node("Middle/路边饮用水")
+	var style := preload("res://resources/pickup_marker.tres")
+	var art: Sprite2D = road_item.get_node("Art")
+	var bounds: Rect2 = road_item.area_bounds(street_one, "Interaction/Shape")
+	var icon := style.texture
+	var initial_size := style.size_px
+	check(art.texture == icon and icon != home.state.ITEM_DEFINITIONS[road_item.item_kind].texture, "loose loot uses the shared glint, not the inventory texture")
+	style.size_px = 64.0
+	var wide := GradientTexture2D.new()
+	wide.width = 96
+	wide.height = 48
+	style.texture = wide
+	check(art.texture == wide and (art.texture.get_size() * art.scale).is_equal_approx(Vector2(64, 32)), "the marker can be replaced and sized without stretching")
+	check(road_item.area_bounds(street_one, "Interaction/Shape") == bounds, "art size does not change pickup range")
+	style.texture = icon
+	style.size_px = initial_size
+	var period := style.pulse_seconds
+	style.pulse_seconds = 0.0
+	check(is_equal_approx(style.opacity(), 1.0), "zero pulse gives a steady marker")
+	style.pulse_seconds = period
+	var capture_dir := OS.get_environment("METRO_CAPTURE_DIR")
+	if not capture_dir.is_empty():
+		native.player_x = road_item.position.x + 230.0
+		native.refresh_scene()
+		native.moved.emit()
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-glint.png"))
 	native.player_x = road_item.position.x
+	check(native.interaction().get("caption", "") == "拾取 " + home.state.item_name(road_item.item_kind), "nearby pickup caption uses the live item name")
+	native.refresh_scene()
+	native.moved.emit()
+	check(home.surface_prompt.text.ends_with(native.interaction().caption), "nearby prompt reaches the HUD")
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-prompt.png"))
 	var slot: int = native.loot_slots[road_item]
 	press_e()
 	check(home.state.ground_kind(slot).is_empty() and not road_item.visible and home.state.inventory.size() == 1,
@@ -143,6 +178,7 @@ func run() -> void:
 	check(native.inside == building and building.get_node("Interior").visible and not building.get_node("Exterior").visible,
 		"E enters building and shows the authored cutaway")
 	var interior_item = building.get_node("Interior/饮用水")
+	check(interior_item.get_node("Art").texture == icon, "indoor and outdoor items show the same marker")
 	native.player_x = building.position.x + interior_item.position.x
 	press_e()
 	check(not interior_item.visible and home.state.inventory.size() == 2, "building interior has working loot")

@@ -120,6 +120,7 @@ var inspecting_container := false
 var inspecting_pack := false
 var enemy_layer: Control
 var enemy_views: Array[Control] = []
+var pickup_style := preload("res://resources/pickup_marker.tres")
 var interaction_visuals: Dictionary = {}
 var building_textures: Dictionary = {}
 
@@ -628,13 +629,20 @@ func activate_visual(target: Dictionary) -> void:
 func setup_interaction_visuals() -> void:
 	var loader = preload("res://scripts/commerce/customer_catalog.gd")
 	var cabinet_texture: Texture2D = loader.load_texture("res://assets/textures/Locker.png")
+	# The legacy hit-test control pads its texture. Share a small working copy for all floor drops.
+	var marker: Texture2D = pickup_style.texture
+	if marker != null:
+		var image := marker.get_image()
+		if image.is_compressed(): image.decompress()
+		var pixels: Vector2i = Vector2i(pickup_style.display_size().ceil()).max(Vector2i.ONE)
+		image.resize(pixels.x, pixels.y, Image.INTERPOLATE_LANCZOS)
+		marker = ImageTexture.create_from_image(image)
 	for slot in range(LOOT.size()):
 		var point: Dictionary = LOOT[slot]
 		if not point.has("cabinet"):
 			var kind: String = state.ground_kind(slot)
 			if not kind.is_empty():
-				var definition: Dictionary = preload("res://scripts/items/item_catalog.gd").definition(kind)
-				add_interaction_visual({"kind":"pickup","slot":slot,"caption":"拾取 "+state.item_name(kind)},point,loader.load_texture(definition.get("texture","")),Vector2(28,28))
+				add_interaction_visual({"kind":"pickup","slot":slot,"caption":"拾取 "+state.item_name(kind)},point,marker,pickup_style.display_size())
 		if point.has("cabinet"):
 			add_interaction_visual({"kind":"cabinet","id":point.cabinet,"caption":"打开柜子"},point,cabinet_texture,Vector2(28,48))
 	for npc in NPCS:
@@ -667,7 +675,9 @@ func update_interaction_visuals() -> void:
 		var control: Control = entry.control
 		var point: Dictionary = entry.placement
 		control.visible = int(point.row) == row and point.get("building","") == building and int(point.get("floor",0)) == floor_index
-		if entry.target.kind == "pickup" and state.ground_kind(int(entry.target.slot)).is_empty(): control.hide()
+		if entry.target.kind == "pickup":
+			control.visual.self_modulate.a = pickup_style.opacity()
+			if state.ground_kind(int(entry.target.slot)).is_empty(): control.hide()
 		if not control.visible: continue
 		control.position = Vector2(float(point.x)-camera_offset()-entry.size.x/2,GROUND-floor_elevation()-float(point.get("drop_height",0))-entry.size.y+render_offset_y())
 		var nearby:bool=absf(player_x-float(point.x))<=REACH

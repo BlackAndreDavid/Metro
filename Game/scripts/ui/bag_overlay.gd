@@ -14,11 +14,19 @@ var _hover_cap: Label
 
 
 func configure(owner_home: Control) -> void:
+	add_to_group("item_sheet_views")
 	home = owner_home
 	state = owner_home.state
 	var r := build_viewport(true)
 	_build_panels(r)
-	_hover_cap = add_lbl(r, "HoverCaption", "", Rect2(0, 0, 480, 54), "Medium", 39, 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_hover_cap = add_lbl(r, "HoverCaption", "", Rect2(0, 0, 1120, 110), "Medium", 37, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_hover_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("191d29ed")
+	bg.set_corner_radius_all(14)
+	bg.set_content_margin_all(18)
+	_hover_cap.add_theme_stylebox_override("normal", bg)
+	_hover_cap.z_index = 12
 	_hover_cap.hide()
 	_hover_cap.add_theme_color_override("font_outline_color", Color("211e2d"))
 	_hover_cap.add_theme_constant_override("outline_size", 8)
@@ -68,12 +76,20 @@ func _add_grid(r: Control, target: String, start: Vector2, dimensions: Vector2i,
 	_grids.append(grid)
 
 
+func refresh_item_sheet() -> void:
+	_hover_cap.hide()
+
 func _on_item_hover(entry: Dictionary, card: Rect2, entered: bool, grid: Control) -> void:
 	_hover_cap.visible = entered
 	if entered:
-		_hover_cap.text = state.item_name(str(entry.kind))
-		_hover_cap.position = grid.position + card.position - grid.get_scroll_offset() + Vector2((card.size.x - _hover_cap.size.x) / 2, -60)
-		_hover_cap.position.x = clampf(_hover_cap.position.x, 0, root3840.size.x - _hover_cap.size.x)
+		_hover_cap.text = state.item_hint(str(entry.kind))
+		_hover_cap.size = Vector2(1100, 200)
+		_hover_cap.size.y = maxf(200, _hover_cap.get_minimum_size().y)
+		var origin: Vector2 = grid.position + card.position - grid.get_scroll_offset()
+		var above := origin.y - _hover_cap.size.y - 15
+		var x := origin.x + (card.size.x - _hover_cap.size.x) / 2
+		var y := above if above >= 10 else origin.y + card.size.y + 15
+		_hover_cap.position = Vector2(clampf(x, 12, root3840.size.x - _hover_cap.size.x - 12),clampf(y, 12, root3840.size.y - _hover_cap.size.y - 12))
 
 
 func _on_item_drop(payload: Dictionary, target: String, cell: Vector2i) -> void:

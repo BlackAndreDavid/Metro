@@ -169,7 +169,7 @@ Home 把 E 键转给 `SurfaceBlock.interact()`，B 切换背包，空格使用�
 
 右上主动位由 `exploration/active_slot.gd` 管理。背包内选中物品后点击“装入主动位”，或拖到主动位；可以换装、收回，也可把主动位物品拖回背包并旋转。State 的 `active_item` 独立拥有物品，不占用背包格；换装时先验证旧物品能否放回，失败保持原状。空格触发 `items.json.active_use`：医疗包恢复25生命，水/口粮满足当日饮食；无主动效果的材料不会消耗。存档升级到16版，兼容旧存档（主动位默认为空）；探索失败时主动位物品随背包一起丢失。
 
-建筑 `loot_points` 和关卡顶层 `spawn_points` 共用 `choices/chance/rolls`：`container` 为 `cabinet` 或 `loose`。建筑附属点可设 `outside:true`，改在该建筑所在街道地面生成；独立室外点的 x 是街道绝对坐标，建筑附属点 x 是相对建筑坐标。内容注册器展开后沿用原有领取槽索引，新增点采用稳定生成ID进行加权抽取。散落物资使用物品贴图与共用描边模块，领取后隐藏。室外或建筑 `light_level≥0.6` 会自动关手电；默认室内光照0.15。暗处同样允许按E或点击打开柜子、拾取物资。
+建筑 `loot_points` 和关卡顶层 `spawn_points` 共用 `choices/chance/rolls`：`container` 为 `cabinet` 或 `loose`。建筑附属点可设 `outside:true`，改在该建筑所在街道地面生成；独立室外点的 x 是街道绝对坐标，建筑附属点 x 是相对建筑坐标。内容注册器展开后沿用原有领取槽索引，新增点采用稳定生成ID进行加权抽取。散落物资与原生街道的拾取点共用 [pickup_marker.tres](resources/pickup_marker.tres)，领取后隐藏。可统一换图、调整尺寸和明暗周期，详见 [场景拾取说明](README.md#在场景里放拾取物)。室外或建筑 `light_level≥0.6` 会自动关手电；默认室内光照0.15。暗处同样允许按E或点击打开柜子、拾取物资。
 
 敌人由 `exploration/enemy_view.gd` 作为门交互控件之后的子节点绘制，避免被门遮挡；保持正常 z=0，使背包、对话和设置仍在其上。脚步音轨与生成说明见 [音频说明](assets/audio/footsteps/README.md)。
 

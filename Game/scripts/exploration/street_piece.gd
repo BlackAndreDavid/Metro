@@ -8,6 +8,7 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 		kind = value
 		notify_property_list_changed()
 @export var title := ""
+## 每个拾取点用独立编号。留空时用场景节点路径。
 @export var stable_id := ""
 @export var pair_id := ""
 @export var other_street_id := ""
@@ -17,6 +18,7 @@ enum Kind { DECORATION, LINK, STATION, BUILDING, GARAGE_ENTRY, GARAGE_EXIT, VEHI
 @export_multiline var station_message := "从这里返回车厢？"
 @export var station_picture: Texture2D
 @export_node_path("Node2D") var garage_path: NodePath
+## 拾取后放入背包的物品 ID，对应物品表 G 列。所有地面物品共用拾取光标。
 @export var item_kind := "water"
 @export_range(0.0, 1.0, 0.01) var spawn_chance := 1.0
 @export_range(1, 16) var loot_rolls := 1
@@ -45,6 +47,15 @@ func show_interior(value: bool) -> void:
 	if interior != null: interior.visible = value
 
 func _validate_property(property: Dictionary) -> void:
+	if property.name == "item_kind" and kind == Kind.PICKUP:
+		var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/items.json"))
+		var ids := PackedStringArray()
+		if catalog is Dictionary:
+			for item in catalog.get("items", []):
+				if not item.get("deleted", false): ids.append(item.get("runtime_id", item.id))
+		if not ids.is_empty():
+			property.hint = PROPERTY_HINT_ENUM
+			property.hint_string = ",".join(ids)
 	if property.name == "station_name":
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/network_map.json"))
 		if data is Dictionary and data.get("stations") is Dictionary:
