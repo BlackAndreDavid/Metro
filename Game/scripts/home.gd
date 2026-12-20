@@ -678,9 +678,17 @@ func show_computer() -> void:
 		var cache := get_node_or_null("/root/UiAssetCache")
 		var scn: PackedScene = cache.get_scene("res://scenes/ui/pasocol_desktop.tscn") if cache != null else preload("res://scenes/ui/pasocol_desktop.tscn")
 		begin_page("computer", scn)
-		view.setup(state)
+		view.setup(state, story)
 		view.open_map_requested.connect(show_map)
 		view.install_requested.connect(func(): story.notify("install"))
+		view.chat_contact_opened.connect(func(cid: String): story.open_chat_contact(cid))
+		view.chat_advance_requested.connect(func(): story.advance())
+		view.chat_resend_requested.connect(func(): story.chat_action_resend())
+		view.chat_add_contact_requested.connect(func(nm: String): story.chat_action_add_contact(nm))
+		view.chat_closed.connect(func():
+			if state.station == "抚顺路" and state.has_story("appointment") and not state.has_story("done/I01"):
+				show_cabin()
+		)
 		view.back_requested.connect(show_cabin)
 	var tr := get_node_or_null("/root/SceneTransition")
 	if tr != null and DisplayServer.get_name() != "headless":

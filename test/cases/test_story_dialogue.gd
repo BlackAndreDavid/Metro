@@ -20,7 +20,10 @@ func tick(count := 2) -> void:
 
 func flush(id: String) -> void:
 	for i in 60:
-		if d.active_id!=id or not d.ui.panel or d.ui.controls.visible: return
+		if d.active_id!=id or d.ui.controls.visible: return
+		var is_inline: bool = str(d.current().get("style","")) == "message" and d.page() == "computer"
+		if not d.ui.panel and not is_inline: return
+		if is_inline and int(s.story.get("line",0)) + 1 >= d.current().get("lines",[]).size() and d.current().has("choices"): return
 		d.advance()
 
 func key(code: Key) -> void:
@@ -160,17 +163,42 @@ func run() -> void:
 	await tick()
 	check(d.active_id=="G04","install")
 	flush("G04")
-	flush("H01")
-	flush("H02")
-	d.select(0)
-	flush("H04")
-	d.select(0)
-	flush("H06")
-	check(s.has_story("appointment") and s.story.balance==0,"message completed")
-	s.station="抚顺路"
-	home.show_cabin()
 	await tick()
-	check(d.active_id=="I01","appointment on arrival")
+	check(d.active_id.is_empty() and s.has_story("online") and not s.has_story("chat_opened/xiao_a"),"G04 stops at desktop waiting for player to open XiaoA")
+	var desktop_root = home.view.get_node("DesktopViewportContainer/DesktopViewport/Root3840")
+	check(desktop_root.get_node("ContactIconBtn/ContactUnread").visible,"contact icon shows unread dot after module install")
+	home.view._toggle_contact()
+	await tick()
+	check(desktop_root.get_node("ContactPanel/UnreadLabel").text=="有 1 条消息未读","XiaoA marked unread in list")
+	d.open_chat_contact("xiao_a")
+	await tick()
+	check(d.active_id=="H01" and home.view.is_chat_open(),"opening XiaoA starts H01 inside ContactPanel chat")
+	flush("H01")
+	check(d.active_id=="H02","H01 flows into H02 inside chat")
+	var fail_found := false
+	for rec in d.get_chat_log("xiao_a"):
+		if bool(rec.get("failed",false)): fail_found = true
+	check(fail_found,"H01 line 8 recorded as failed send")
+	flush("H02")
+	check(int(s.story.get("balance",0))==1,"H02 credits 1 kWh on recharge notice")
+	d.chat_action_resend()
+	await tick()
+	check(d.active_id=="H04" and int(s.story.get("balance",0))==0,"resend deducts 1 kWh and proceeds to H04")
+	flush("H04")
+	d.chat_action_add_contact("心如止水")
+	await tick()
+	check(d.active_id=="H06" and s.has_story("contact/xinru"),"adding recommended contact opens H06")
+	flush("H06")
+	await tick()
+	check(s.has_story("appointment") and s.story.balance==0,"message completed")
+	# Reopen XiaoA history: no duplicate recharge or balance change
+	d.open_chat_contact("xiao_a")
+	await tick()
+	check(int(s.story.get("balance",0))==0 and d.get_chat_log("xiao_a").size()>20,"reopening history does not recharge or lose messages")
+	s.station="抚顺路"
+	home.view.chat_closed.emit()
+	await tick()
+	check(d.active_id=="I01","closing message at Fushun triggers I01")
 	flush("I01")
 	home.show_cabin()
 	await tick()

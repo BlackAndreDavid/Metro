@@ -981,14 +981,19 @@
       "lines": [
         "系统｜本地消息已开通。异地邮件需另装邮件收发模块。"
       ],
-      "next": "H01",
       "set": [
         "online"
-      ]
+      ],
+      "guide": "点击桌面「联系人」，查看小A的消息",
+      "focus": "ContactIconBtn"
     },
     "H01": {
       "title": "联系小A",
       "style": "message",
+      "contact": "xiao_a",
+      "failed_lines": [
+        8
+      ],
       "lines": [
         "你｜111",
         "小A｜222",
@@ -998,7 +1003,7 @@
         "你｜真的！我都习惯了，结果那天她问我给谁发邮件",
         "你｜我愣了半天，差点没想起来我爸叫什么",
         "小A｜你爸不是我？",
-        "你｜滚吧！❗",
+        "你｜滚吧！",
         "系统｜发送失败，通讯余额不足，请充值后重试。"
       ],
       "next": "H02"
@@ -1006,6 +1011,7 @@
     "H02": {
       "title": "余额不足",
       "style": "message",
+      "contact": "xiao_a",
       "lines": [
         "小A｜？",
         "小A｜人呢？",
@@ -1020,11 +1026,17 @@
           "action": "resend"
         }
       ],
-      "action": "credit"
+      "line_actions": {
+        "4": "credit"
+      }
     },
     "H04": {
       "title": "重发成功",
       "style": "message",
+      "contact": "xiao_a",
+      "card_lines": {
+        "29": "心如止水"
+      },
       "lines": [
         "你｜滚吧",
         "小A｜好的，收到了",
@@ -1072,6 +1084,7 @@
     "H06": {
       "title": "联系委托人",
       "style": "message",
+      "contact": "xinru",
       "lines": [
         "你｜您好，我是小A介绍来的回收员。听说您有东西需要回收？",
         "心如止水｜您好您好，麻烦您了。",

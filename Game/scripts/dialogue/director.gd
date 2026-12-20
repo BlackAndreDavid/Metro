@@ -220,6 +220,14 @@ func _process(delta: float) -> void:
 			else:
 				ui.panel.box.size.x = ui.panel.authored.size.x
 				ui.panel.box.position = Vector2(276, 490)
+	elif screen == "computer" and state.has_story("online") and not state.has_story("chat_opened/xiao_a"):
+		if is_instance_valid(home.view) and home.view.has_method("is_contact_open"):
+			if not home.view.is_contact_open():
+				ui.guide("点击桌面「联系人」，查看小A的消息")
+				focus_target("ContactIconBtn", cabin)
+			else:
+				ui.guide("点击「小A」，开始聊天")
+				focus_target("ContactRow_0", cabin)
 	if log_open: show_debug()
 
 func selected_station(station: String) -> void:
@@ -329,6 +337,9 @@ func show_current() -> void:
 		return
 	var lines: Array = data.lines
 	var index := clampi(int(p.get("line",0)),0,lines.size()-1)
+	var line_op: String = str(data.get("line_actions",{}).get(str(index),""))
+	if not line_op.is_empty():
+		action(line_op, active_id)
 	var parts := str(lines[index]).split("｜",true,1)
 	var entry := data.duplicate()
 	var line_options: Dictionary = data.get("overrides",{}).get(str(index),{})
@@ -338,6 +349,24 @@ func show_current() -> void:
 	var is_player := parts[0] in ["你", "主角", "{阿锈}"]
 	var who := resolve(parts[0])
 	if who == "你" and p.has("阿锈"): who = p["阿锈"]
+	if entry.style == "message":
+		_append_chat_line(active_id, data, index, who, resolve(parts[1] if parts.size()>1 else parts[0]), is_player)
+		if page() == "computer" and is_instance_valid(home.view) and home.view.has_method("sync_chat_view"):
+			release_view()
+			ui.reset()
+			var cid := str(data.get("contact", "xiao_a"))
+			var waiting_mode := "stream"
+			var labels: Array[String] = []
+			if index + 1 >= lines.size() and data.has("choices"):
+				var avail_choices: Array = data.get("choices",[]).filter(func(opt): return reason(opt).is_empty())
+				choices = avail_choices
+				for opt in avail_choices:
+					labels.append(str(opt.label))
+				if active_id == "H02": waiting_mode = "resend"
+				elif active_id == "H04": waiting_mode = "add_contact"
+			var highlight_bal := (active_id == "H02" and line_op == "credit")
+			home.view.sync_chat_view(cid, waiting_mode, labels, highlight_bal)
+			return
 	ui.show_line(entry,who,resolve(parts[1] if parts.size()>1 else parts[0]),is_player)
 	if ui.blocking:
 		if not paused_view:
@@ -350,6 +379,105 @@ func show_current() -> void:
 			if is_instance_valid(spot): spot.hide()
 	else: release_view()
 
+func _append_chat_line(node_id: String, data: Dictionary, line_index: int, who: String, text: String, is_player: bool) -> void:
+	if not p.has("chat_logs") or typeof(p.chat_logs) != TYPE_DICTIONARY:
+		p.chat_logs = {}
+	var cid := str(data.get("contact", "xiao_a"))
+	if not p.chat_logs.has(cid) or typeof(p.chat_logs[cid]) != TYPE_ARRAY:
+		p.chat_logs[cid] = []
+	var log_arr: Array = p.chat_logs[cid]
+	for item in log_arr:
+		if item is Dictionary and str(item.get("node","")) == node_id and int(item.get("line",-1)) == line_index:
+			return
+	var card_map: Dictionary = data.get("card_lines", {})
+	var failed_list: Array = data.get("failed_lines", [])
+	var is_failed: bool = failed_list.any(func(v): return int(v) == line_index) and not state.has_story("effect/H02/resend")
+	var rec := {
+		"node": node_id,
+		"line": line_index,
+		"who": who,
+		"text": text,
+		"failed": is_failed,
+		"resent": false,
+	}
+	if card_map.has(str(line_index)):
+		rec.kind = "card"
+		rec.side = "sys"
+		rec.card_name = str(card_map[str(line_index)])
+	elif who == "系统":
+		rec.kind = "sys"
+		rec.side = "sys"
+	else:
+		rec.kind = "msg"
+		rec.side = "self" if is_player else "other"
+	log_arr.append(rec)
+
+func _mark_chat_resent(cid: String) -> void:
+	if not p.has("chat_logs") or not p.chat_logs.has(cid): return
+	for item in p.chat_logs[cid]:
+		if item is Dictionary and bool(item.get("failed", false)):
+			item.failed = false
+			item.resent = true
+
+func get_chat_log(cid: String) -> Array:
+	if p.has("chat_logs") and p.chat_logs.has(cid) and typeof(p.chat_logs[cid]) == TYPE_ARRAY:
+		return p.chat_logs[cid]
+	return []
+
+func get_comm_balance() -> int:
+	return int(p.get("balance", 0))
+
+func get_added_contacts() -> Array[String]:
+	var out: Array[String] = []
+	if state.has_story("contact/xinru") or state.has_story("appointment"):
+		out.append("心如止水")
+	return out
+
+func open_chat_contact(cid: String) -> void:
+	if cid == "xiao_a":
+		state.mark_story("chat_opened/xiao_a")
+		ui.reset()
+		if active_id in ["H01", "H02", "H04"]:
+			show_current()
+			return
+		if not state.has_story("done/H01") and not state.has_story("appointment"):
+			begin({"id": "H01"})
+			return
+		if is_instance_valid(home.view) and home.view.has_method("sync_chat_view"):
+			home.view.sync_chat_view("xiao_a", "done", [], false)
+	elif cid == "xinru":
+		state.mark_story("chat_opened/xinru")
+		ui.reset()
+		if active_id == "H06":
+			show_current()
+			return
+		if not state.has_story("appointment"):
+			begin({"id": "H06"})
+			return
+		if is_instance_valid(home.view) and home.view.has_method("sync_chat_view"):
+			home.view.sync_chat_view("xinru", "done", [], false)
+
+func chat_action_add_contact(contact_name: String) -> void:
+	if contact_name == "心如止水":
+		state.mark_story("contact/xinru")
+		state.mark_story("chat_opened/xinru")
+		if active_id == "H04":
+			choices = current().get("choices",[]).filter(func(opt): return reason(opt).is_empty())
+			if not choices.is_empty():
+				finish_node(str(choices[0].next))
+				return
+		open_chat_contact("xinru")
+
+func chat_action_resend() -> void:
+	if active_id == "H02":
+		if not state.has_story("effect/H02/credit"):
+			action("credit", "H02")
+		choices = current().get("choices",[]).filter(func(opt): return reason(opt).is_empty())
+		if not choices.is_empty():
+			var opt: Dictionary = choices[0]
+			if not action(opt.get("action",""), active_id): return
+			finish_node(str(opt.next))
+
 func resolve(text: String) -> String:
 	return text.replace("{钼钼}",p.get("钼钼","钼钼")).replace("{阿锈}",p.get("阿锈","阿锈")).replace("{站点}",state.station)
 
@@ -361,6 +489,12 @@ func advance() -> void:
 		show_current()
 	elif data.has("choices") or data.has("input"):
 		choices = data.get("choices",[]).filter(func(opt): return reason(opt).is_empty())
+		if str(data.get("style","")) == "message" and page() == "computer" and is_instance_valid(home.view) and home.view.has_method("sync_chat_view"):
+			var labels: Array[String] = []
+			for opt in choices: labels.append(str(opt.label))
+			var waiting_mode := "resend" if active_id == "H02" else ("add_contact" if active_id == "H04" else "done")
+			home.view.sync_chat_view(str(data.get("contact","xiao_a")), waiting_mode, labels, false)
+			return
 		ui.options(choices,data.get("input",""))
 	elif data.has("wait") and not matches(data.wait):
 		p.waiting = true
@@ -368,7 +502,9 @@ func advance() -> void:
 	else: finish_node()
 
 func select(index: int) -> void:
-	if index < 0 or index >= choices.size() or not ui.controls.visible: return
+	var data := current()
+	var is_inline_msg: bool = str(data.get("style","")) == "message" and page() == "computer" and is_instance_valid(home.view) and home.view.has_method("sync_chat_view")
+	if index < 0 or index >= choices.size() or (not ui.controls.visible and not is_inline_msg): return
 	var opt: Dictionary = choices[index]
 	if not reason(opt).is_empty(): return
 	if not action(opt.get("action",""),active_id): return
@@ -393,6 +529,7 @@ func finish_node(target := "") -> void:
 		goto_node(target)
 		return
 	var id := str(p.get("root",active_id))
+	var finished_node := active_id
 	state.mark_story("done/"+id)
 	p["day/"+id] = state.day
 	var was_chat := id in ["E01","E02","E03"]
@@ -400,6 +537,10 @@ func finish_node(target := "") -> void:
 	cancel()
 	if was_chat: resume_prior()
 	if id == "G04" and page()=="computer": home.view.setup(state)
+	if finished_node == "H06" and page()=="computer" and is_instance_valid(home.view) and home.view.has_method("sync_chat_view"):
+		home.view.sync_chat_view("xinru", "done", [], false)
+		home.view._build_todos()
+		home.view._build_contacts()
 
 func carry(kind: String) -> Dictionary:
 	for item in state.inventory + state.pocket:
@@ -437,10 +578,12 @@ func action(op: String, id: String) -> bool:
 			return false
 		"feed":
 			if not consume("ration"): return false
-		"credit": p.balance = int(p.get("balance",0))+1
+		"credit":
+			p.balance = int(p.get("balance",0))+1
 		"resend":
 			if int(p.get("balance",0)) < 1: return false
 			p.balance = int(p.balance)-1
+			_mark_chat_resent("xiao_a")
 		_: return false
 	state.mark_story(token)
 	return true
@@ -509,6 +652,9 @@ func handle(ev: InputEvent) -> bool:
 			trip.free_cell = false
 			refill()
 			return true
+	if str(current().get("style","")) == "message" and page() == "computer" and key in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
+		advance()
+		return true
 	if not ui.panel: return false
 	if ui.controls.visible and is_instance_valid(ui.line_edit): return false
 	if key in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:
