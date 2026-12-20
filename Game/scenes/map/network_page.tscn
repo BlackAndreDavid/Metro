@@ -22,7 +22,7 @@ shader_parameter/opacity_b = 0.6
 
 [sub_resource type="ShaderMaterial" id="downscale_mat"]
 shader = ExtResource("13")
-shader_parameter/source_size = Vector2(3840, 2160)
+shader_parameter/source_size = Vector2(1206, 2160)
 
 [node name="MapContent" type="Control"]
 texture_filter = 2
@@ -111,22 +111,24 @@ stretch_mode = 0
 material = SubResource("downscale_mat")
 texture_filter = 2
 layout_mode = 0
-offset_right = 3840.0
+offset_left = 878.0
+offset_right = 2084.0
 offset_bottom = 2160.0
-scale = Vector2(0.333333, 0.333333)
+scale = Vector2(0.33333334, 0.33333334)
 mouse_filter = 1
 
 [node name="InfoPanelViewport" type="SubViewport" parent="InfoPanelViewportContainer"]
 transparent_bg = true
 handle_input_locally = false
-size = Vector2i(3840, 2160)
+size = Vector2i(1206, 2160)
 render_target_update_mode = 4
 
 [node name="InfoPanel" type="Control" parent="InfoPanelViewportContainer/InfoPanelViewport"]
 texture_filter = 2
 layout_mode = 3
 anchors_preset = 0
-offset_right = 3840.0
+offset_left = -2634.0
+offset_right = 1206.0
 offset_bottom = 2160.0
 mouse_filter = 2
 

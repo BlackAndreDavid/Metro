@@ -1,6 +1,10 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## PSD-faithful 3840x2160 pasocol desktop rendered inside a SubViewport so font sizes and tracking match Photoshop 1:1.
 
+const Quests = preload("res://scripts/core/quest_system.gd")
+const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 
 signal open_map_requested
@@ -28,6 +32,7 @@ var _f_reg_50: FontVariation
 var _todo_panel: Control
 var _contact_panel: Control
 var _todo_rows_box: Control
+var _todo_dot: TextureRect
 var _unread_label: Label
 var _unread_dot: TextureRect
 var _contact_detail_title: Label
@@ -50,6 +55,16 @@ func _ready() -> void:
 	_todo_panel = root3840.get_node("TodoPanel")
 	_contact_panel = root3840.get_node("ContactPanel")
 	_todo_rows_box = _todo_panel.get_node("TodoRows")
+	var todo_icon := root3840.get_node("TodoIconBtn") as TextureButton
+	_todo_dot = TextureRect.new()
+	_todo_dot.name = "QuestUnread"
+	_todo_dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_todo_dot.texture = load("res://assets/textures/ui_pasocol/unread_dot.png")
+	_todo_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_todo_dot.position = Vector2(todo_icon.size.x - 44, 0)
+	_todo_dot.size = Vector2(45,45)
+	_todo_dot.hide()
+	todo_icon.add_child(_todo_dot)
 	_unread_label = _contact_panel.get_node("UnreadLabel")
 	_unread_dot = _contact_panel.get_node("UnreadDot")
 	_contact_detail_title = _contact_panel.get_node("DetailTitle")
@@ -84,7 +99,10 @@ func _ready() -> void:
 
 
 func setup(cabin_state: RefCounted) -> void:
+	if state != null and state.quest_progress_changed.is_connected(_build_todos):
+		state.quest_progress_changed.disconnect(_build_todos)
 	state = cabin_state
+	state.quest_progress_changed.connect(_build_todos)
 	if not is_node_ready():
 		await ready
 	_build_todos()
@@ -107,8 +125,12 @@ func _toggle_todo() -> void:
 		Motion.pop_out_hide(_todo_panel, 24.0, 0.95, 0.14)
 	else:
 		_todo_panel.visible = true
+		Quests.mark_seen(state)
+		_todo_dot.hide()
+		SoundEvents.play("pc_icon_open")
 		Motion.pop_in(_todo_panel, 30.0, 0.94, 0.22)
-		Motion.stagger_children(_todo_rows_box, 0.04, 16.0, 0.18)
+		if not state.has_story("independent"):
+			Motion.stagger_children(_todo_rows_box, 0.04, 16.0, 0.18)
 
 
 func _toggle_contact() -> void:
@@ -122,6 +144,7 @@ func _toggle_contact() -> void:
 		Motion.pop_out_hide(_contact_panel, 24.0, 0.95, 0.14)
 	else:
 		_contact_panel.visible = true
+		SoundEvents.play("pc_icon_open")
 		Motion.pop_in(_contact_panel, 30.0, 0.94, 0.22)
 		Motion.stagger_children(_contact_panel.get_node("ContactRows"), 0.04, 16.0, 0.18)
 
@@ -235,15 +258,10 @@ func _build_todos() -> void:
 			"done": car_power >= 200.0,
 		},
 	]
+	if _todo_panel.visible: Quests.mark_seen(state)
+	_todo_dot.visible = Quests.has_unseen(state)
 	if state.has_story("independent"):
-		_todo_items.clear()
-		var done := true
-		for task in [["售出一件材料","sold"],["独立进入临时庇护所","explored"],["独立获得备用电芯","cell"],["汽车修理达到 2 级","repair"]]:
-			var ok: bool = state.auto_repair_level >= 2 if task[1]=="repair" else state.has_story(task[1])
-			_todo_items.append({"title":task[0],"sub":"已完成" if ok else "小A的待办","done":ok})
-			done = done and ok
-		if done: _todo_items.append({"title":"到复旦大学站找小A","sub":"车载通讯模块","done":state.has_story("module")})
-		if state.has_story("appointment"): _todo_items.append({"title":"前往抚顺路站","sub":"与委托人面谈","done":state.has_story("meeting")})
+		_todo_items = Quests.get_visible_quests(state)
 	_render_todos()
 
 
@@ -252,6 +270,9 @@ func _render_todos() -> void:
 		_todo_rows_box.remove_child(child)
 		child.queue_free()
 
+	if state.has_story("independent"):
+		_render_quests()
+		return
 	var tex_checked := load("res://assets/textures/ui_pasocol/checkbox_checked.png") as Texture2D
 	var tex_unchecked := load("res://assets/textures/ui_pasocol/checkbox_unchecked.png") as Texture2D
 
@@ -290,10 +311,73 @@ func _render_todos() -> void:
 		_todo_rows_box.add_child(cb_btn)
 
 
+func _quest_label(parent: Control, value: String, px: int, color: Color, weight: String) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Helper.set_label(label,weight,px,0,color)
+	parent.add_child(label)
+	return label
+
+func _render_quests() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "QuestScroll"
+	scroll.position = Vector2(25, 116)
+	scroll.size = _todo_rows_box.size - Vector2(50, 152)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = false
+	_todo_rows_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "QuestList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 16)
+	scroll.add_child(list)
+	# Keep all open objectives above the completed section, grouped within each.
+	for finished in [false, true]:
+		var group_name := ""
+		for row in _todo_items:
+			if row.done != finished: continue
+			if group_name != row.group:
+				group_name = row.group
+				var heading := ("已完成 · " if finished else "") + group_name
+				_quest_label(list, heading, 32, Color("8a4f4c"), "Bold")
+			var card := PanelContainer.new()
+			card.name = str(row.id)
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color("f4f2f5") if finished else Color("fff8ec")
+			style.border_color = Color("d5d0d6") if finished else Color("f2b84c")
+			style.border_width_left = 7
+			style.set_content_margin_all(16)
+			card.add_theme_stylebox_override("panel",style)
+			list.add_child(card)
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 16)
+			card.add_child(line)
+			var text := VBoxContainer.new()
+			text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(text)
+			var prefix := str(row.tag)+"  " if row.tag in ["1.1","1.2"] else ""
+			_quest_label(text,prefix+str(row.title),34,COLOR_INK,"Medium")
+			var sub := "已完成" if finished else str(row.progress_text)
+			_quest_label(text,sub,27,Color("645a70"),"Regular")
+			var check := TextureRect.new()
+			check.name = "Status"
+			check.texture = load("res://assets/textures/ui_pasocol/checkbox_%s.png" % ("checked" if finished else "unchecked"))
+			check.custom_minimum_size = Vector2(44,44)
+			check.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			check.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			check.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(check)
+			if finished: card.modulate.a = .70
+
 func _on_toggle_todo_item(index: int) -> void:
+	if state.has_story("independent"): return
 	if index < 0 or index >= _todo_items.size():
 		return
 	_todo_items[index].done = not bool(_todo_items[index].done)
+	SoundEvents.play("pc_checkbox")
 	_render_todos()
 
 
@@ -418,6 +502,7 @@ func _on_select_contact(index: int) -> void:
 	if index < 0 or index >= _contacts.size():
 		return
 	_selected_contact = index
+	SoundEvents.play("pc_message_select")
 	_contacts[index].unread = false
 	_render_contacts()
 

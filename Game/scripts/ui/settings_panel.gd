@@ -1,4 +1,6 @@
 extends CanvasLayer
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## PSD-faithful settings.psd overlay (modal content ONLY — no duplicate start backdrop!).
 
 signal closed
@@ -26,6 +28,7 @@ static func apply_saved_settings() -> void:
 
 
 func _ready() -> void:
+	SoundEvents.play("ui_panel_open")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var layout := Helper.load_json(LAYOUT_PATH)
 	var host := ViewportUI.new()
@@ -111,6 +114,7 @@ func _ready() -> void:
 
 	volume.value_changed.connect(func(value):
 		AudioServer.set_bus_volume_db(0, linear_to_db(value))
+		SoundEvents.play("ui_slider_tick")
 		persist())
 	fullscreen.toggled.connect(func(value):
 		_full_lbl.text = "开" if value else "关"
@@ -129,6 +133,7 @@ func persist() -> void:
 
 
 func close() -> void:
+	SoundEvents.play("ui_close")
 	closed.emit()
 	var host := get_node_or_null("SettingsViewportHost")
 	var target: CanvasItem = host.get_node_or_null("ViewportContainer") if host != null else null

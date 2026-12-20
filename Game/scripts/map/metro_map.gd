@@ -1,4 +1,6 @@
 extends "res://scripts/ui/ui_builder.gd"
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
@@ -152,6 +154,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func show_news() -> void:
 	show_map()
+	SoundEvents.play("news_open")
 	screen = "news"
 	overlay(view, Color("171719bb"))
 	var card := plate(view, Rect2(318, 173, 644, 372), Color("303033"), Color("746582"))
@@ -200,6 +203,9 @@ func show_map() -> void:
 func _process(delta: float) -> void:
 	if not active or not is_instance_valid(view):
 		return
+	# The comparison can finish while this map is still open.
+	if screen == "map" and _tutorial_allows_travel != state.tutorial_allows_travel(selected_station):
+		refresh_station_details()
 	for key in _marquees:
 		var m: Dictionary = _marquees[key]
 		if not bool(m.get("active", false)):
@@ -340,12 +346,6 @@ func _sync_connector() -> void:
 	var start: Vector2 = rail_map.get_selected_screen_pos()
 	var target: Vector2 = rail_map.get_connector_target_pos()
 	connector_layer.update_endpoints(start, target, not selected_station.is_empty())
-
-
-func _process(_delta: float) -> void:
-	# The comparison can finish while this map is still open.
-	if active and screen == "map" and _tutorial_allows_travel != state.tutorial_allows_travel(selected_station):
-		refresh_station_details()
 
 
 func _set_move_enabled(panel: Control, enabled: bool) -> void:
@@ -505,6 +505,7 @@ func _clear_children(node: Node) -> void:
 
 func select_station(station: String) -> void:
 	selected_station = station
+	SoundEvents.play("map_station_select")
 	if is_instance_valid(rail_map) and screen == "map":
 		rail_map.set_selected(station, true)
 		refresh_station_details()
@@ -516,4 +517,7 @@ func select_station(station: String) -> void:
 func travel() -> void:
 	var steps := Rail.route(state.station, selected_station).size() - 1
 	if state.travel_to(selected_station, steps):
+		SoundEvents.play("train_travel")
 		exit("已抵达 %s · 消耗车内电源 %d 度" % [state.station, steps * state.travel_cost_per_stop()])
+	else:
+		SoundEvents.play("ui_error")

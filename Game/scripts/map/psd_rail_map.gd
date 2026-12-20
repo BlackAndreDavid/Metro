@@ -323,20 +323,29 @@ func _rebuild_layers() -> void:
 		if not stations_meta.has(station):
 			continue
 		var meta: Dictionary = stations_meta[station]
+		var slug := str(meta.get("slug", station))
 		var center := Vector2(float(meta.center[0]), float(meta.center[1]))
-		var hit := Button.new()
-		hit.name = "Hit_%s" % str(meta.get("slug", station))
-		hit.flat = true
-		hit.focus_mode = Control.FOCUS_NONE
-		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hit.tooltip_text = station
-		hit.position = center - Vector2(46.0, 34.0)
-		hit.size = Vector2(96.0, 68.0)
-		hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-		hit.add_theme_stylebox_override("hover", _hover_style())
-		hit.add_theme_stylebox_override("pressed", _hover_style())
-		hit.pressed.connect(_on_hotspot_pressed.bind(station))
-		hotspots_layer.add_child(hit)
+		_add_hotspot_button("Hit_%s" % slug, Rect2(center - Vector2(40.0, 32.0), Vector2(80.0, 64.0)), station)
+		if meta.has("label_rect"):
+			var lr: Array = meta.label_rect
+			var label_rect := Rect2(float(lr[0]), float(lr[1]), float(lr[2]), float(lr[3]))
+			_add_hotspot_button("Hit_%s_Label" % slug, label_rect, station)
+
+
+func _add_hotspot_button(node_name: String, rect: Rect2, station: String) -> void:
+	var hit := Button.new()
+	hit.name = node_name
+	hit.flat = true
+	hit.focus_mode = Control.FOCUS_NONE
+	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hit.tooltip_text = station
+	hit.position = rect.position
+	hit.size = rect.size
+	hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	hit.add_theme_stylebox_override("hover", _hover_style())
+	hit.add_theme_stylebox_override("pressed", _hover_style())
+	hit.pressed.connect(_on_hotspot_pressed.bind(station))
+	hotspots_layer.add_child(hit)
 
 
 func _hover_style() -> StyleBoxFlat:

@@ -1,4 +1,6 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## A side-view street block. Buildings use the same placements in the foreground and parallax layer.
 
 const Building = preload("res://scripts/content/exploration_building.gd")
@@ -154,14 +156,7 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 			if definition.id == placement.enemy and definition.get("enabled",true):
 				enemies.append(Enemy.new(definition,placement))
 				enemy_textures[definition.id] = loader.load_texture(definition.sprite.texture)
-	footstep_audio = AudioStreamPlayer.new()
-	add_child(footstep_audio)
-	for mode in ["walk","run"]:
-		var stream: AudioStreamWAV = load("res://assets/audio/footsteps/"+mode+"_loop.wav").duplicate()
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_begin = 0
-		stream.loop_end = roundi(stream.get_length()*stream.mix_rate)
-		footstep_streams[mode] = stream
+	setup_sound()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for station in STATIONS:
@@ -305,7 +300,13 @@ func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
 func update_enemies(delta: float) -> void:
 	var perception := {"row":row,"x":player_x,"indoors":not building.is_empty(),"moving":motion.moving,"noise_radius":motion.noise_radius(),"vertical_offset":-floor_elevation()}
 	for enemy in enemies:
+		var warned: bool = enemy.alerted
+		var jumping: bool = enemy.action == "pounce"
 		var hit: Dictionary = enemy.step(delta,perception,Vector2(street_start(enemy.row),street_end(enemy.row)),GROUND)
+		if enemy.row == row and building.is_empty():
+			var pan := (float(enemy.x) - player_x) / 440.0
+			if not warned and enemy.alerted: SoundEvents.play("enemy_alert", pan)
+			if not jumping and enemy.action == "pounce": SoundEvents.play("enemy_pounce", pan)
 		if not hit.is_empty():
 			state.trip_deadline_ms -= int(hit.time_penalty*1000)
 			motion.apply_slow(float(hit.slow_seconds),float(hit.slow_multiplier))
@@ -401,13 +402,18 @@ func interact() -> void:
 			position_changed()
 		"leave":
 			building = ""
+			SoundEvents.play("door_building")
+			SoundEvents.zone("amb_street")
 			position_changed()
 		"alley":
 			row = target.row
+			SoundEvents.play("street_transition")
 			player_x = target.x
 			position_changed()
 		"enter":
 			building = target.id
+			SoundEvents.play("door_building")
+			SoundEvents.zone("amb_interior")
 			player_x = door_x(active_building())
 			position_changed()
 
@@ -735,13 +741,28 @@ func update_enemy_visuals() -> void:
 		actor.position = Vector2(enemy.x-camera_offset(),GROUND+render_offset_y())
 		actor.queue_redraw()
 
+const STEP_BANK = preload("res://scripts/core/sound_bank.gd").EVENTS
+const STEP_IDS = {"walk": "step_walk", "run": "step_run"}
+
+func setup_sound() -> void:
+	footstep_audio = AudioStreamPlayer.new()
+	footstep_audio.bus = "SFX"
+	add_child(footstep_audio)
+	for mode in STEP_IDS:
+		var path: String = STEP_BANK[STEP_IDS[mode]].files[0]
+		if not ResourceLoader.exists(path): continue
+		var stream := load(path).duplicate() as AudioStreamWAV
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
+		footstep_streams[mode] = stream
+
 func update_footsteps() -> void:
 	if not is_instance_valid(footstep_audio): return
 	var mode := ("run" if motion.running else "walk") if motion.moving else ""
 	if mode == footstep_mode: return
 	footstep_mode = mode
 	footstep_audio.stop()
-	if not mode.is_empty():
+	if footstep_streams.has(mode):
 		footstep_audio.stream = footstep_streams[mode]
-		footstep_audio.volume_db = (-12.0 if mode=="run" else -9.0)+linear_to_db(1.25 if mode=="run" else .75)
+		footstep_audio.volume_db = STEP_BANK[STEP_IDS[mode]].db
 		footstep_audio.play()

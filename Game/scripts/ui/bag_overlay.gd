@@ -1,4 +1,6 @@
 extends "res://scripts/ui/psd_viewport_ui.gd"
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## Bag-only view and shared transfer controls for the combined locker view.
 
 signal closed
@@ -51,9 +53,7 @@ func _add_bag(r: Control, left: float = -1) -> void:
 	var dimensions := Vector2i(layout.display_cols, layout.display_rows)
 	_add_grid(r, "bag", start, dimensions, int(layout.cell_size), BAG_ART + "cell_unlocked.png", load(BAG_ART + "cell_locked.png"))
 
-	var close_rect := Rect2(window.end.x - 180, window.position.y + 16, 150, 78)
-	add_lbl(r, "CloseLabel", "关闭", close_rect, "Medium", 42, 20, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "CloseBtn", close_rect, func(): closed.emit())
+	add_panel_close(r, window, func(): closed.emit())
 
 	if _grids.size() == 1:
 		var open := Rect2(badge.end.x + 25, badge.position.y + 16, 355, 90)
@@ -95,7 +95,9 @@ func _on_item_hover(entry: Dictionary, card: Rect2, entered: bool, grid: Control
 func _on_item_drop(payload: Dictionary, target: String, cell: Vector2i) -> void:
 	if state.place(payload, target, cell):
 		refresh()
-
+		SoundEvents.play("item_place_ui")
+	else:
+		SoundEvents.play("ui_error")
 
 func refresh() -> void:
 	_hover_cap.hide()

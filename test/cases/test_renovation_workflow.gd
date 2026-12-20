@@ -16,8 +16,13 @@ func click(control:Control)->void:
 	await process_frame
 	if control.get_window()!=root:
 		control.pressed.emit();await process_frame;return # Native dialog buttons use their built-in signal path in headless tests.
+	var target_vp := control.get_viewport()
+	var pos := control.get_global_rect().get_center()
+	if target_vp != root and target_vp.get_parent() is SubViewportContainer:
+		pos = (target_vp.get_parent() as SubViewportContainer).get_global_transform_with_canvas() * pos
+		target_vp = root
 	for pressed in [true,false]:
-		var e:=InputEventMouseButton.new();e.position=control.get_global_rect().get_center();e.global_position=e.position;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=pressed;control.get_viewport().push_input(e,true)
+		var e:=InputEventMouseButton.new();e.position=pos;e.global_position=pos;e.button_index=MOUSE_BUTTON_LEFT;e.pressed=pressed;target_vp.push_input(e,true)
 	await process_frame
 func run()->void:
 	root.size=Vector2i(1280,720)

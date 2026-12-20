@@ -87,11 +87,14 @@ var dialogue_progress: Dictionary = {}
 # Campaign progress survives overnight customer resets. Older saves stay in free play.
 var story: Dictionary = {}
 signal story_event(kind: String)
+signal quest_progress_changed
 var story_clock_ms := -1
 
 func mark_story(key: String, enabled := true) -> void:
+	if has_story(key) == enabled: return
 	if enabled: content_flags["plot/" + key] = true
 	else: content_flags.erase("plot/" + key)
+	quest_progress_changed.emit()
 
 func has_story(key: String) -> bool:
 	return content_flags.get("plot/" + key, false)
@@ -436,6 +439,7 @@ func enroll_auto_repair(level: int) -> String:
 		return "报名需要 %d 度账户余额。" % fee
 	account -= fee
 	auto_repair_level = level
+	quest_progress_changed.emit()
 	return ""
 
 func toggle_wrench() -> void:

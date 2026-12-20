@@ -1,4 +1,7 @@
 extends "res://scripts/ui/psd_viewport_ui.gd"
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
+const ConfirmOverlayScript = preload("res://scripts/ui/confirm_extract_overlay.gd")
 ## PSD-faithful 3840x2160 load.psd save selection modal over start_bg.
 
 const TEX_DIR := "res://assets/textures/ui_load/"
@@ -96,29 +99,12 @@ func refresh_rows() -> void:
 
 
 func create_dialog(slot: int) -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.title = "创建基地 · 栏位 %d" % slot
-	dialog.dialog_text = "基地名称（1–24 字）"
-	var name_input := LineEdit.new()
-	name_input.max_length = 24
-	name_input.placeholder_text = "输入基地名称"
-	name_input.position = Vector2(12, 52)
-	name_input.custom_minimum_size = Vector2(330, 40)
-	dialog.min_size = Vector2i(360, 160)
-	dialog.add_child(name_input)
-	dialog.get_ok_button().disabled = true
-	name_input.text_changed.connect(func(value): dialog.get_ok_button().disabled = value.strip_edges().is_empty())
-	dialog.confirmed.connect(func():
-		var err := GameSession.create_slot(slot, name_input.text)
-		if err != OK:
-			message.text = "创建失败：" + error_string(err)
-		else:
-			load_slot(slot)
-		dialog.queue_free())
-	dialog.canceled.connect(dialog.queue_free)
-	add_child(dialog)
-	dialog.popup_centered()
-	name_input.grab_focus()
+	var err := GameSession.create_slot(slot, "基地%d" % slot)
+	SoundEvents.result("save_create", err == OK)
+	if err != OK:
+		message.text = "创建失败：" + error_string(err)
+		return
+	load_slot(slot)
 
 
 func load_slot(slot: int) -> void:
@@ -135,18 +121,18 @@ func load_slot(slot: int) -> void:
 
 
 func delete_dialog(path: String, caption: String) -> void:
-	var dialog := ConfirmationDialog.new()
+	if has_node("DeleteSaveConfirmation"):
+		return
+	var dialog := ConfirmOverlayScript.new()
 	dialog.name = "DeleteSaveConfirmation"
-	dialog.title = "确认删除存档"
-	dialog.dialog_text = "确定删除%s？栏位将清空。" % caption
-	dialog.get_ok_button().text = "确认删除"
-	dialog.get_cancel_button().text = "取消"
-	dialog.exclusive = true
+	dialog.z_index = 40
+	dialog.close_on_escape = true
 	dialog.confirmed.connect(func():
 		var err := GameSession.delete_save(path)
+		SoundEvents.result("save_delete", err == OK)
 		message.text = "存档已删除。" if err == OK else "删除失败：" + error_string(err)
 		refresh_rows()
 		dialog.queue_free())
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
-	dialog.popup_centered()
+	dialog.configure_dialog("确认删除存档", "确定删除%s？栏位将清空。" % caption, "确认删除", "取消")

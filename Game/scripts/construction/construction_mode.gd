@@ -1,5 +1,7 @@
 class_name ConstructionMode
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## One controller and palette for every catalog furniture instance.
 const Catalog = preload("res://scripts/items/furniture_catalog.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
@@ -30,7 +32,7 @@ var registered: Dictionary = {}
 var storage_panel: Control
 var context_panel: PanelContainer
 var context_actions: VBoxContainer
-var dismantle_dialog: ConfirmationDialog
+var dismantle_dialog: Control
 var warehouse_mode := "temporary"
 var building_new := false
 var build_panel: Control
@@ -152,6 +154,7 @@ func place_at(placement: Dictionary) -> void:
 	if not active or not moving or selected_id.is_empty():
 		return
 	var problem: String = state.build_furniture(selected_id,placement) if building_new else state.place_furniture(selected_id, placement)
+	SoundEvents.result("furniture_place", problem.is_empty())
 	if problem.is_empty():
 		focused_carriage = int(placement.car)
 		moving = false
@@ -167,15 +170,24 @@ func request_decomposition(id: String) -> void:
 	var problem: String=state.Renovation.decomposition_problem(state,id)
 	if not problem.is_empty():$Message.text=problem;return
 	if is_instance_valid(dismantle_dialog):dismantle_dialog.hide();dismantle_dialog.queue_free()
-	dismantle_dialog=ConfirmationDialog.new();dismantle_dialog.name="DecompositionConfirmation";dismantle_dialog.title="确认分解家具";dismantle_dialog.ok_button_text="确认分解";dismantle_dialog.cancel_button_text="取消"
+	var dlg := preload("res://scripts/ui/confirm_extract_overlay.gd").new()
+	dlg.name = "DecompositionConfirmation"
+	dlg.z_index = 40
+	dlg.close_on_escape = true
+	dismantle_dialog = dlg
 	var definition: Resource=Catalog.DEFINITIONS[id]
-	dismantle_dialog.dialog_text="分解%s？家具将被消耗。\n消耗：%s\n获得：%s" % [definition.display_name,recipe_text(definition.dismantle_cost),recipe_text(definition.salvage)]
-	add_child(dismantle_dialog)
-	dismantle_dialog.confirmed.connect(func():
+	var body := "分解%s？家具将被消耗。\n消耗：%s\n获得：%s" % [definition.display_name,recipe_text(definition.dismantle_cost),recipe_text(definition.salvage)]
+	dlg.confirmed.connect(func():
+		dlg.hide()
 		var result: String=state.decompose_furniture(id)
+		SoundEvents.result("furniture_dismantle", result.is_empty())
 		if result.is_empty():selected_id="";moving=false;building_new=false
-		$Warehouse.hide();_refresh("家具已分解。" if result.is_empty() else result))
-	dismantle_dialog.popup_centered(Vector2i(470,210))
+		$Warehouse.hide();_refresh("家具已分解。" if result.is_empty() else result)
+		dlg.queue_free())
+	dlg.canceled.connect(func():
+		dlg.hide())
+	add_child(dlg)
+	dlg.configure_dialog("确认分解家具", body, "确认分解", "取消")
 
 func recipe_text(recipe: Dictionary) -> String:
 	var names: PackedStringArray=[]
@@ -184,6 +196,7 @@ func recipe_text(recipe: Dictionary) -> String:
 
 func temporarily_store_selected() -> void:
 	var problem: String=state.temporarily_store_furniture(selected_id)
+	SoundEvents.result("furniture_store", problem.is_empty())
 	if problem.is_empty():selected_id="";moving=false
 	_refresh("家具已临时收纳；完成装修前请放回或分解；物品类家具可摆放后拖入储物格。" if problem.is_empty() else problem)
 
@@ -347,6 +360,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func clear_gesture() -> void:
 	hold_kind = ""
+	SoundEvents.local(self, "build_hold_loop", false)
 	hold_elapsed = 0
 	hold_cancelled = false
 	dragging_furniture = false
@@ -362,6 +376,7 @@ func press_furniture(kind: String, at: Vector2) -> void:
 	building_new=false
 	if is_instance_valid(storage_panel):storage_panel.clear_selection()
 	hold_kind = kind
+	SoundEvents.local(self, "build_hold_loop", true)
 	hold_elapsed = 0
 	hold_cancelled = false
 	pointer = at
@@ -390,6 +405,7 @@ func _process(delta: float) -> void:
 	if hold_elapsed >= HOLD_SECONDS:
 		selected_id = hold_kind
 		hold_kind = ""
+		SoundEvents.local(self, "build_hold_loop", false)
 		$HoldProgress.hide()
 		dragging_furniture = true
 		moving = true
@@ -425,6 +441,7 @@ func finish_drag() -> void:
 	if is_instance_valid(storage_panel) and storage_panel.contains_point(pointer):
 		var cell: Vector2i=storage_panel.furniture_cell_at(pointer)
 		var problem: String="请拖入左侧储物格。" if cell.x<0 else state.Renovation.pack_item_at(state,selected_id,storage_panel.target,cell)
+		SoundEvents.result("furniture_store", problem.is_empty())
 		moving=false;clear_gesture()
 		if problem.is_empty():selected_id="";storage_panel.redraw()
 		_refresh("家具已收纳为物品。" if problem.is_empty() else problem)
@@ -438,6 +455,7 @@ func finish_drag() -> void:
 		moving = false
 		clear_gesture()
 		_refresh(problem+" 已保留原位置。")
+		SoundEvents.play("ui_error")
 
 func _input(event: InputEvent) -> void:
 	if not active or screen != "construction" or $Warehouse.visible or $Expansion.visible or is_instance_valid(build_panel) or (is_instance_valid(dismantle_dialog) and dismantle_dialog.visible):
@@ -449,6 +467,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		if not hold_kind.is_empty() and pointer.distance_to(press_position) > 8 and hold_elapsed < HOLD_SECONDS:
 			hold_cancelled = true
+			SoundEvents.local(self, "build_hold_loop", false)
 			$HoldProgress.hide()
 			backdrop.camera_locked = false
 		if moving:
@@ -523,6 +542,7 @@ func _drop_data(at: Vector2,payload: Variant) -> void:
 		else:selected_id=id;storage_panel.clear_selection();storage_panel.redraw()
 
 	_refresh("物品已摆放为家具，朝向已恢复。" if problem.is_empty() else problem)
+	SoundEvents.result("furniture_place", problem.is_empty())
 
 func forward_inventory_drop(control: Control) -> void:
 	control.set_drag_forwarding(Callable(),func(at: Vector2,payload: Variant):return _can_drop_data(control.get_global_transform_with_canvas()*at,payload),func(at: Vector2,payload: Variant):_drop_data(control.get_global_transform_with_canvas()*at,payload))

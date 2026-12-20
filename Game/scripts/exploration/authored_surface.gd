@@ -67,15 +67,6 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	for warning in warnings:
 		push_warning(warning)
 
-func setup_sound() -> void:
-	footstep_audio = AudioStreamPlayer.new()
-	add_child(footstep_audio)
-	for mode in ["walk", "run"]:
-		var stream := load("res://assets/audio/footsteps/" + mode + "_loop.wav").duplicate() as AudioStreamWAV
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
-		footstep_streams[mode] = stream
-
 func register_street(scene: PackedScene) -> void:
 	var instance := scene.instantiate()
 	var street := instance as Street
@@ -340,24 +331,29 @@ func interact() -> void:
 	match piece.kind:
 		Piece.Kind.LINK:
 			var other := destination(piece)
-			if not other.is_empty(): change_street(other[0], other[1].arrival(other[0]))
+			if not other.is_empty():
+				SoundEvents.play("street_transition")
+				change_street(other[0], other[1].arrival(other[0]))
 		Piece.Kind.STATION:
 			station_confirmation_requested.emit(piece.station_name, piece.station_message, piece.station_picture)
 		Piece.Kind.PICKUP: pickup_requested.emit(loot_slots[piece])
 		Piece.Kind.VEHICLE: vehicle_requested.emit(vehicle_key(piece))
 		Piece.Kind.BUILDING:
 			inside = piece
+			SoundEvents.play("door_building")
 			inside.show_interior(true)
 			player_x = inside.arrival(current_street).x
 		Piece.Kind.INTERIOR_EXIT:
 			player_x = inside.arrival(current_street, "Outside").x
 			inside.show_interior(false)
 			inside = null
+			SoundEvents.play("door_building")
 		Piece.Kind.GARAGE_ENTRY:
 			var garage: Street = garage_entries.get(piece)
 			if garage != null:
 				entered_garage = piece
 				active_garage = garage
+				SoundEvents.play("garage_door")
 				state.enter_trip_shelter()
 				place_player(street_position(garage, garage.spawn()).x)
 		Piece.Kind.GARAGE_EXIT:
@@ -367,10 +363,12 @@ func interact() -> void:
 				if exit_marker != null and current_street.is_ancestor_of(exit_marker):
 					landing = current_street.to_local(exit_marker.global_position)
 				active_garage = null
+				SoundEvents.play("garage_door")
 				entered_garage = null
 				state.leave_trip_shelter()
 				place_player(landing.x)
 	refresh_scene()
+	SoundEvents.zone("amb_garage" if active_garage != null else "amb_interior" if inside != null else "amb_street")
 	moved.emit()
 
 func vehicle_key(piece: Piece) -> String:

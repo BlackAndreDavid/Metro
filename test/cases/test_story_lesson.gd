@@ -44,7 +44,9 @@ func run() -> void:
 	check(s.story.waiting,"stop for terminal")
 	var copy=home.State.new()
 	check(copy.load_data(JSON.parse_string(JSON.stringify(s.save_data())),home.Rail.STATIONS.keys()),"can load pending guidance")
+	home.state.quest_progress_changed.disconnect(home._sync_quests)
 	home.state=copy
+	home._bind_quests()
 	s=copy
 	d.bind_state()
 	await tick()
@@ -108,7 +110,7 @@ func run() -> void:
 	home.map_scene.select_station("同济大学")
 	await tick()
 	check(d.active_id=="B09","first comparison")
-	var panel = home.map_scene.view.get_node("InfoPanel")
+	var panel = home.map_scene._info_panel()
 	var move = panel.get_node("MoveButton")
 	check(move.disabled, "comparison must finish before departure")
 	home.map_scene.select_station("国权路")
@@ -144,6 +146,7 @@ func run() -> void:
 	await tick()
 	check(d.active_id=="B16","skills page")
 	flush("B16")
+	check(home.quest_toast.pending.size() == 4, "lesson registers four tasks before next frame")
 	check(s.has_story("independent") and s.auto_repair_level==0,"hang up without paying tuition")
 	check(s.tutorial_allows_travel("国权路"), "other stations unlock on completion")
 	home.show_cabin()
@@ -175,6 +178,7 @@ func run() -> void:
 	flush("D08")
 	check(s.has_story("cell") and d.carry("ration").is_empty(),"cell counted and food consumed")
 	home.queue_free()
+	await create_timer(1.0).timeout
 	await tick()
 	print("STORY_LESSON: %d checks, %d failures" % [checks,failures])
 	quit(1 if failures else 0)

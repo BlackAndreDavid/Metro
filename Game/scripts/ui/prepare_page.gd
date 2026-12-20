@@ -1,4 +1,6 @@
 extends "res://scripts/ui/psd_viewport_ui.gd"
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## PSD-faithful 3840x2160 prepare-re.psd departure setup scene with draggable 6x7 locker viewport
 ## ("可自由拖动查看完整范围"), unlocked/locked bag grid, equipment bar, suit selection, and launch button.
 
@@ -97,12 +99,14 @@ func configure(owner_home: Control, message: String = "") -> void:
 	_suit_normal_bg = add_tex(r, "SuitNormalBg", TEX_DIR + "suit_btn_normal.png", sn)
 	var sn_lbl := add_lbl(r, "SuitNormalLbl", "普通防护服", sn, "Medium", 48.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "SuitNormalBtn", sn, func():
+		if home.loadout.get("heavy",false): SoundEvents.play("suit_toggle")
 		home.loadout["heavy"] = false
 		_refresh_suits()
 	, [_suit_normal_bg, sn_lbl])
 	_suit_heavy_bg = add_tex(r, "SuitHeavyBg", TEX_DIR + "suit_btn_heavy.png", sh)
 	var sh_lbl := add_lbl(r, "SuitHeavyLbl", "高级防护服", sh, "Medium", 48.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "SuitHeavyBtn", sh, func():
+		if not home.loadout.get("heavy",false): SoundEvents.play("suit_toggle")
 		home.loadout["heavy"] = true
 		_refresh_suits()
 	, [_suit_heavy_bg, sh_lbl])
@@ -120,13 +124,12 @@ func configure(owner_home: Control, message: String = "") -> void:
 		message = home.NO_AUTHORED_STREET
 
 	if state.story.get("enabled",false):
-		var light := Button.new()
-		light.name = "StoryLight"
-		light.position = Vector2(1520,1550)
-		light.size = Vector2(800,114)
-		light.add_theme_font_size_override("font_size",45)
+		var light_rect := Rect2(1520, 1550, 800, 114)
+		var light_bg := add_tex(r, "StoryLightBg", "res://assets/textures/ui_load/wide_btn.png", light_rect)
+		var light_lbl := add_lbl(r, "StoryLightLbl", "", light_rect, "Medium", 44.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+		var light := Helper.make_invisible_btn(r, "StoryLight", light_rect, Callable(), [light_bg, light_lbl])
+		light.set_meta("label_node", light_lbl)
 		light.pressed.connect(_take_light.bind(light))
-		r.add_child(light)
 		_refresh_light(light)
 
 	# Back button top-left (dark badge so text is crisp over ceiling handrail)
@@ -153,12 +156,18 @@ func configure(owner_home: Control, message: String = "") -> void:
 
 
 func _refresh_light(button: Button) -> void:
+	var txt := ""
 	if not state.carried_tools().light:
-		button.text = "带上手电筒"
+		txt = "带上手电筒"
 	elif state.installed_charge <= 0:
-		button.text = "装入七号电池"
+		txt = "装入七号电池"
 	else:
-		button.text = "手电筒已携带   %d%%" % state.installed_charge
+		txt = "手电筒已携带   %d%%" % state.installed_charge
+	var lbl := button.get_meta("label_node") as Label if button.has_meta("label_node") else null
+	if lbl != null:
+		lbl.text = txt
+	else:
+		button.text = txt
 
 func _take_light(button: Button) -> void:
 	if not state.carried_tools().light:
@@ -168,14 +177,19 @@ func _take_light(button: Button) -> void:
 				var pos: Dictionary = state.first_free_placement("flashlight","bag")
 				if pos.is_empty():
 					_status_lbl.text = "请先在背包中腾出空位。"
+					SoundEvents.play("ui_error")
 					return
 				var sel := {"source":source,"id":item.id,"rotated":pos.rotated}
-				if state.place(sel,"bag",pos.cell): refresh_inventory("已带上手电筒。")
+				if state.place(sel,"bag",pos.cell):
+					SoundEvents.play("item_place_ui")
+					refresh_inventory("已带上手电筒。")
 				_refresh_light(button)
 				return
 		_status_lbl.text = "储物柜和预备仓库里没有手电筒。"
+		SoundEvents.play("ui_error")
 	elif state.installed_charge <= 0:
 		var problem: String = state.replace_battery()
+		SoundEvents.result("battery_swap", problem.is_empty())
 		refresh_inventory("电池安装成功。" if problem.is_empty() else problem)
 	_refresh_light(button)
 
@@ -193,8 +207,10 @@ func _on_drop(payload: Dictionary, target: String, cell: Vector2i) -> void:
 	var sel := {"source": str(payload.source), "id": int(payload.id), "rotated": bool(payload.get("rotated", false)), "mirrored": bool(payload.get("mirrored", false))}
 	if state.place(sel, target, cell):
 		refresh_inventory("已放置物品。")
+		SoundEvents.play("item_place_ui")
 	else:
 		_status_lbl.text = "该位置无法放置，请旋转或选择其他空位。"
+		SoundEvents.play("ui_error")
 
 
 func refresh_inventory(message: String = "") -> void:

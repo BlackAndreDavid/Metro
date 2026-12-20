@@ -27,6 +27,7 @@ func run() -> void:
 	var home = load("res://scenes/game/home.tscn").instantiate()
 	home.use_authored_cabin = false
 	root.add_child(home)
+	current_scene = home
 	await process_frame
 	home.state.place_furniture("computer", home.state.Furniture.default_placement("computer"))
 	home.state.place_furniture("bed", home.state.Furniture.default_placement("bed"))
@@ -106,24 +107,26 @@ func run() -> void:
 	home.show_settings()
 	check(paused, "settings pauses gameplay")
 	var panel = home.settings_panel
-	check(panel.get_node("Center/Panel/Margin/Items/Return").visible, "return menu integrated")
+	check(panel.get_node("SettingsViewportHost/ViewportContainer/Viewport/Root3840/ReturnBtn").visible, "return menu integrated")
 	panel.volume.value = 0.4
 	var config := ConfigFile.new()
 	check(config.load("user://settings.cfg") == OK and is_equal_approx(config.get_value("audio", "volume"), 0.4), "volume saved")
 	panel.fullscreen.button_pressed = not panel.fullscreen.button_pressed
 	config.load("user://settings.cfg")
 	check(config.get_value("display", "fullscreen") == panel.fullscreen.button_pressed, "fullscreen preference saved")
-	panel.get_node("Center/Panel/Margin/Items/Return").pressed.emit()
-	check(home.has_node("ReturnConfirmation") and paused, "settings return opens confirmation while paused")
-	home.get_node("ReturnConfirmation").canceled.emit()
-	check(is_instance_valid(home.settings_panel) and paused, "cancel return keeps settings open")
 	await create_timer(0.12).timeout
 	panel.close()
 	check(not paused, "settings resumes gameplay")
 	check(absi(home.state.remaining_ms() - remaining) < 80, "settings time excluded from trip deadline")
 	home.return_to_cabin()
 	check(home.screen == "cabin" and not home.state.trip_active, "return from exploration")
-	home.queue_free()
+	await process_frame
+	home.show_settings()
+	home.settings_panel.get_node("SettingsViewportHost/ViewportContainer/Viewport/Root3840/ReturnBtn").pressed.emit()
+	check(not home.has_node("ReturnConfirmation") and not paused, "return skips confirmation and clears pause")
+	for frame in 3: await process_frame
+	check(current_scene != null and current_scene.scene_file_path == "res://scenes/ui/main_menu.tscn", "return switches to main menu")
+	if is_instance_valid(current_scene): current_scene.queue_free()
 	await process_frame
 	print("HOME_FLOW: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

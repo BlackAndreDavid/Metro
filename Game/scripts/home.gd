@@ -1,5 +1,7 @@
 extends "res://scripts/ui/ui_builder.gd"
 
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
+
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const CargoGrid = preload("res://scripts/cargo_grid.gd")
@@ -51,6 +53,17 @@ const Construction = preload("res://scripts/construction/construction_mode.gd")
 const CONSTRUCTION_SCENE = preload("res://scenes/construction/construction_mode.tscn")
 var construction: Construction
 var story: Node
+const Quests = preload("res://scripts/core/quest_system.gd")
+const QuestToast = preload("res://scripts/ui/quest_toast.gd")
+var quest_toast := QuestToast.new()
+
+func _bind_quests() -> void:
+	quest_toast.reset()
+	Quests.sync(state, false)
+	state.quest_progress_changed.connect(_sync_quests)
+
+func _sync_quests() -> void:
+	quest_toast.enqueue(Quests.sync(state))
 
 func _ready() -> void:
 	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
@@ -75,11 +88,13 @@ func _ready() -> void:
 	var has_save := FileAccess.file_exists(save_path)
 	var loaded := state.load_cabin(save_path, Rail.STATIONS.keys())
 	story.setup(self)
+	add_child(quest_toast)
+	_bind_quests()
 	if not state.game_over_reason.is_empty():
 		show_game_over()
-	elif not FileAccess.file_exists(save_path + ".rules_seen"):
-		show_rules("读取存档失败，已开始新游戏。" if has_save and not loaded else "")
 	else:
+		if state.day == 1 and not story.enabled and not has_save:
+			story.start()
 		show_cabin("读取存档失败，已开始新游戏。" if has_save and not loaded else "")
 
 var sheet_delay := 0.0
@@ -103,6 +118,7 @@ func _process(delta: float) -> void:
 		else: state.flashlight_on = false
 		state.tick_flashlight(delta)
 		if was_lit != state.flashlight_on:
+			if was_lit and state.installed_charge <= 0: SoundEvents.play("flashlight_empty")
 			refresh_surface_light()
 			report("光照充足，手电已自动关闭。" if state.installed_charge > 0 else "手电筒电池已耗尽。")
 		elif charge != state.installed_charge:
@@ -144,6 +160,7 @@ func _input(event: InputEvent) -> void:
 				state.flashlight_on = false
 				problem = "当前光照充足，手电无需开启。"
 			else: problem = state.toggle_flashlight()
+			SoundEvents.result("flashlight_toggle", problem.is_empty())
 			refresh_surface_light()
 			report(problem)
 	elif event.keycode == KEY_ESCAPE and is_instance_valid(vehicle_panel):
@@ -227,6 +244,7 @@ func begin_page(kind: String, scene: PackedScene = null) -> void:
 	if is_instance_valid(construction):
 		construction.on_page_changed(kind)
 	screen = kind
+	SoundEvents.zone("amb_street" if kind == "surface" else "amb_cabin")
 	selection = {}
 	grids.clear()
 	status = null
@@ -295,6 +313,7 @@ func show_skills(message: String = "") -> void:
 
 func enroll_course(level: int) -> void:
 	var problem := state.enroll_auto_repair(level)
+	SoundEvents.result("skill_enroll", problem.is_empty())
 	var message := "已掌握汽修 %d 级。" % level
 	if level == 1:
 		message += " 培训点已发放扳手，可在出站时携带。"
@@ -303,6 +322,10 @@ func enroll_course(level: int) -> void:
 func close_overlay_ui() -> void:
 	if is_instance_valid(active_overlay_ui):
 		var old_ov := active_overlay_ui
+		match old_ov.name:
+			&"BagOverlay": SoundEvents.play("bag_close")
+			&"LockerOverlay": SoundEvents.play("locker_close")
+			_: SoundEvents.play("ui_close")
 		active_overlay_ui = null
 		var tr := get_node_or_null("/root/SceneTransition")
 		if tr != null:
@@ -318,6 +341,11 @@ func open_overlay_ui(node: Control) -> void:
 	close_overlay_ui()
 	active_overlay_ui = node
 	add_child(node)
+	match node.name:
+		&"BagOverlay": SoundEvents.play("bag_open")
+		&"LockerOverlay": SoundEvents.play("locker_open")
+		&"GameOverOverlay": pass
+		_: SoundEvents.play("ui_panel_open")
 	if has_node("SettingsButton"):
 		move_child(node, $SettingsButton.get_index())
 	var tr := get_node_or_null("/root/SceneTransition")
@@ -442,6 +470,7 @@ func added_debt_note(previous_debt: float) -> String:
 func charge_vehicle(requested: float) -> void:
 	var previous_debt := state.debt
 	var amount := state.charge_car(requested)
+	SoundEvents.result("charge_car", amount > 0.0)
 	var message := "已充入 %s 度%s" % [energy_text(amount), added_debt_note(previous_debt)]
 	show_charger(message if amount > 0.0 else "当前无法向车辆充电。")
 
@@ -489,6 +518,7 @@ func charge_row(parent: Control, title: String, id: int, charge: int, bounds: Re
 
 func charge_battery(id: int) -> void:
 	var problem := state.recharge_battery(id)
+	SoundEvents.result("charge_battery", problem.is_empty())
 	show_battery_charger("电池已充满。" if problem.is_empty() else problem)
 
 func find_charger() -> void:
@@ -534,13 +564,16 @@ func sleep_and_save() -> void:
 	var err := state.save_next_day(save_path)
 	if err == OK:
 		if state.game_over_reason.is_empty():
+			SoundEvents.play("rest_sleep")
 			show_cabin("已保存 · %s" % state.date_text())
 		else:
 			show_game_over()
 	else:
+		SoundEvents.play("ui_error")
 		report("存档写入失败（%s）。" % error_string(err))
 
 func show_game_over() -> void:
+	SoundEvents.play("game_over")
 	if use_authored_cabin and state.carriage_count == 1:
 		var ov := preload("res://scripts/ui/gameover_overlay.gd").new()
 		ov.name = "GameOverOverlay"
@@ -565,7 +598,9 @@ func restart_game() -> void:
 	if err != OK:
 		report("新存档写入失败（%s）。" % error_string(err))
 		return
+	state.quest_progress_changed.disconnect(_sync_quests)
 	state = fresh
+	_bind_quests()
 	story.bind_state()
 	focused_carriage = 0
 	_saved_cabin_view.clear()
@@ -584,12 +619,14 @@ func set_trade_supplies(enabled: bool) -> void:
 func buy_item(kind: String) -> void:
 	var previous_debt := state.debt
 	var problem := state.purchase(kind)
+	SoundEvents.result("trade_complete", problem.is_empty())
 	var message := "已购买 %s，放入背包%s" % [state.item_name(kind), added_debt_note(previous_debt)]
 	show_trade(message if problem.is_empty() else problem)
 
 func sell_item(id: int) -> void:
 	var old_debt := state.debt
 	var amount := state.sell(id)
+	SoundEvents.result("trade_complete", amount > 0)
 	var payment := snappedf(old_debt - state.debt, 0.1)
 	if amount <= 0:
 		show_trade("当前无法出售，请查看本站收购范围和额度。")
@@ -682,6 +719,7 @@ func show_locker(message: String = "") -> void:
 		open_overlay_ui(ov)
 		return
 	begin_page("locker")
+	if message.is_empty(): SoundEvents.play("locker_open")
 	var panel := modal("柜子与背包", Rect2(130, 113, 1020, 495))
 	preload("res://scripts/ui/metro_artwork.gd").add_to(panel)
 	panel.add_theme_stylebox_override("panel", style(Color("28282cde"), Color("aaa5ad")))
@@ -718,6 +756,7 @@ func select_cargo(source: String, id: int) -> void:
 	if entry.is_empty():
 		return
 	selection = {"source": source, "id": id, "rotated": entry.rotated, "mirrored": entry.get("mirrored",false)}
+	SoundEvents.play("item_pickup_ui")
 	update_cargo_preview()
 
 func clear_selection() -> void:
@@ -728,10 +767,12 @@ func clear_selection() -> void:
 
 func rotate_selection() -> void:
 	selection.rotated = not selection.rotated
+	SoundEvents.play("item_rotate")
 	update_cargo_preview()
 
 func flip_selection() -> void:
 	selection.mirrored = not selection.get("mirrored",false)
+	SoundEvents.play("item_rotate")
 	update_cargo_preview()
 
 func update_cargo_preview() -> void:
@@ -769,11 +810,13 @@ func move_cargo(target: String, cell: Vector2i) -> void:
 		if target == "battery":
 			problem = "从背包选择七号电池，再放入手电筒。"
 		report(problem)
+		SoundEvents.play("ui_error")
 		return
 	if check_trip_timeout():
 		return
 	var container_name: String = {"locker": "柜子", "preparation":"预备仓库", "bag": "背包", "battery": "手电筒","pocket":"口袋","active":"主动位","backpack":"背包装备位"}.get(target,target)
 	var message := "%s 已放入%s。" % [state.item_name(entry.kind), container_name]
+	SoundEvents.play("pickup_world" if selection.source == "ground" else "item_place_ui")
 	if screen == "locker":
 		show_locker(message)
 	elif screen == "gear":
@@ -808,6 +851,7 @@ func swap_battery() -> void:
 	if check_trip_timeout():
 		return
 	var problem := state.replace_battery()
+	SoundEvents.result("battery_swap", problem.is_empty())
 	var message := "已更换七号电池 · %s。" % installed_battery_text() if problem.is_empty() else problem
 	if screen == "surface":
 		show_surface(message)
@@ -821,9 +865,11 @@ func choose_gear(key: String, enabled: bool) -> void:
 func confirm_departure() -> void:
 	if not STREET_DISTRICT.has_station(state.station):
 		report(NO_AUTHORED_STREET)
+		SoundEvents.play("ui_error")
 		return
 	var previous_debt := state.debt
 	var problem := state.depart(loadout, Rail.station_info(state.station).radiation, state.station)
+	SoundEvents.result("depart_start", problem.is_empty())
 	if not problem.is_empty():
 		report(problem)
 		return
@@ -842,6 +888,7 @@ func preview_shared_map() -> void:
 	var station := SharedMap.station_node(state.station, portals[state.station], level)
 	var loot_station: String = level.get("loot_station", state.station)
 	var problem := state.depart(loadout, station.radiation, loot_station)
+	SoundEvents.result("depart_start", problem.is_empty())
 	station.free()
 	if problem.is_empty():
 		if not level.is_empty():
@@ -876,9 +923,11 @@ func pick_up_surface_item(slot: int) -> void:
 	if kind.is_empty():
 		return
 	if not state.pick_up_ground(slot):
+		SoundEvents.play("ui_error")
 		report("随身储物格没有合适的空位。")
 		return
 	show_surface("已拾取%s，放入背包。" % state.item_name(kind))
+	SoundEvents.play("pickup_world")
 
 func close_vehicle() -> void:
 	if is_instance_valid(vehicle_panel):
@@ -888,46 +937,39 @@ func close_vehicle() -> void:
 	if is_instance_valid(surface_block):
 		surface_block.inspecting_vehicle = false
 
-func show_vehicle(vehicle_id: String) -> void:
+func show_vehicle(vehicle_id: String, message: String = "", is_error: bool = false) -> void:
 	if check_trip_timeout() or surface_block.nearby_vehicle() != vehicle_id:
 		return
-	close_vehicle()
 	clear_selection()
 	surface_block.inspecting_vehicle = true
-	var frame := Panel.new()
-	frame.name = "VehicleParts"
-	frame.add_theme_stylebox_override("panel", style(DARK, AMBER))
-	put(view.interaction_panels, frame, Rect2(170, 278, 489, 298))
-	vehicle_panel = frame
-	label(frame, "废弃汽车", Rect2(19, 12, 230, 31), 22)
-	var equipped: bool = state.gear.wrench_equipped
-	var caption := "汽修 %d 级 · 扳手已装备" % state.auto_repair_level if equipped else "汽修 %d 级 · 需要装备扳手" % state.auto_repair_level
-	label(frame, caption, Rect2(20, 43, 350, 23), 15, MINT if equipped else AMBER)
-	var close_button := action(frame, "关闭", Rect2(406, 14, 64, 34), close_vehicle)
-	close_button.name = "Close"
-	var y := 72
-	for course in AutoRepair.COURSES:
-		for kind in course.parts:
-			var required := AutoRepair.required_level(kind)
-			var taken := state.vehicle_part_taken(vehicle_id, kind)
-			var caption_right := "已拆除" if taken else "需汽修 %d 级" % required if state.auto_repair_level < required else "拆下并收纳"
-			var dimensions := state.footprint(kind)
-			plate(frame, Rect2(19, y, 451, 39), Color("2e283e"), BORDER)
-			label(frame, "%s   %d×%d 格" % [state.item_name(kind), dimensions.x, dimensions.y], Rect2(29, y, 250, 39), 15, state.rarity_color(kind) if not taken else MUTED)
-			var button := action(frame, caption_right, Rect2(315, y + 3, 148, 33), take_vehicle_part.bind(vehicle_id, kind))
-			button.disabled = not equipped or taken or state.auto_repair_level < required
-			y += 43
+	if is_instance_valid(vehicle_panel) and vehicle_panel.get("vehicle_id") == vehicle_id and vehicle_panel.has_method("refresh"):
+		vehicle_panel.refresh(message, is_error)
+		return
+	close_vehicle()
+	surface_block.inspecting_vehicle = true
+	var ov := preload("res://scripts/ui/vehicle_overlay.gd").new()
+	ov.name = "VehicleParts"
+	view.interaction_panels.add_child(ov)
+	ov.configure(self, vehicle_id, message)
+	ov.closed.connect(close_vehicle)
+	ov.part_requested.connect(func(kind: String): take_vehicle_part(vehicle_id, kind))
+	vehicle_panel = ov
+	SoundEvents.play("vehicle_open")
 
 func take_vehicle_part(vehicle_id: String, kind: String) -> void:
 	if check_trip_timeout() or surface_block.nearby_vehicle() != vehicle_id:
 		return
 	var problem := state.salvage_vehicle_part(vehicle_id, kind)
+	SoundEvents.result("vehicle_salvage", problem.is_empty())
 	if not problem.is_empty():
 		report(problem)
+		if is_instance_valid(vehicle_panel) and vehicle_panel.has_method("refresh"):
+			vehicle_panel.refresh(problem, true)
 		return
+	var msg := "已拆下%s，放入背包。" % state.item_name(kind)
 	show_surface()
-	show_vehicle(vehicle_id)
-	report("已拆下%s，放入背包。" % state.item_name(kind))
+	show_vehicle(vehicle_id, msg, false)
+	report(msg)
 
 func update_surface_position() -> void:
 	var cell: Vector2i = surface_block.cell()
@@ -953,6 +995,7 @@ func extract_from_block(destination: String) -> void:
 	destination = station.station_name
 	var cost := state.extraction_cost(destination)
 	var problem := state.extract_at(destination)
+	SoundEvents.result("extract_confirm", problem.is_empty())
 	if not problem.is_empty():
 		report(problem)
 		return
@@ -1039,6 +1082,7 @@ func return_to_cabin() -> void:
 	if check_trip_timeout():
 		return
 	state.end_trip()
+	SoundEvents.play("extract_confirm")
 	show_cabin("已返回 %s。" % state.station)
 
 func update_trip_clock() -> void:
@@ -1059,22 +1103,17 @@ func check_trip_timeout() -> bool:
 	if not state.trip_active or state.remaining_ms() > 0:
 		return false
 	var fee := state.fail_trip()
+	SoundEvents.play("trip_timeout")
 	story.notify("timeout")
 	var debt_text := " · 尚欠 %s 度" % str(state.debt) if state.debt > 0.0 else ""
 	show_cabin("外出超时 · %s · 防护服赔偿 %d 度%s" % ["口袋物品保留" if story.enabled else "携带物品全部丢失", fee, debt_text])
 	return true
 
 func return_to_menu() -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.name = "ReturnConfirmation"
-	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
-	dialog.dialog_text = "返回主菜单？未在床铺保存的进度将丢失。"
-	dialog.confirmed.connect(func():
-		close_settings()
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
-	dialog.canceled.connect(dialog.queue_free)
-	add_child(dialog)
-	dialog.popup_centered()
+	close_settings()
+	get_tree().paused = false
+	SoundEvents.play("scene_transition")
+	get_tree().change_scene_to_file.call_deferred("res://scenes/ui/main_menu.tscn")
 
 func show_settings() -> void:
 	if is_instance_valid(settings_panel):
@@ -1105,6 +1144,7 @@ func equip_selected_active(id: int = -1, source: String = "") -> void:
 		id = int(selection.id)
 	if source.is_empty():source=selection.get("source","bag")
 	var problem := state.equip_active(id,source)
+	SoundEvents.result("item_place_ui", problem.is_empty())
 	if problem.is_empty():
 		clear_selection()
 		if screen=="gear":gear_page().refresh_inventory("道具已装备，不再占用储物格。")
@@ -1116,6 +1156,7 @@ func equip_selected_active(id: int = -1, source: String = "") -> void:
 func unequip_active_item() -> void:
 	if check_trip_timeout(): return
 	var problem := state.unequip_active()
+	SoundEvents.result("item_place_ui", problem.is_empty())
 	if problem.is_empty():
 		clear_selection();update_surface_pack(true);report("主动道具已放回背包。")
 	else: report(problem)
@@ -1123,6 +1164,7 @@ func unequip_active_item() -> void:
 func use_active_item() -> void:
 	if check_trip_timeout(): return
 	var problem := state.use_active()
+	SoundEvents.result("active_item_use", problem.is_empty())
 	if problem.is_empty():
 		clear_selection();update_surface_pack(true);report("已使用主动道具。")
 	else: report(problem)
@@ -1130,6 +1172,7 @@ func use_active_item() -> void:
 func sort_cargo(container:String)->void:
 	if check_trip_timeout():return
 	var problem:=state.sort_container(container)
+	SoundEvents.result("item_sort", problem.is_empty())
 	clear_selection()
 	if screen=="locker":show_locker(problem if not problem.is_empty() else "整理完成，物品数量与状态已保留。")
 	elif screen=="gear":gear_page().refresh_inventory(problem if not problem.is_empty() else "整理完成。")
@@ -1145,6 +1188,7 @@ func quick_place_selected()->void:
 	if source == "bag":
 		target = "preparation" if screen == "gear" and gear_page() == view else "locker"
 	var problem:=state.auto_place(selection,target)
+	SoundEvents.result("item_place_ui", problem.is_empty())
 	if problem.is_empty():clear_selection()
 	if screen=="locker":show_locker(problem if not problem.is_empty() else "物品已自动放置。")
 	elif screen=="gear":gear_page().refresh_inventory(problem if not problem.is_empty() else "物品已自动放置。")
@@ -1164,6 +1208,7 @@ func quick_pickup_slots(slots:Array)->int:
 	for slot in slots:
 		if surface_block.can_take(int(slot)) and state.pick_up_ground(int(slot)):count+=1
 	if count>0:
+		SoundEvents.play("pickup_world")
 		clear_selection();update_surface_pack(true);surface_block.update_interaction_visuals()
 	return count
 
@@ -1176,3 +1221,6 @@ func toggle_equipped_bag() -> void:
 	if state.backpack_item.is_empty():report("请先装备背包物品。");return
 	if screen=="gear":gear_page().toggle_bag()
 	elif screen=="surface":view.toggle_pack()
+
+func _exit_tree() -> void:
+	SoundEvents.zone("")

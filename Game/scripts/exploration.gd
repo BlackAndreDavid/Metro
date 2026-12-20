@@ -1,10 +1,14 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## Instanced by Home with its existing state. Edit the .tscn for page layout.
 const HudOverlayScript = preload("res://scripts/ui/exploration_hud_overlay.gd")
 const ConfirmOverlayScript = preload("res://scripts/ui/confirm_extract_overlay.gd")
 
 var controller: Control
 var pack_open := false
+var _exhausted := false
+var _tick := -1
 var time_fill:StyleBoxFlat
 var time_tint:=Color.TRANSPARENT
 var _hud_overlay: Control
@@ -110,15 +114,20 @@ func show_npc(id: String) -> void:
 
 func update_stamina(value: float, running: bool, slowed: float) -> void:
 	$Stamina.value = value
+	var tired: bool = $StreetFrame/SurfaceBlock.motion.exhausted
+	if tired and not _exhausted: SoundEvents.play("stamina_exhaust")
+	_exhausted = tired
 	$StaminaLabel.text = "体力 %d / 100 · %s" % [int(value),"减速 %.1fs" % slowed if slowed > 0 else "跑步" if running else "松开Shift恢复" if $StreetFrame/SurfaceBlock.motion.exhausted else "Shift跑步"]
 	if _hud_overlay != null:
 		_hud_overlay.update_stamina(value, running, slowed, $StreetFrame/SurfaceBlock.motion.exhausted)
 
 func on_player_attacked(seconds: float) -> void:
 	controller.report("遭到扑击：探索时间减少%d秒，暂时减速。" % int(seconds))
+	SoundEvents.play("player_hit")
 
 func show_cabinet(id: String) -> void:
 	if $StreetFrame/SurfaceBlock.inspecting_container: return
+	SoundEvents.play("cabinet_open")
 	var panel := preload("res://scripts/exploration/container_panel.gd").new()
 	interaction_panels.add_child(panel)
 	panel.setup(controller.state,$StreetFrame/SurfaceBlock,controller,id)
@@ -128,6 +137,7 @@ func toggle_pack() -> void:
 
 func set_pack_open(value: bool) -> void:
 	if value and controller.state.backpack_item.is_empty():controller.report("未装备背包，仅可使用装备格。");return
+	if pack_open != value: SoundEvents.play("bag_open" if value else "bag_close")
 	pack_open = value
 	$PackAnchor.visible = value
 	$StreetFrame/SurfaceBlock.inspecting_pack = value
@@ -152,6 +162,10 @@ func update_countdown(remaining:int,total:int) -> void:
 	setup_clock()
 	$TimeBattery.max_value=maxi(1,total);$TimeBattery.value=remaining
 	var ratio:=float(remaining)/maxi(1,total)
+	var seconds := ceili(remaining / 1000.0)
+	if ratio <= .15 and seconds > 0 and seconds != _tick and controller != null and controller.state.sheltered_ms < 0:
+		SoundEvents.play("countdown_tick")
+		_tick = seconds
 	time_tint=Color("ed7169") if ratio<=.15 else Color("f0c96a") if ratio<=.5 else Color("82d9ad")
 	time_fill.bg_color=time_tint;$Timer.add_theme_color_override("font_color",time_tint)
 	if _hud_overlay != null:

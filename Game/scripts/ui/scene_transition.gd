@@ -1,4 +1,6 @@
 extends CanvasLayer
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## Global fade-out / fade-in + terminal loading transition layer.
 ## Ensures heavy screens (computer desktop / full metro map) show a sleek animated loading curtain
 ## until assets & first GPU frames finish, then smoothly fade in. Zero-blocking in headless mode.
@@ -115,6 +117,7 @@ func _cancel() -> void:
 
 
 func fade_to_scene(path: String, duration: float = 0.22) -> void:
+	SoundEvents.play("scene_transition")
 	if DisplayServer.get_name() == "headless":
 		get_tree().change_scene_to_file(path)
 		return
@@ -141,6 +144,7 @@ func fade_to_scene(path: String, duration: float = 0.22) -> void:
 
 
 func open_with_loading(caption: String, build_action: Callable, min_hold: float = 0.28, fade_out_dur: float = 0.22) -> void:
+	SoundEvents.play("terminal_boot")
 	## Plays a sleek animated loading curtain while heavy resources (computer desktop / full metro map)
 	## finish loading & warming up their first 2 GPU frames, then fades out smoothly.
 	if DisplayServer.get_name() == "headless":
