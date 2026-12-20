@@ -1,0 +1,101 @@
+{
+  "quests": [
+    {
+      "id": "a_sell_material",
+      "group": "小 A 的待办",
+      "title": "出售一件材料类货物",
+      "progress_text": "在交易窗口卖出一件材料，带教期间售出也算。",
+      "unlock": "independent",
+      "complete": "sold",
+      "station_hint": "",
+      "reward": "",
+      "tag": "1 / 4",
+      "toast_title": "新任务接取",
+      "toast_body": "在交易窗口卖出一件材料，带教期间售出也算。"
+    },
+    {
+      "id": "a_explore_shelter",
+      "group": "小 A 的待办",
+      "title": "独立探索一处临时庇护所",
+      "progress_text": "独自出站，进入地表的临时庇护所。",
+      "unlock": "independent",
+      "complete": "explored",
+      "station_hint": "",
+      "reward": "",
+      "tag": "2 / 4",
+      "toast_title": "新任务接取",
+      "toast_body": "独自出站，进入地表的临时庇护所。"
+    },
+    {
+      "id": "a_shelter_battery",
+      "group": "小 A 的待办",
+      "title": "获得一枚防护服备用电芯",
+      "progress_text": "在临时庇护所寻找备用电芯。",
+      "unlock": "independent",
+      "complete": "cell",
+      "station_hint": "",
+      "reward": "",
+      "tag": "3 / 4",
+      "toast_title": "新任务接取",
+      "toast_body": "在临时庇护所寻找备用电芯。"
+    },
+    {
+      "id": "a_auto_repair_2",
+      "group": "小 A 的待办",
+      "title": "将汽车修理技能升至 2 级",
+      "progress_text": "前往同济大学站参加汽修培训。",
+      "unlock": "independent",
+      "repair_level": 2,
+      "station_hint": "同济大学",
+      "reward": "",
+      "tag": "4 / 4",
+      "toast_title": "新任务接取",
+      "toast_body": "前往同济大学站参加汽修培训。"
+    },
+    {
+      "id": "a_meet_fudan",
+      "group": "小 A 的待办",
+      "title": "到复旦大学站找小 A",
+      "progress_text": "四项待办已办妥，去找小 A 领取通讯模块。",
+      "unlock": "independent",
+      "requires": [
+        "a_sell_material",
+        "a_explore_shelter",
+        "a_shelter_battery",
+        "a_auto_repair_2"
+      ],
+      "complete": "module",
+      "station_hint": "复旦大学",
+      "reward": "车载通讯模块",
+      "tag": "",
+      "toast_title": "新任务接取",
+      "toast_body": "四项待办已办妥，去找小 A 领取通讯模块。"
+    },
+    {
+      "id": "m_fushun_meet",
+      "group": "我的待办 · 紧急委托",
+      "title": "前往抚顺路站面见委托人",
+      "progress_text": "心如止水和医生正在抚顺路站等你。",
+      "unlock": "appointment",
+      "complete": "meeting",
+      "station_hint": "抚顺路",
+      "reward": "",
+      "tag": "1.1",
+      "toast_title": "新任务接取",
+      "toast_body": "心如止水和医生正在抚顺路站等你。"
+    },
+    {
+      "id": "m_hospital_med",
+      "group": "我的待办 · 紧急委托",
+      "title": "去新华医院取药，交回抚顺路站",
+      "progress_text": "攒够高级防护服押金。医院区域暂未开放。",
+      "unlock": "meeting",
+      "complete": "hospital_med_done",
+      "station_hint": "新华医院",
+      "reward": "",
+      "tag": "1.2",
+      "toast_title": "新任务接取",
+      "toast_body": "攒够高级防护服押金。医院区域暂未开放。"
+    }
+  ]
+}

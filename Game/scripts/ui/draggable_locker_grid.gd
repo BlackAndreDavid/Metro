@@ -1,4 +1,6 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## Clipped container grid that supports left-drag panning on empty cells + wheel scrolling,
 ## while preserving native left-drag of items for cross-container drag-and-drop.
 
@@ -291,6 +293,7 @@ func _drop_data(at: Vector2, data: Variant) -> void:
 func _quick_transfer(entry: Dictionary) -> void:
 	var target := "bag" if container_name == "locker" else "locker"
 	var problem: String = state.auto_place({"source": container_name, "id": entry.id}, target)
+	SoundEvents.result("item_place_ui", problem.is_empty())
 	if not problem.is_empty():
 		quick_transferred.emit(problem)
 		return
@@ -299,6 +302,7 @@ func _quick_transfer(entry: Dictionary) -> void:
 
 
 class _GridItemCard extends Control:
+	var _carrying := false
 	var grid: Control
 	var entry: Dictionary = {}
 
@@ -315,13 +319,18 @@ class _GridItemCard extends Control:
 	func _get_drag_data(at: Vector2) -> Variant:
 		if grid == null or grid.state == null or not grid.allow_drop: return null
 		grid._on_item_hover(entry, get_rect(), false)
+		_carrying = true
 		Helper.start_item_drag(self, at)
+		SoundEvents.play("item_pickup_ui")
 		return {"source": grid.container_name, "id": int(entry.id), "kind": str(entry.kind),
 			"rotated": bool(entry.get("rotated", false)), "mirrored": bool(entry.get("mirrored", false)),
 			"grab_cell": Vector2i((at / grid.cell_size).floor())}
 
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_DRAG_END: Helper.finish_item_drag(self)
+		if what == NOTIFICATION_DRAG_END and _carrying:
+			_carrying = false
+			Helper.finish_item_drag(self)
+			if not get_viewport().gui_is_drag_successful(): SoundEvents.play("ui_error")
 
 	# A long item can overlap its old footprint while moving by a single cell.
 	func _can_drop_data(at: Vector2, data: Variant) -> bool:

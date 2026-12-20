@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
+
 signal advance
 signal skip
 signal selected(index: int)
@@ -210,6 +212,7 @@ func _clicked(ev: InputEvent) -> void:
 
 func proceed() -> void:
 	if not is_instance_valid(panel) or controls.visible: return
+	SoundEvents.play("dialogue_advance")
 	if not finished:
 		_finish_text()
 	else:
@@ -234,12 +237,15 @@ func _process(delta: float) -> void:
 	if controls.visible: return
 	elapsed += delta
 	if not finished:
+		var before := words.visible_characters
 		words.visible_characters = int(elapsed * speed) if speed > 0 else -1
+		if floori(words.visible_characters / 3.0) > floori(before / 3.0): SoundEvents.play("dialogue_blip")
 		if speed <= 0 or words.visible_characters >= words.get_total_character_count(): _finish_text()
 	elif auto_delay > 0 and elapsed >= auto_delay:
 		advance.emit()
 
 func options(items: Array, default_name: String) -> void:
+	if not selected.is_connected(_choice_sound): selected.connect(_choice_sound)
 	_finish_text()
 	words.get_parent().get_node("Continue").hide()
 	if style == "portrait":
@@ -251,10 +257,20 @@ func options(items: Array, default_name: String) -> void:
 	controls.show()
 	if not default_name.is_empty():
 		line_edit = LineEdit.new()
-		line_edit.custom_minimum_size.x = 300
+		line_edit.custom_minimum_size = Vector2(320, 44)
 		line_edit.max_length = 8
 		line_edit.text = default_name
-		line_edit.add_theme_font_size_override("font_size",24)
+		line_edit.add_theme_font_size_override("font_size",22)
+		line_edit.add_theme_color_override("font_color", Gold)
+		line_edit.add_theme_color_override("caret_color", Gold)
+		line_edit.add_theme_color_override("selection_color", Color("6f5a87"))
+		var le_box := _box(Ink)
+		le_box.border_color = Gold
+		le_box.set_border_width_all(2)
+		var le_focus := le_box.duplicate() as StyleBoxFlat
+		le_focus.bg_color = Color("3c3452")
+		line_edit.add_theme_stylebox_override("normal", le_box)
+		line_edit.add_theme_stylebox_override("focus", le_focus)
 		controls.add_child(line_edit)
 		line_edit.grab_focus()
 		line_edit.select_all()
@@ -268,6 +284,7 @@ func _submit(value: String) -> void:
 		guide("请先填写名字")
 		return
 	named.emit(value.strip_edges())
+	SoundEvents.play("dialogue_choice")
 
 func guide(text: String) -> void:
 	prompt.visible = not text.is_empty()
@@ -279,3 +296,6 @@ func highlight(rect: Rect2) -> void:
 		frame.position = rect.position - Vector2(4,4)
 		frame.size = rect.size + Vector2(8,8)
 		frame.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0)
+
+func _choice_sound(_index: int) -> void:
+	SoundEvents.play("dialogue_choice")

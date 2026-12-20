@@ -37,5 +37,5 @@ func configure(owner_home: Control) -> void:
 	sb.set_border_width_all(3)
 	btn_bg.add_theme_stylebox_override("panel", sb)
 	r.add_child(btn_bg)
-	add_lbl(r, "RestartLbl", "开始新游戏", btn_r, "Medium", 36.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "RestartBtn", btn_r, func(): restart_requested.emit())
+	var rlbl := add_lbl(r, "RestartLbl", "开始新游戏", btn_r, "Medium", 36.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "RestartBtn", btn_r, func(): restart_requested.emit(), [btn_bg, rlbl])

@@ -69,7 +69,7 @@ func run() -> void:
 			check(rail.highlight_groups[line_key].visible == should_vis, "%s line %s visible=%s expected=%s" % [station, line_key, rail.highlight_groups[line_key].visible, should_vis])
 
 		# Verify panel texts
-		var panel = map.view.get_node("InfoPanel")
+		var panel = map.view.get_node("InfoPanelViewportContainer/InfoPanelViewport/InfoPanel")
 		check(panel.get_node("StationTitle").text.begins_with(station), "%s title updated" % station)
 		check(not panel.get_node("StationSubtitle").text.is_empty(), "%s subtitle updated" % station)
 		check(panel.get_node("DemandScroll/DemandList").get_child_count() > 0, "%s demand rows populated" % station)

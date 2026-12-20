@@ -1,5 +1,7 @@
 # 终末地铁
 
+本目录为 Metro-merged-demo 的独立合并工程。双击上级目录的「启动合并Demo.cmd」开始。参阅[合并版说明](../README.md)、[任务配置](Game/content/quests.json)和[本次验证](../MergeReport/合并与验收.md)。
+
 以末日上海地铁为背景的 Godot 游戏原型。玩家以车厢为据点，在各站之间交易、探索、收集物资并装修车厢。
 
 ## 接手与本地开发

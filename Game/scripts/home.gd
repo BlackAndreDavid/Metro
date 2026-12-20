@@ -51,6 +51,18 @@ var _loaded_pages: Dictionary[String, PackedScene] = {}
 var _street_district: StreetDistrict
 var _authored_station_scenes: Dictionary = {}
 var story: Node
+const Quests = preload("res://scripts/core/quest_system.gd")
+const QuestToast = preload("res://scripts/ui/quest_toast.gd")
+var quest_toast := QuestToast.new()
+
+func _bind_quests() -> void:
+	quest_toast.reset()
+	Quests.sync(state, false)
+	if not state.quest_progress_changed.is_connected(_sync_quests):
+		state.quest_progress_changed.connect(_sync_quests)
+
+func _sync_quests() -> void:
+	quest_toast.enqueue(Quests.sync(state))
 
 func _ready() -> void:
 	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
@@ -77,6 +89,8 @@ func _ready() -> void:
 	story.name = "Dialogue"
 	add_child(story)
 	story.setup(self)
+	add_child(quest_toast)
+	_bind_quests()
 	if not state.game_over_reason.is_empty():
 		show_game_over()
 	elif not FileAccess.file_exists(save_path + ".rules_seen"):
@@ -561,7 +575,9 @@ func restart_game() -> void:
 	if err != OK:
 		report("新存档写入失败（%s）。" % error_string(err))
 		return
+	state.quest_progress_changed.disconnect(_sync_quests)
 	state = fresh
+	_bind_quests()
 	story.bind_state()
 	focused_carriage = 0
 	_saved_cabin_view.clear()

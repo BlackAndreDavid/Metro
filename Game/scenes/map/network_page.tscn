@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/map/psd_rail_map.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/map/connector_overlay.gd" id="2"]
@@ -12,12 +12,17 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_metro_map/dark_angle_0.png" id="10"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_metro_map/dark_angle_1.png" id="11"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_metro_map/screen_frame.png" id="12"]
+[ext_resource type="Shader" path="res://assets/shaders/supersample_downscale.gdshader" id="13"]
 
 [sub_resource type="ShaderMaterial" id="dark_angle_mat"]
 shader = ExtResource("9")
 shader_parameter/layer_b = ExtResource("11")
 shader_parameter/opacity_a = 0.6
 shader_parameter/opacity_b = 0.6
+
+[sub_resource type="ShaderMaterial" id="downscale_mat"]
+shader = ExtResource("13")
+shader_parameter/source_size = Vector2(1206, 2160)
 
 [node name="MapContent" type="Control"]
 texture_filter = 2
@@ -102,211 +107,234 @@ texture = ExtResource("12")
 expand_mode = 1
 stretch_mode = 0
 
-[node name="InfoPanel" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="InfoPanelViewportContainer" type="SubViewportContainer" parent="."]
+material = SubResource("downscale_mat")
+texture_filter = 2
+layout_mode = 0
+offset_left = 878.0
+offset_right = 2084.0
+offset_bottom = 2160.0
+scale = Vector2(0.33333334, 0.33333334)
+mouse_filter = 1
+
+[node name="InfoPanelViewport" type="SubViewport" parent="InfoPanelViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(1206, 2160)
+render_target_update_mode = 4
+
+[node name="InfoPanel" type="Control" parent="InfoPanelViewportContainer/InfoPanelViewport"]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 0
+offset_left = -2634.0
+offset_right = 1206.0
+offset_bottom = 2160.0
 mouse_filter = 2
 
-[node name="StationTitle" type="Label" parent="InfoPanel"]
+[node name="StationTitle" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
+clip_contents = true
 layout_mode = 0
-offset_left = 935.0
-offset_top = 48.0
-offset_right = 1198.0
-offset_bottom = 74.0
+offset_left = 2792.0
+offset_top = 144.0
+offset_right = 3592.0
+offset_bottom = 222.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
 theme_override_colors/font_outline_color = Color(0.945098, 0.352941, 0.141176, 0.65)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 19
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 60
 text = "选择站点"
+horizontal_alignment = 0
 vertical_alignment = 1
-text_overrun_behavior = 3
+clip_text = true
 
-[node name="StationSubtitle" type="Label" parent="InfoPanel"]
+[node name="StationSubtitle" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
+clip_contents = true
 layout_mode = 0
-offset_left = 935.0
-offset_top = 73.0
-offset_right = 1198.0
-offset_bottom = 87.0
+offset_left = 2792.0
+offset_top = 219.0
+offset_right = 3592.0
+offset_bottom = 259.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 0.95)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 24
 text = "Select an interactive station"
+horizontal_alignment = 0
 vertical_alignment = 1
-text_overrun_behavior = 3
+clip_text = true
 
-[node name="HeaderTrade" type="Label" parent="InfoPanel"]
+[node name="HeaderTrade" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 900.33
-offset_top = 111.0
-offset_right = 1224.67
-offset_bottom = 138.33
+offset_left = 2701.0
+offset_top = 333.0
+offset_right = 3674.0
+offset_bottom = 415.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.819608, 0.835294, 0.839216, 1)
-theme_override_font_sizes/font_size = 16
-text = "站内交易表"
+theme_override_font_sizes/font_size = 48
+text = "站内收购表"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="DemandScroll" type="ScrollContainer" parent="InfoPanel"]
+[node name="DemandScroll" type="ScrollContainer" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 906.0
-offset_top = 142.0
-offset_right = 1218.0
-offset_bottom = 252.0
+offset_left = 2720.0
+offset_top = 446.0
+offset_right = 3668.0
+offset_bottom = 798.0
 horizontal_scroll_mode = 0
 
-[node name="DemandList" type="VBoxContainer" parent="InfoPanel/DemandScroll"]
+[node name="DemandList" type="VBoxContainer" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel/DemandScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 1
+theme_override_constants/separation = 3
 
-[node name="HeaderSell" type="Label" parent="InfoPanel"]
+[node name="HeaderSell" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 900.33
-offset_top = 256.67
-offset_right = 1224.67
-offset_bottom = 284.0
+offset_left = 2701.0
+offset_top = 818.0
+offset_right = 3674.0
+offset_bottom = 900.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.819608, 0.835294, 0.839216, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 48
 text = "站内出售表"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="StockScroll" type="ScrollContainer" parent="InfoPanel"]
+[node name="StockScroll" type="ScrollContainer" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 906.0
-offset_top = 287.0
-offset_right = 1218.0
-offset_bottom = 381.0
+offset_left = 2720.0
+offset_top = 928.0
+offset_right = 3668.0
+offset_bottom = 1266.0
 horizontal_scroll_mode = 0
 
-[node name="StockList" type="VBoxContainer" parent="InfoPanel/StockScroll"]
+[node name="StockList" type="VBoxContainer" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel/StockScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 1
+theme_override_constants/separation = 3
 
-[node name="HeaderFacility" type="Label" parent="InfoPanel"]
+[node name="HeaderFacility" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 900.33
-offset_top = 383.67
-offset_right = 1224.67
-offset_bottom = 411.0
+offset_left = 2701.0
+offset_top = 1283.0
+offset_right = 3674.0
+offset_bottom = 1365.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.819608, 0.835294, 0.839216, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 48
 text = "设施与情报"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="FacilityName" type="Label" parent="InfoPanel"]
+[node name="FacilityName" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 907.0
-offset_top = 418.0
-offset_right = 1175.0
-offset_bottom = 437.0
+offset_left = 2720.0
+offset_top = 1398.0
+offset_right = 3530.0
+offset_bottom = 1458.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.203922, 0.168627, 0.266667, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 36
 text = "—"
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="FacilityDetail" type="Label" parent="InfoPanel"]
+[node name="FacilityDetail" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 907.0
-offset_top = 437.0
-offset_right = 1175.0
-offset_bottom = 453.0
+offset_left = 2720.0
+offset_top = 1461.0
+offset_right = 3530.0
+offset_bottom = 1521.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.203922, 0.168627, 0.266667, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 36
 text = ""
 vertical_alignment = 1
 text_overrun_behavior = 3
 
-[node name="LightningIcon" type="TextureRect" parent="InfoPanel"]
+[node name="LightningIcon" type="TextureRect" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 1187.67
-offset_top = 424.0
-offset_right = 1210.0
-offset_bottom = 457.67
+offset_left = 3563.0
+offset_top = 1408.0
+offset_right = 3630.0
+offset_bottom = 1509.0
 mouse_filter = 2
 texture = ExtResource("6")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RadiationTitle" type="Label" parent="InfoPanel"]
+[node name="RadiationTitle" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 907.0
-offset_top = 466.0
-offset_right = 1060.0
-offset_bottom = 484.0
+offset_left = 2720.0
+offset_top = 1524.0
+offset_right = 3150.0
+offset_bottom = 1584.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.203922, 0.168627, 0.266667, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 36
 text = "站外辐射"
 vertical_alignment = 1
 
-[node name="RadiationValue" type="Label" parent="InfoPanel"]
+[node name="RadiationValue" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 1140.0
-offset_top = 466.0
-offset_right = 1216.0
-offset_bottom = 484.0
+offset_left = 3420.0
+offset_top = 1524.0
+offset_right = 3647.0
+offset_bottom = 1584.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.203922, 0.168627, 0.266667, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 36
 text = "—"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="OutsideInfo" type="Label" parent="InfoPanel"]
+[node name="OutsideInfo" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 907.0
-offset_top = 489.0
-offset_right = 1216.0
-offset_bottom = 608.0
+offset_left = 2720.0
+offset_top = 1587.0
+offset_right = 3647.0
+offset_bottom = 1839.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.203922, 0.168627, 0.266667, 1)
-theme_override_font_sizes/font_size = 10
+theme_override_constants/line_spacing = 11
+theme_override_font_sizes/font_size = 36
 text = ""
 autowrap_mode = 3
 
-[node name="MoveButton" type="TextureButton" parent="InfoPanel"]
+[node name="MoveButton" type="TextureButton" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 938.67
-offset_top = 615.67
-offset_right = 1193.33
-offset_bottom = 676.0
+offset_left = 2816.0
+offset_top = 1847.0
+offset_right = 3580.0
+offset_bottom = 2028.0
 mouse_default_cursor_shape = 2
 texture_normal = ExtResource("7")
 ignore_texture_size = true
 stretch_mode = 0
 
-[node name="RouteArrow" type="TextureRect" parent="InfoPanel"]
+[node name="RouteArrow" type="TextureRect" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 1096.33
-offset_top = 589.0
-offset_right = 1173.0
-offset_bottom = 666.33
+offset_left = 3289.0
+offset_top = 1767.0
+offset_right = 3519.0
+offset_bottom = 1999.0
 mouse_filter = 2
 texture = ExtResource("8")
 expand_mode = 1
 stretch_mode = 0
 
-[node name="MoveLabel" type="Label" parent="InfoPanel"]
+[node name="MoveLabel" type="Label" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0
-offset_left = 958.0
-offset_top = 626.0
-offset_right = 1152.0
-offset_bottom = 666.0
+offset_left = 2874.0
+offset_top = 1878.0
+offset_right = 3456.0
+offset_bottom = 1998.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.819608, 0.835294, 0.839216, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 60
 text = "选择目的地"
 horizontal_alignment = 1
 vertical_alignment = 1

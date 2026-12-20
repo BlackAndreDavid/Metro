@@ -1,4 +1,6 @@
 extends "res://scripts/ui/psd_viewport_ui.gd"
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## Transparent carriage-charging.psd overlay (ONLY modal card & buttons above the live carriage!).
 ## Handles both station vehicle charging (show_charger) and in-car battery charging (show_battery_charger).
 
@@ -31,9 +33,7 @@ func configure(owner_home: Control, is_battery: bool = false, message: String = 
 	add_tex(r, "TitleBadge", TEX_DIR + "title_badge.png", tb)
 	add_lbl(r, "Title", "电池充电" if battery_mode else "车辆充电", tb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 
-	var cb := Helper.rect_from(_layout.get("close_btn", [2542, 583, 106, 63]))
-	add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
-	Helper.make_invisible_btn(r, "CloseBtn", cb, func(): closed.emit())
+	add_panel_close(r, pb, func(): closed.emit())
 
 	_body = Control.new()
 	_body.name = "Body"
@@ -70,6 +70,25 @@ func refresh(message: String = "") -> void:
 		_render_vehicle(message)
 
 
+func _charge_amount(amt: float) -> void:
+	var prev: float = state.debt
+	var got: float = state.charge_car(amt)
+	SoundEvents.result("charge_car", got > 0.0)
+	var note := " · 新增欠费 %s 度" % _energy(state.debt - prev) if state.debt > prev else ""
+	refresh("已充入 %s 度%s" % [_energy(got), note] if got > 0.0 else "当前无法充电。")
+
+
+func _update_warn_badge(target_amt: float) -> void:
+	var shortfall: float = state.credit_shortfall(target_amt)
+	if target_amt > 0.0 and shortfall > 0.0:
+		_warn_lbl.text = "将欠费 %s 度" % _energy(shortfall)
+		_warn_badge.visible = true
+		_warn_lbl.visible = true
+	else:
+		_warn_badge.visible = false
+		_warn_lbl.visible = false
+
+
 func _render_vehicle(message: String) -> void:
 	var supply: float = state.charger_stock(state.station)
 	var limit: float = state.car_charge_limit()
@@ -81,30 +100,91 @@ func _render_vehicle(message: String) -> void:
 		add_lbl(_body, "MsgLbl", message, Rect2(1683, 906, 860, 48), "Medium", 36.0, 100, Color("b45309"))
 
 	var btns: Array = _layout.get("action_btns", [[1676, 986, 281, 98], [1973, 986, 281, 98], [2268, 986, 281, 98]])
-	var specs := [
-		["充 30 度", 30.0],
-		["充 100 度", 100.0],
-		["充 %s 度" % _energy(limit), limit],
+	var preset_specs := [
+		[0, "充 30 度", 30.0],
+		[2, "充 %s 度" % _energy(limit), limit],
 	]
-	for i in range(mini(btns.size(), specs.size())):
-		var br := Helper.rect_from(btns[i])
-		var amt: float = float(specs[i][1])
+	for spec in preset_specs:
+		var idx: int = int(spec[0])
+		if idx >= btns.size():
+			continue
+		var br := Helper.rect_from(btns[idx])
+		var amt: float = float(spec[2])
 		var enabled: bool = amt > 0.0 and amt <= limit
-		var bg := add_tex(_body, "BtnBg_%d" % i, TEX_DIR + "action_btn.png", br)
+		var bg := add_tex(_body, "BtnBg_%d" % idx, TEX_DIR + "action_btn.png", br)
 		bg.modulate = Color.WHITE if enabled else Color(1, 1, 1, 0.45)
-		add_lbl(_body, "BtnLbl_%d" % i, str(specs[i][0]), br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var blbl := add_lbl(_body, "BtnLbl_%d" % idx, str(spec[1]), br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 		if enabled:
-			Helper.make_invisible_btn(_body, "Btn_%d" % i, br, func():
-				var prev: float = state.debt
-				var got: float = state.charge_car(amt)
-				var note := " · 新增欠费 %s 度" % _energy(state.debt - prev) if state.debt > prev else ""
-				refresh("已充入 %s 度%s" % [_energy(got), note] if got > 0.0 else "当前无法充电。")
+			Helper.make_invisible_btn(_body, "Btn_%d" % idx, br, func(): _charge_amount(amt), [bg, blbl])
+
+	if btns.size() >= 2:
+		var mid := Helper.rect_from(btns[1])
+		var can_custom: bool = limit > 0.0
+		var gap := 8.0
+		var confirm_w := 92.0
+		var input_w := mid.size.x - gap - confirm_w
+
+		var amt_input := LineEdit.new()
+		amt_input.name = "CustomAmountInput"
+		amt_input.position = mid.position
+		amt_input.size = Vector2(input_w, mid.size.y)
+		amt_input.placeholder_text = "输入度数"
+		amt_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		amt_input.editable = can_custom
+		amt_input.max_length = 6
+		amt_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		amt_input.add_theme_font_override("font", Helper.make_font("Medium", 34.0, 15))
+		amt_input.add_theme_font_size_override("font_size", 34)
+		amt_input.add_theme_color_override("font_color", COLOR_INK)
+		amt_input.add_theme_color_override("font_placeholder_color", Color("8f889c"))
+		amt_input.add_theme_color_override("font_uneditable_color", Color("8f889c"))
+		amt_input.add_theme_color_override("caret_color", COLOR_INK)
+		amt_input.add_theme_color_override("selection_color", Color("d8cce8"))
+		var box_normal := StyleBoxFlat.new()
+		box_normal.bg_color = Color("f6f4f9") if can_custom else Color("e5e2ea")
+		box_normal.border_color = Color("b6afc4")
+		box_normal.set_border_width_all(3)
+		box_normal.set_corner_radius_all(4)
+		box_normal.content_margin_left = 8
+		box_normal.content_margin_right = 8
+		var box_focus := box_normal.duplicate() as StyleBoxFlat
+		box_focus.bg_color = Color.WHITE
+		box_focus.border_color = Color("8f4e4b")
+		amt_input.add_theme_stylebox_override("normal", box_normal)
+		amt_input.add_theme_stylebox_override("focus", box_focus)
+		amt_input.add_theme_stylebox_override("read_only", box_normal)
+		_body.add_child(amt_input)
+
+		var c_rect := Rect2(mid.position.x + input_w + gap, mid.position.y, confirm_w, mid.size.y)
+		var c_bg := add_tex(_body, "CustomChargeBg", TEX_DIR + "action_btn.png", c_rect)
+		c_bg.modulate = Color.WHITE if can_custom else Color(1, 1, 1, 0.45)
+		var c_lbl := add_lbl(_body, "CustomChargeLbl", "充", c_rect, "Medium", 36.0, 15, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+
+		var submit_custom := func():
+			var raw := amt_input.text.strip_edges()
+			if raw.is_empty() or not raw.is_valid_float():
+				SoundEvents.play("ui_error")
+				refresh("请输入有效的充电度数。")
+				return
+			var requested := raw.to_float()
+			if not is_finite(requested) or requested <= 0.0:
+				SoundEvents.play("ui_error")
+				refresh("请输入大于 0 的充电度数。")
+				return
+			_charge_amount(requested)
+
+		if can_custom:
+			Helper.make_invisible_btn(_body, "CustomChargeBtn", c_rect, submit_custom, [c_bg, c_lbl])
+			amt_input.text_submitted.connect(func(_t: String): submit_custom.call())
+			amt_input.text_changed.connect(func(new_text: String):
+				var raw := new_text.strip_edges()
+				if raw.is_valid_float() and raw.to_float() > 0.0:
+					_update_warn_badge(minf(raw.to_float(), limit))
+				else:
+					_update_warn_badge(limit)
 			)
-	var shortfall: float = state.credit_shortfall(limit)
-	if limit > 0.0 and shortfall > 0.0:
-		_warn_lbl.text = "将欠费 %s 度" % _energy(shortfall)
-		_warn_badge.visible = true
-		_warn_lbl.visible = true
+
+	_update_warn_badge(limit)
 
 
 func _render_battery(message: String) -> void:
@@ -127,13 +207,14 @@ func _render_battery(message: String) -> void:
 		var br := Rect2(2268, y - 6, 281, 66)
 		var bg := add_tex(_body, "BatBg_%d" % int(c.id), TEX_DIR + "action_btn.png", br)
 		bg.modulate = Color.WHITE if enabled else Color(1, 1, 1, 0.45)
-		add_lbl(_body, "BatLbl_%d" % int(c.id), ("充满 %s度" % _energy(cost)) if cost > 0.0 else "无需充电", br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var btlbl := add_lbl(_body, "BatLbl_%d" % int(c.id), ("充满 %s度" % _energy(cost)) if cost > 0.0 else "无需充电", br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 		if enabled:
 			var bid := int(c.id)
 			Helper.make_invisible_btn(_body, "BatBtn_%d" % bid, br, func():
 				var problem: String = state.recharge_battery(bid)
+				SoundEvents.result("charge_battery", problem.is_empty())
 				refresh("电池已充满。" if problem.is_empty() else problem)
-			)
+			, [bg, btlbl])
 		y += 72.0
 	if not message.is_empty():
 		add_lbl(_body, "MsgLbl", message, Rect2(1683, 1018, 860, 48), "Medium", 36.0, 100, Color("b45309"))

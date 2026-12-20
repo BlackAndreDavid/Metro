@@ -754,7 +754,20 @@
         1688,
         1145
       ],
-      "is_transfer": false
+      "is_transfer": false,
+      "label_rect": [
+        1721,
+        1138,
+        193,
+        64
+      ],
+      "badge_rect": [
+        1687,
+        1118,
+        261,
+        104
+      ],
+      "label_side": "right"
     },
     "五角场": {
       "slug": "wujiaochang",
@@ -769,7 +782,20 @@
         1613,
         1219
       ],
-      "is_transfer": false
+      "is_transfer": false,
+      "label_rect": [
+        1617,
+        1237,
+        114,
+        63
+      ],
+      "badge_rect": [
+        1583,
+        1217,
+        182,
+        103
+      ],
+      "label_side": "right"
     },
     "同济大学": {
       "slug": "tongji-university",
@@ -784,7 +810,20 @@
         1409,
         1423
       ],
-      "is_transfer": false
+      "is_transfer": false,
+      "label_rect": [
+        1442,
+        1408,
+        156,
+        65
+      ],
+      "badge_rect": [
+        1408,
+        1388,
+        224,
+        105
+      ],
+      "label_side": "right"
     },
     "邮电新村": {
       "slug": "youdian-xincun",
@@ -799,7 +838,20 @@
         1146,
         1686
       ],
-      "is_transfer": false
+      "is_transfer": false,
+      "label_rect": [
+        1173,
+        1612,
+        154,
+        59
+      ],
+      "badge_rect": [
+        1139,
+        1592,
+        222,
+        99
+      ],
+      "label_side": "right"
     },
     "四川北路": {
       "slug": "north-sichuan-road",
@@ -889,7 +941,20 @@
         1406,
         1154
       ],
-      "is_transfer": false
+      "is_transfer": false,
+      "label_rect": [
+        1236,
+        1117,
+        154,
+        66
+      ],
+      "badge_rect": [
+        1202,
+        1097,
+        222,
+        106
+      ],
+      "label_side": "left"
     },
     "抚顺路": {
       "slug": "fushun-road",
@@ -904,7 +969,20 @@
         1669,
         1448
       ],
-      "is_transfer": false
+      "is_transfer": false,
+      "label_rect": [
+        1707,
+        1368,
+        116,
+        60
+      ],
+      "badge_rect": [
+        1673,
+        1348,
+        184,
+        100
+      ],
+      "label_side": "right"
     },
     "平凉路": {
       "slug": "pingliang-road",
@@ -1504,7 +1582,20 @@
         1312,
         1564
       ],
-      "is_transfer": true
+      "is_transfer": true,
+      "label_rect": [
+        1356,
+        1500,
+        114,
+        63
+      ],
+      "badge_rect": [
+        1322,
+        1480,
+        182,
+        103
+      ],
+      "label_side": "right"
     },
     "江浦路": {
       "slug": "jiangpu-road",
@@ -1519,7 +1610,20 @@
         1779,
         1667
       ],
-      "is_transfer": true
+      "is_transfer": true,
+      "label_rect": [
+        1597,
+        1547,
+        120,
+        63
+      ],
+      "badge_rect": [
+        1563,
+        1527,
+        188,
+        103
+      ],
+      "label_side": "left"
     },
     "杨高中路": {
       "slug": "middle-yanggao-road",
@@ -1564,7 +1668,20 @@
         1553,
         1322
       ],
-      "is_transfer": true
+      "is_transfer": true,
+      "label_rect": [
+        1322,
+        1258,
+        131,
+        66
+      ],
+      "badge_rect": [
+        1288,
+        1238,
+        199,
+        106
+      ],
+      "label_side": "left"
     },
     "天潼路": {
       "slug": "tiantong-road",

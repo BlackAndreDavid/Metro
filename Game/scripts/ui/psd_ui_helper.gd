@@ -24,6 +24,7 @@ const FONT_MED := "res://assets/fonts/NotoSansSC-Medium.ttf"
 const FONT_REG := "res://assets/fonts/NotoSansSC-Regular.ttf"
 const OUTLINE_SHADER := preload("res://assets/shaders/shop_item_outline.gdshader")
 const HARD_LIGHT_SHADER := preload("res://assets/shaders/hard_light_box.gdshader")
+const JuicyFX = preload("res://scripts/ui/juicy_button_fx.gd")
 
 
 static func make_font(weight: String, size_px: float, tracking_em_1000: int) -> FontVariation:
@@ -39,6 +40,11 @@ static func make_font(weight: String, size_px: float, tracking_em_1000: int) -> 
 
 
 static func load_json(path: String) -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and tree.root != null:
+		var cache := tree.root.get_node_or_null("UiAssetCache")
+		if cache != null and cache.has_method("get_json"):
+			return cache.get_json(path)
 	if not FileAccess.file_exists(path):
 		return {}
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -55,7 +61,7 @@ static func set_label(lbl: Label, weight: String, size_px: float, tracking: int,
 	lbl.add_theme_color_override("font_color", color)
 
 
-static func make_invisible_btn(parent: Control, node_name: String, bounds: Rect2, cb: Callable) -> Button:
+static func make_invisible_btn(parent: Control, node_name: String, bounds: Rect2, cb: Callable, visual_targets: Array = []) -> Button:
 	var btn := Button.new()
 	btn.name = node_name
 	btn.flat = true
@@ -65,13 +71,16 @@ static func make_invisible_btn(parent: Control, node_name: String, bounds: Rect2
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty := StyleBoxEmpty.new()
 	var hov := StyleBoxFlat.new()
-	hov.bg_color = Color(1, 1, 1, 0.12)
+	hov.bg_color = Color(1, 1, 1, 0.08)
 	btn.add_theme_stylebox_override("normal", empty)
 	btn.add_theme_stylebox_override("hover", hov)
 	btn.add_theme_stylebox_override("pressed", hov)
 	if cb.is_valid():
 		btn.pressed.connect(cb)
 	parent.add_child(btn)
+	# Automatically attach juicy hover-lift + brighten feedback to matched visual siblings (or self)
+	if not visual_targets.is_empty():
+		JuicyFX.bind(btn, visual_targets, 6.0, 1.045, 1.13)
 	return btn
 
 

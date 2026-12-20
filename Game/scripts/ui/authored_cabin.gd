@@ -1,4 +1,6 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## PSD-faithful 5080x2160 panoramic carriage with live animated CabinPlayer (Metro-Metro-content),
 ## native MULTIPLY trade-window glass, strict info-screen clipping rects, and auto-pan + walk interaction.
 
@@ -83,6 +85,7 @@ func _ready() -> void:
 	_hover_layer = _world.get_node("HoverLabelsLayer")
 	_toast_label = r.get_node("ToastLabel") as Label
 	_settings_btn = r.get_node("SettingsBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(_settings_btn, [_settings_btn], 6.0, 1.06, 1.14)
 
 	# Disable player's direct physics input loop so this controller coordinates keyboard + auto-walk cleanly
 	if _player != null:
@@ -327,6 +330,7 @@ func _build_hotspots() -> void:
 
 		var btn := Button.new()
 		btn.name = "Hit_" + key
+		btn.set_meta("metro_sound", true)
 		btn.flat = true
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.position = hr.position
@@ -343,6 +347,7 @@ func _build_hotspots() -> void:
 
 
 func _on_hotspot_hover(key: String, entered: bool) -> void:
+	if entered: SoundEvents.play("hotspot_hover")
 	if _hover_labels.has(key):
 		(_hover_labels[key] as Label).visible = entered
 	if _furniture_nodes.has(key):
@@ -364,6 +369,7 @@ func _on_hotspot_gui_input(event: InputEvent, key: String, callback: Callable) -
 
 
 func start_interact(key: String, callback: Callable) -> void:
+	SoundEvents.play("hotspot_interact")
 	var wt: Dictionary = _layout.get("walk_targets", {})
 	var spec: Dictionary = wt.get(key, {})
 	if spec.is_empty():
