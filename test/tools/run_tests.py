@@ -54,6 +54,14 @@ def main():
         return passed
 
     if run('import', ['--editor', '--import']):
+        # These editor scripts can fail to parse even when the playable scenes load.
+        run('street_edit_dock', ['--check-only', '--script', 'res://addons/metro_content_editor/street_edit_dock.gd'])
+        run('street_editor_bridge', ['--script', 'res://scripts/exploration/street_editor_bridge.gd', '--', '四平路'],
+            ['METRO_STREET_JSON ', 'street_siping_road.tscn', '"nodes"'])
+        graph_request = output / 'list-streets.json'
+        graph_request.write_text('{"action":"list"}', encoding='utf-8')
+        run('street_graph_editor', ['--script', 'res://scripts/exploration/street_graph_editor.gd', '--',
+                                    str(graph_request), str(output)], ['METRO_STREET_JSON ', '"connections"', 'street_3.tscn'])
         run('menu_flow', ['--script', str(root / 'cases/test_menu_flow.gd')],
             ['STATE_TESTS: 32 checks, 0 failures', 'MENU_FLOW: 18 checks, failed=false'])
         run('cabin_smoke', ['--script', str(root / 'cases/test_cabin_smoke.gd'), '--',
@@ -62,6 +70,14 @@ def main():
         run('cabin_player', ['--script', str(root / 'cases/test_cabin_player.gd'), '--',
                              '--save-file=' + str(output / 'cabin-player-save.json')],
             ['CABIN_PLAYER: 22 checks, 0 failures'])
+        run('story_dialogue', ['--script', str(root / 'cases/test_story_dialogue.gd'), '--',
+                               '--save-file=' + str(output / 'story-dialogue.json')],
+            ['DIALOGUE: 34 checks, 0 failures'])
+        run('story_lesson', ['--script', str(root / 'cases/test_story_lesson.gd'), '--',
+                             '--save-file=' + str(output / 'story-lesson.json')],
+            ['STORY_LESSON: 34 checks, 0 failures'])
+        run('cabin_transfer', ['--script', str(root / 'cases/test_cabin_transfer.gd')],
+            ['CABIN_TRANSFER: 15 checks, 0 failures'])
         run('home_flow', ['--script', str(root / 'cases/test_home_flow.gd'), '--',
                           '--save-file=' + str(output / 'home_flow_save.json')],
             ['HOME_FLOW: 32 checks, 0 failures'])
@@ -113,7 +129,7 @@ def main():
         run('godot_editor_bridge', [], ['GODOT_EDITOR_BRIDGE_OK'], command_override=[sys.executable, str(root/'tools/check_godot_editor_bridge.py')])
     if results[0]['passed']:
         run('native_tester', [], ['TESTER_OK'], command_override=[sys.executable, str(root/'tools/check_tester.py')])
-    passed = len(results) == 27 and all(item['passed'] for item in results)
+    passed = len(results) == 34 and all(item['passed'] for item in results)
     summary = dict(run_id=run_id, passed=passed, results=results)
     (output / 'summary.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'Results: {output}')

@@ -20,7 +20,7 @@ func run() -> void:
 		return
 	output = args[1]
 	var request: Variant = JSON.parse_string(FileAccess.get_file_as_string(args[0]))
-	var scenes := District.station_scenes()
+	var scenes := District.editor_scenes()
 	for station in scenes:
 		var room: Street = scenes[station].instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
 		rooms[station] = room

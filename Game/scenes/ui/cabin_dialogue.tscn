@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/mainchr.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_gameover/card_bg.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/namebox_shop.png" id="3"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="4"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="5"]
+
+[node name="CabinDialogue" type="Control"]
+z_index = 20
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.09, 0.08, 0.19, 0.4)
+
+[node name="Portrait" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 797.0
+offset_top = 40.0
+offset_right = 1197.0
+offset_bottom = 577.0
+pivot_offset = Vector2(200, 537)
+mouse_filter = 2
+texture = ExtResource("1")
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+
+[node name="TextBox" type="TextureRect" parent="."]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 490.0
+offset_right = 1216.0
+offset_bottom = 691.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+
+[node name="Speaker" type="TextureRect" parent="TextBox"]
+layout_mode = 0
+offset_left = 51.0
+offset_top = -36.0
+offset_right = 281.0
+offset_bottom = 36.0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+
+[node name="Name" type="Label" parent="TextBox/Speaker"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_fonts/font = ExtResource("5")
+theme_override_font_sizes/font_size = 29
+text = "你"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Words" type="Label" parent="TextBox"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 104.0
+offset_top = 52.0
+offset_right = -126.0
+offset_bottom = -24.0
+theme_override_colors/font_color = Color(0.18, 0.17, 0.25, 1)
+theme_override_fonts/font = ExtResource("4")
+theme_override_font_sizes/font_size = 33
+text = "小A，我进来啦！"
+autowrap_mode = 3
+
+[node name="Continue" type="Polygon2D" parent="TextBox"]
+position = Vector2(1030, 150)
+color = Color(0.25, 0.22, 0.34, 1)
+polygon = PackedVector2Array(-10, -5, 10, -5, 0, 8)

@@ -15,6 +15,10 @@ func drag(start:Vector2,finish:Vector2)->void:
 	button(start,true);motion(start+Vector2(12,0),start);await process_frame
 	motion(finish,start+Vector2(12,0));await process_frame
 	check(root.gui_is_dragging(),"native item drag starts")
+	check(root.find_child("CarriedItem", true, false) != null, "grid drag uses the original art")
+	if not OS.get_environment("METRO_CAPTURE_DIR").is_empty():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_environment("METRO_CAPTURE_DIR").path_join("equipment-drag-%d.png" % checks))
 	button(finish,false);await process_frame
 func run()->void:
 	root.size=Vector2i(1280,720)
@@ -87,7 +91,10 @@ func run()->void:
 	var delta:Vector2=((screen.hanging_anchor-Vector2(.5,.5))*bounds.size).rotated(deg_to_rad(float(screen.texture_binding.get("rotation",0))))
 	check((bounds.get_center()+delta).is_equal_approx(Catalog.mount_position(0,1)),"the edited single anchor lands on the carriage mounting point")
 	screen.hanging_anchor=old_anchor
-	var home=load("res://scenes/game/home.tscn").instantiate();root.add_child(home);await process_frame;home.show_cabin();home.use_hotspot("gear");await process_frame
+	# The scrollable equipment page belongs to the legacy carriage.
+	var home=load("res://scenes/game/home.tscn").instantiate()
+	home.use_authored_cabin = false
+	root.add_child(home);await process_frame;home.show_cabin();home.use_hotspot("gear");await process_frame
 	check(home.view.bag_open and home.grids.any(func(g):return g.container=="bag"),"equipped backpack automatically opens its storage page")
 	check(home.view.bag_panel.has_node("SortBackpack") and home.view.bag_panel.has_node("TransferSelected"),"backpack sorting and transfer actions belong to its collapsible storage page")
 	var uniform: int=home.view.CELL_PIXELS
@@ -123,7 +130,11 @@ func run()->void:
 	home.select_cargo("preparation",storage_ui.id);home.move_cargo("backpack",Vector2i.ZERO);await process_frame
 	var large_grid: Control=home.grids.filter(func(g):return g.container=="bag")[0]
 	check(home.view.bag_open and large_grid.size==Vector2(16,16)*uniform and large_grid.get_parent() is ScrollContainer and large_grid.get_parent().size.y<large_grid.size.y,"custom 16x16 storage scrolls within the central page instead of covering its actions")
-	home.show_cabin();var furniture:Control=home.home_backdrop.carriage.get_node("FurnitureSlots/Door");furniture.set_highlighted(true)
+	home.show_cabin()
+	# Let the old gear screen finish crossfading before sampling cabin pixels.
+	if DisplayServer.get_name() != "headless": await create_timer(0.35).timeout
+	var furniture: Control = home.home_backdrop.carriage.get_node("FurnitureSlots/Door")
+	furniture.set_highlighted(true)
 	check(not furniture.caption.z_as_relative and furniture.caption.z_index>home.home_backdrop.carriage.get_node("Rails").z_index,"furniture action captions draw above the rails")
 	if DisplayServer.get_name()!="headless" and not OS.get_environment("METRO_TEST_RESULTS").is_empty():
 		var blocker:=ColorRect.new();blocker.color=Color.RED;blocker.mouse_filter=Control.MOUSE_FILTER_IGNORE;blocker.z_index=999;home.add_child(blocker);blocker.global_position=furniture.caption.get_global_rect().position;blocker.size=furniture.caption.get_global_rect().size

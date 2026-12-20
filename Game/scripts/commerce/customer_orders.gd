@@ -136,7 +136,7 @@ static func dismiss(state: RefCounted) -> String:
 
 static func price(state: RefCounted, order: Dictionary, kind: String, charge: int = 100) -> float:
 	var offer: Dictionary = state.market_offer("demand" if order.side == "buy" else "stock",kind,state.station,charge)
-	if not offer.is_empty(): return snappedf(offer.price*float(ItemCatalog.definition(kind).get("price",BASE_PRICES.get(kind,1)))/maxf(0.01,float(BASE_PRICES.get(kind,1))),0.1)
+	if not offer.is_empty(): return offer.price
 	var value: float = float(ItemCatalog.definition(kind).get("price",BASE_PRICES.get(kind,1))) * state.market_multiplier(kind) * (0.75 if order.side == "buy" else 1.0)
 	if kind == "aaa" and order.side == "buy": value *= lerpf(0.5,1.0,float(charge)/100.0)
 	return snappedf(value,0.1)

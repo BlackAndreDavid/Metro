@@ -25,10 +25,12 @@ var zoom := FOCUS_ZOOM
 var map_world: Node2D
 var highlight_groups: Dictionary = {}
 var current_marker: Node2D
+var open_pulse_layer: Node2D
 var selected_badge: Sprite2D
 var hotspots_layer: Control
 
 var _focus_tween: Tween
+var _pulse_time := 0.0
 var _drag_active := false
 var _drag_moved := 0.0
 var _drag_last := Vector2.ZERO
@@ -125,7 +127,10 @@ func get_station_en_name(station: String) -> String:
 	return ""
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	if open_pulse_layer != null and is_visible_in_tree():
+		open_pulse_layer.queue_redraw()
 	if _focus_tween != null and _focus_tween.is_valid() and _focus_tween.is_running():
 		view_updated.emit()
 
@@ -288,6 +293,12 @@ func _rebuild_layers() -> void:
 	map_world.add_child(names_node)
 	_spawn_tiles(names_node, layers.get("station_names", []))
 
+	# 5.5. Pulsing beacons for all open interactive stations (under names so labels stay crisp)
+	open_pulse_layer = Node2D.new()
+	open_pulse_layer.name = "OpenStationsPulseLayer"
+	open_pulse_layer.draw.connect(_draw_open_station_pulses)
+	map_world.add_child(open_pulse_layer)
+
 	# 6. Current station marker (subtle amber ring in PSD world coords)
 	current_marker = Node2D.new()
 	current_marker.name = "CurrentMarker"
@@ -370,6 +381,31 @@ func _update_visual_state() -> void:
 
 	if current_marker != null:
 		current_marker.queue_redraw()
+
+
+func _draw_open_station_pulses() -> void:
+	if interactive_stations.is_empty():
+		return
+	var wave := fmod(_pulse_time * 0.58, 1.0)
+	var breathe := 0.5 + 0.5 * sin(_pulse_time * 3.6)
+	var amber := Color("f7931e")
+	var glow := Color("ffcb6b")
+	for station in interactive_stations:
+		if not stations_meta.has(station):
+			continue
+		var meta: Dictionary = stations_meta[station]
+		var c := Vector2(float(meta.center[0]), float(meta.center[1]))
+		var is_cur := (station == current_station)
+		var is_sel := (station == selected_station)
+		# Expanding ripple ring
+		var ripple_r := lerpf(20.0, 62.0 if not is_cur else 70.0, wave)
+		var ripple_a := (1.0 - wave) * (0.72 if not is_sel else 0.90)
+		open_pulse_layer.draw_arc(c, ripple_r, 0.0, TAU, 40, Color(amber.r, amber.g, amber.b, ripple_a), 4.0, true)
+		# Soft inner breathing halo + crisp blinking ring
+		var ring_r := 25.0 + breathe * 4.5
+		var ring_a := lerpf(0.32, 0.92, breathe)
+		open_pulse_layer.draw_circle(c, ring_r + 6.0, Color(amber.r, amber.g, amber.b, ring_a * 0.22))
+		open_pulse_layer.draw_arc(c, ring_r, 0.0, TAU, 40, Color(glow.r, glow.g, glow.b, ring_a), 3.5, true)
 
 
 func _draw_current_marker() -> void:

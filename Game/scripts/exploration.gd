@@ -1,9 +1,13 @@
 extends Control
 ## Instanced by Home with its existing state. Edit the .tscn for page layout.
+const HudOverlayScript = preload("res://scripts/ui/exploration_hud_overlay.gd")
+const ConfirmOverlayScript = preload("res://scripts/ui/confirm_extract_overlay.gd")
+
 var controller: Control
 var pack_open := false
 var time_fill:StyleBoxFlat
 var time_tint:=Color.TRANSPARENT
+var _hud_overlay: Control
 @onready var interaction_panels: Control = $InteractionLayer/Panels
 
 func configure(home: Control) -> void:
@@ -29,7 +33,10 @@ func configure(home: Control) -> void:
 	$StreetFrame/SurfaceBlock.motion_updated.connect(update_stamina)
 	$StreetFrame/SurfaceBlock.player_attacked.connect(on_player_attacked)
 	$StreetFrame/SurfaceBlock.moved.connect(home.update_surface_position)
+	$Minimap.use_psd_panel = true
 	$Minimap.setup($StreetFrame/SurfaceBlock, home.font)
+	$Minimap.z_index = 22
+	_setup_psd_hud(home)
 	for label in [$Timer, $InteractionPrompt, $Status]:
 		label.add_theme_color_override("font_color", home.TEXT)
 	$InteractionPrompt.add_theme_color_override("font_color", home.AMBER)
@@ -38,23 +45,62 @@ func configure(home: Control) -> void:
 		label.add_theme_color_override("font_outline_color", Color("252527"))
 		label.add_theme_constant_override("outline_size", 5)
 
-func confirm_station(station: String, message: String, picture: Texture2D) -> void:
-	var dialog := preload("res://scenes/exploration/authored/station_confirmation.tscn").instantiate() as ConfirmationDialog
-	add_child(dialog)
+func _setup_psd_hud(home: Control) -> void:
+	_hud_overlay = HudOverlayScript.new()
+	_hud_overlay.name = "PsdHudOverlay"
+	_hud_overlay.z_index = 18
+	_hud_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_hud_overlay)
+	_hud_overlay.configure(home.state, toggle_pack, func(): home.show_settings())
+	# Hide legacy overlapping chrome & bottom-right LoadoutBar visually while preserving nodes for compatibility
+	for n in [$Timer, $TimeBattery, $BatteryCap, $StaminaLabel, $Stamina, $LoadoutBar]:
+		n.visible = false
+	$BackpackButton.modulate.a = 0.0
+	$BackpackButton.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$InteractionPrompt.offset_left = 310.0
+	$InteractionPrompt.offset_top = 630.0
+	$InteractionPrompt.offset_right = 1240.0
+	$InteractionPrompt.offset_bottom = 662.0
+	$Status.offset_left = 310.0
+	$Status.offset_top = 664.0
+	$Status.offset_right = 1240.0
+	$Status.offset_bottom = 694.0
+	_align_minimap_to_psd()
+	resized.connect(_align_minimap_to_psd)
+
+func _align_minimap_to_psd() -> void:
+	var sx := size.x / 3840.0 if size.x > 0 else 1280.0 / 3840.0
+	var sy := size.y / 2160.0 if size.y > 0 else 720.0 / 2160.0
+	$Minimap.anchor_left = 0.0
+	$Minimap.anchor_right = 0.0
+	$Minimap.offset_left = 3167.0 * sx
+	$Minimap.offset_top = 127.0 * sy
+	$Minimap.offset_right = (3167.0 + 485.0) * sx
+	$Minimap.offset_bottom = (127.0 + 493.0) * sy
+
+func _process(_delta: float) -> void:
+	if _hud_overlay != null:
+		_hud_overlay.refresh_bag_preview()
+		if $Timer.text.begins_with("地库"):
+			_hud_overlay.update_time_caption($Timer.text)
+
+func confirm_station(station: String, message: String, _picture: Texture2D) -> void:
 	var cost: int = controller.state.extraction_cost(station)
-	dialog.title = "从 %s 撤离" % station
-	dialog.get_node("Content/Description").text = message + ("\n车厢接应耗电 %d 度。" % cost if cost > 0 else "")
-	dialog.get_node("Content/Illustration").texture = picture
-	dialog.get_node("Content/Illustration").visible = picture != null
+	var body := message + ("\n车厢接应耗电 %d 度。" % cost if cost > 0 else "")
+	var overlay := ConfirmOverlayScript.new()
+	overlay.name = "ConfirmExtractOverlay"
+	overlay.z_index = 40
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(overlay)
+	overlay.configure(station, body)
 	controller.surface_block.interacting_npc = true
-	dialog.confirmed.connect(func() -> void:
+	overlay.confirmed.connect(func() -> void:
 		controller.surface_block.interacting_npc = false
-		dialog.queue_free()
+		overlay.queue_free()
 		controller.extract_from_block(station))
-	dialog.canceled.connect(func() -> void:
+	overlay.canceled.connect(func() -> void:
 		controller.surface_block.interacting_npc = false
-		dialog.queue_free())
-	dialog.popup_centered()
+		overlay.queue_free())
 
 func show_npc(id: String) -> void:
 	if $StreetFrame/SurfaceBlock.interacting_npc: return
@@ -65,6 +111,8 @@ func show_npc(id: String) -> void:
 func update_stamina(value: float, running: bool, slowed: float) -> void:
 	$Stamina.value = value
 	$StaminaLabel.text = "体力 %d / 100 · %s" % [int(value),"减速 %.1fs" % slowed if slowed > 0 else "跑步" if running else "松开Shift恢复" if $StreetFrame/SurfaceBlock.motion.exhausted else "Shift跑步"]
+	if _hud_overlay != null:
+		_hud_overlay.update_stamina(value, running, slowed, $StreetFrame/SurfaceBlock.motion.exhausted)
 
 func on_player_attacked(seconds: float) -> void:
 	controller.report("遭到扑击：探索时间减少%d秒，暂时减速。" % int(seconds))
@@ -106,3 +154,5 @@ func update_countdown(remaining:int,total:int) -> void:
 	var ratio:=float(remaining)/maxi(1,total)
 	time_tint=Color("ed7169") if ratio<=.15 else Color("f0c96a") if ratio<=.5 else Color("82d9ad")
 	time_fill.bg_color=time_tint;$Timer.add_theme_color_override("font_color",time_tint)
+	if _hud_overlay != null:
+		_hud_overlay.update_countdown(remaining, total)

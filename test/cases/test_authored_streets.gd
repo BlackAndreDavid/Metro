@@ -35,35 +35,35 @@ func run() -> void:
 	if cabin == null:
 		quit(1)
 		return
-	var door: Button = cabin.get_node("Art/门/Hit")
+	var door: Button = cabin.get_node("ViewportContainer/Viewport/Root3840/CarriageWorld/HitsLayer/Hit_main_door")
 	var before := door.get_global_rect().position
 	cabin.pan_by(1500)
 	cabin._process(1.0)
-	check(cabin.target_x == cabin.travel_edges.y - cabin.view_width / 2 and door.get_global_rect().position.x < before.x,
+	check(cabin.target_x == cabin.max_scroll_x and door.get_global_rect().position.x < before.x,
 		"authored cabin can pan to the right edge, with interaction rect attached")
 	var neutral := door.get_global_rect().position
 	cabin.pan_by(-1500)
 	cabin._process(1.0)
-	check(cabin.target_x == cabin.travel_edges.x + cabin.view_width / 2 and door.get_global_rect().position.x > neutral.x,
+	check(cabin.target_x == 0 and door.get_global_rect().position.x > neutral.x,
 		"authored cabin can reach the left edge")
 	home.state.installed_charge = 100
 	home.state.station = "邮电新村"
 	home.state.car_power = 300
 	home.state.inventory.clear()
-	door.pressed.emit()
-	check(home.screen == "gear" and home.view.has_node("CabinArtwork"), "the PSD door opens the normal preparation page with the same backdrop")
-	var confirm: Button = home.view.content_panel.get_node("ConfirmDeparture")
-	var old_departure := false
-	for button in home.view.content_panel.find_children("*", "Button", true, false):
-		if button.text.begins_with("原街道出发"):
-			old_departure = true
-	check(not confirm.disabled and not old_departure, "authored station offers only the normal departure button")
+	home.state.account = 2000.0
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = confirm.get_global_rect().get_center()
+		event.position = door.get_global_rect().get_center() / 3.0
+		event.global_position = event.position
 		event.pressed = pressed
 		root.push_input(event, true)
+	cabin._process(0.25)
+	await process_frame
+	check(home.screen == "gear" and home.view.has_node("PreparePage"), "the PSD door opens the preparation page")
+	var confirm: Button = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
+	check(not confirm.disabled and not home.view.has_node("ConfirmDeparture"), "authored station offers only the normal departure button")
+	confirm.pressed.emit()
 	await process_frame
 	var native := home.surface_block as Native
 	check(native != null, "normal departure flow can enter the new street district")
@@ -114,7 +114,42 @@ func run() -> void:
 	check(is_equal_approx(native.camera_x, street_one.camera_limits.x + street_one.view_width / 2.0) and native.player_x < native.camera_x,
 		"centered following still honors the authored left camera limit")
 	var road_item = street_one.get_node("Middle/路边饮用水")
+	var style := preload("res://resources/pickup_marker.tres")
+	var art: Sprite2D = road_item.get_node("Art")
+	var bounds: Rect2 = road_item.area_bounds(street_one, "Interaction/Shape")
+	var icon := style.texture
+	var initial_size := style.size_px
+	check(art.texture == icon and icon != home.state.ITEM_DEFINITIONS[road_item.item_kind].texture, "loose loot uses the shared glint, not the inventory texture")
+	style.size_px = 64.0
+	var wide := GradientTexture2D.new()
+	wide.width = 96
+	wide.height = 48
+	style.texture = wide
+	check(art.texture == wide and (art.texture.get_size() * art.scale).is_equal_approx(Vector2(64, 32)), "the marker can be replaced and sized without stretching")
+	check(road_item.area_bounds(street_one, "Interaction/Shape") == bounds, "art size does not change pickup range")
+	style.texture = icon
+	style.size_px = initial_size
+	var period := style.pulse_seconds
+	style.pulse_seconds = 0.0
+	check(is_equal_approx(style.opacity(), 1.0), "zero pulse gives a steady marker")
+	style.pulse_seconds = period
+	var capture_dir := OS.get_environment("METRO_CAPTURE_DIR")
+	if not capture_dir.is_empty():
+		native.player_x = road_item.position.x + 230.0
+		native.refresh_scene()
+		native.moved.emit()
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-glint.png"))
 	native.player_x = road_item.position.x
+	check(native.interaction().get("caption", "") == "拾取 " + home.state.item_name(road_item.item_kind), "nearby pickup caption uses the live item name")
+	native.refresh_scene()
+	native.moved.emit()
+	check(home.surface_prompt.text.ends_with(native.interaction().caption), "nearby prompt reaches the HUD")
+	if not capture_dir.is_empty():
+		await process_frame
+		await process_frame
+		root.get_texture().get_image().save_png(capture_dir.path_join("street-prompt.png"))
 	var slot: int = native.loot_slots[road_item]
 	press_e()
 	check(home.state.ground_kind(slot).is_empty() and not road_item.visible and home.state.inventory.size() == 1,
@@ -143,6 +178,7 @@ func run() -> void:
 	check(native.inside == building and building.get_node("Interior").visible and not building.get_node("Exterior").visible,
 		"E enters building and shows the authored cutaway")
 	var interior_item = building.get_node("Interior/饮用水")
+	check(interior_item.get_node("Art").texture == icon, "indoor and outdoor items show the same marker")
 	native.player_x = building.position.x + interior_item.position.x
 	press_e()
 	check(not interior_item.visible and home.state.inventory.size() == 2, "building interior has working loot")
@@ -201,10 +237,10 @@ func run() -> void:
 	var station = street_two.get_node("Middle/地铁站")
 	native.player_x = station.position.x
 	press_e()
-	var dialog := home.view.get_node_or_null("StationConfirmation") as ConfirmationDialog
-	check(dialog != null and dialog.title.contains(station.station_name), "station target comes from its scene instance")
+	var dialog := home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
+	check(dialog != null and dialog.get_node("Title").text.contains(station.station_name), "station target comes from its scene instance")
 	var target: String = station.station_name
-	if dialog != null: dialog.confirmed.emit()
+	if dialog != null: dialog.get_node("OkBtn").pressed.emit()
 	check(home.screen == "cabin" and home.state.station == target,
 		"station confirmation returns to the selected station (%s, %s, %s)" % [home.screen, home.state.station, home.status.text if is_instance_valid(home.status) else ""])
 	var station_scenes := {
@@ -217,7 +253,7 @@ func run() -> void:
 		home.state.station = station_name
 		home.use_hotspot("gear")
 		if Rail.station_info(station_name).radiation >= 3: home.choose_gear("heavy", true)
-		confirm = home.view.content_panel.get_node("ConfirmDeparture")
+		confirm = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 		confirm.pressed.emit()
 		var station_surface := home.surface_block as Native
 		var opens_copy: bool = station_surface != null and station_surface.current_street.scene_file_path.get_file() == station_scenes[station_name]
@@ -229,13 +265,13 @@ func run() -> void:
 		var station_piece = station_surface.current_street.get_node("Middle/地铁站")
 		station_surface.player_x = station_piece.area_bounds(station_surface.current_street, "Interaction/Shape").get_center().x
 		press_e()
-		dialog = home.view.get_node_or_null("StationConfirmation") as ConfirmationDialog
-		if dialog != null: dialog.confirmed.emit()
+		dialog = home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
+		if dialog != null: dialog.get_node("OkBtn").pressed.emit()
 		check(dialog != null and home.screen == "cabin" and home.state.station == station_name,
 			"%s station interaction returns to that station's cabin" % station_name)
 	home.state.station = "南京东路"
 	home.use_hotspot("gear")
-	confirm = home.view.content_panel.get_node("ConfirmDeparture")
+	confirm = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 	check(confirm.disabled and home.status.text == home.NO_AUTHORED_STREET, "stations without an authored entrance explain why departure is unavailable")
 	var account: float = home.state.account
 	var debt: float = home.state.debt

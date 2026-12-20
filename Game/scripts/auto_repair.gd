@@ -20,5 +20,5 @@ static func required_level(kind: String) -> int:
 static func course_parts(course: Dictionary) -> String:
 	var names := PackedStringArray()
 	for kind in course.parts:
-		names.append(PART_NAMES[kind])
+		names.append(preload("res://scripts/items/item_catalog.gd").definition(kind).get("name", PART_NAMES[kind]))
 	return "、".join(names)

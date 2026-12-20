@@ -12,6 +12,7 @@ var street: Block
 var font: Font
 var current := Vector2i(-1, -1)
 var links: Array[Array] = []
+var use_psd_panel := false
 
 func setup(block: Block, ui_font: Font) -> void:
 	street = block
@@ -44,8 +45,9 @@ func center(point: Vector2i) -> Vector2:
 func _draw() -> void:
 	if street == null:
 		return
-	draw_texture_rect(PANEL, Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), Color("777777"), false)
+	if not use_psd_panel:
+		draw_texture_rect(PANEL, Rect2(Vector2.ZERO, size), false)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("777777"), false)
 	if street.has_method("minimap_window"):
 		draw_authored_window(street.call("minimap_window"))
 		return
@@ -72,12 +74,12 @@ func _draw() -> void:
 		draw_string(font, Vector2(at.x - 38, label_y), portal.station_name, HORIZONTAL_ALIGNMENT_CENTER, 76, 13, ink)
 
 func draw_authored_window(window: Dictionary) -> void:
-	var gap := (size - Vector2(42, 40)) / 3.0
+	var gap := (size - Vector2(40, 44)) / 2.6
 	for link in window.links:
 		draw_line(size / 2.0 + Vector2(link[0]) * gap, size / 2.0 + Vector2(link[1]) * gap, Color("f1f1f1"), 3.0, true)
 	for point in window.cells:
 		var cell: Dictionary = window.cells[point]
 		var at := size / 2.0 + Vector2(point) * gap
-		var fill := CURRENT_COLOR if cell.current else VISITED_COLOR if cell.visited else UNVISITED_COLOR
-		draw_rect(Rect2(at - Vector2(13, 11), Vector2(26, 22)), fill)
-		draw_string(font, at + Vector2(-gap.x / 2.0, 24), cell.name, HORIZONTAL_ALIGNMENT_CENTER, gap.x, 11, Color("303036"))
+		var fill := Color("69789e") if cell.current else Color("989a9e") if cell.visited else Color("989a9e")
+		draw_rect(Rect2(at - Vector2(15, 15), Vector2(30, 30)), fill)
+		draw_string(font, at + Vector2(-gap.x / 2.0, 25), cell.name, HORIZONTAL_ALIGNMENT_CENTER, gap.x, 8, Color("080e15"))

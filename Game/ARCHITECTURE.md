@@ -106,7 +106,7 @@ Home 持有同一个 cabin_state 对象。交易、整备和探索由 Home 加�
 
 ## 车厢、家具与装修
 
-单节主界面用 `cabin_artwork.tscn` 的 `Art/Player`，多节总览用下方的 `Carriage/Player`，装修模式禁用人物。两个实例共用 `pieces/cabin_player.tscn`。移动在父节点坐标系内计算，按碰撞框外缘限制左右范围，转换到全局坐标执行物理碰撞。镜头只移动场景层，HUD 保持固定。Home 切页时在内存中保留站位、朝向及镜头，新游戏清空，不改变存档格式。
+单节主界面用 `cabin_artwork.tscn` 的 `ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer/Player`，多节总览用下方的 `Carriage/Player`，装修模式禁用人物。两个实例共用 `pieces/cabin_player.tscn`。移动在父节点坐标系内计算，按碰撞框外缘限制左右范围，转换到全局坐标执行物理碰撞。镜头只移动场景层，HUD 保持固定。Home 切页时在内存中保留站位、朝向及镜头，新游戏清空，不改变存档格式。
 
 `player_casual_atlas.png` 直接使用 `player_walk_v5.spine` 原版动画，15 列 × 7 行，每格 264 × 552。帧序为待机 48 帧（15 fps）、起步 12 帧、走路 30 帧、停步 15 帧（后三段 30 fps）。四段共用同一导出边界，324 × 680 的原帧缩至 248 × 520 后统一放在格内 (1, 8)，保留 V5 的双脚轨迹。待机及起步接地时左鞋底在第 508 行（从 0 开始）。
 

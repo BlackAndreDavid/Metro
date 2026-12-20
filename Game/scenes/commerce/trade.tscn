@@ -1,184 +1,574 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=18 format=3]
+
 [ext_resource type="Script" path="res://scripts/commerce/trade.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/commerce/customer_window.tscn" id="2"]
-[ext_resource type="Script" path="res://scripts/commerce/order_drop_zone.gd" id="3"]
-[sub_resource type="StyleBoxFlat" id="PanelStyle"]
-bg_color = Color(0.13,0.12,0.19,1)
-border_width_left = 1
-border_width_right = 1
-border_width_top = 1
-border_width_bottom = 1
-border_color = Color(0.32,0.29,0.4,1)
+[ext_resource type="Shader" path="res://assets/shaders/supersample_downscale.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/shop_bg.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/counter_table.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/top_bar_deco.png" id="5"]
+[ext_resource type="Shader" path="res://assets/shaders/vivid_light.gdshader" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/glass_overlay.png" id="7"]
+[ext_resource type="Script" path="res://scripts/commerce/shop_tray_drop.gd" id="8"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/tray_buy.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/tray_sell.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/bell_louver.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/bell_btn.png" id="12"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/locker_bottom.png" id="13"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/shop_panel_bg.png" id="14"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/demand_panel.png" id="15"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/namebox_shop.png" id="16"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/namebox_demand.png" id="17"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/demand_badge_circle.png" id="18"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/namebox_return.png" id="19"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/mainchr.png" id="20"]
+[ext_resource type="Shader" path="res://assets/shaders/soft_light.gdshader" id="21"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/dark_angle_0.png" id="22"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/dark_angle_1.png" id="23"]
+
+[sub_resource type="ShaderMaterial" id="downscale_mat"]
+shader = ExtResource("2")
+shader_parameter/source_size = Vector2(3840, 2160)
+
+[sub_resource type="ShaderMaterial" id="glass_mat"]
+shader = ExtResource("6")
+shader_parameter/opacity = 0.6
+
+[sub_resource type="ShaderMaterial" id="dark_angle_mat"]
+shader = ExtResource("21")
+shader_parameter/layer_b = ExtResource("23")
+shader_parameter/opacity_a = 0.6
+shader_parameter/opacity_b = 0.6
+
 [node name="Trade" type="Control"]
+texture_filter = 2
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1")
-[node name="Background" type="ColorRect" parent="."]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.08,0.07,0.12,1)
-[node name="Panel" type="Panel" parent="."]
-offset_left = 32.0
-offset_top = 76.0
-offset_right = 1248.0
-offset_bottom = 688.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("PanelStyle")
-[node name="Title" type="Label" parent="Panel"]
-offset_left = 24.0
-offset_top = 13.0
-offset_right = 1060.0
-offset_bottom = 57.0
-mouse_filter = 2
-theme_override_font_sizes/font_size = 28
-[node name="Close" type="Button" parent="Panel"]
-offset_left = 1128.0
-offset_top = 18.0
-offset_right = 1192.0
-offset_bottom = 52.0
-text = "关闭"
-[node name="CustomerWindow" parent="Panel" instance=ExtResource("2")]
-offset_left = 24.0
-offset_top = 72.0
-offset_right = 472.0
-offset_bottom = 432.0
-[node name="Order" type="Label" parent="Panel"]
-offset_left = 24.0
-offset_top = 446.0
-offset_right = 472.0
-offset_bottom = 560.0
-mouse_filter = 2
-autowrap_mode = 2
-theme_override_font_sizes/font_size = 17
-[node name="Bag" type="Control" parent="Panel"]
-offset_left = 496.0
-offset_top = 72.0
-offset_right = 832.0
-offset_bottom = 312.0
-mouse_filter = 2
-[node name="Stock" type="Control" parent="Panel"]
-offset_left = 856.0
-offset_top = 72.0
-offset_right = 1192.0
-offset_bottom = 312.0
-mouse_filter = 2
-[node name="Basket" type="Panel" parent="Panel"]
-offset_left = 496.0
-offset_top = 326.0
-offset_right = 1192.0
-offset_bottom = 460.0
-theme_override_styles/panel = SubResource("PanelStyle")
-script = ExtResource("3")
-[node name="Scroll" type="ScrollContainer" parent="Panel/Basket"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="."]
+material = SubResource("downscale_mat")
+texture_filter = 2
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+scale = Vector2(0.333333, 0.333333)
 mouse_filter = 1
-horizontal_scroll_mode = 0
-[node name="Items" type="VBoxContainer" parent="Panel/Basket/Scroll"]
-size_flags_horizontal = 3
-mouse_filter = 1
-[node name="Empty" type="Label" parent="Panel/Basket"]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+
+[node name="Viewport" type="SubViewport" parent="ViewportContainer"]
+transparent_bg = false
+handle_input_locally = false
+size = Vector2i(3840, 2160)
+render_target_update_mode = 4
+
+[node name="Root3840" type="Control" parent="ViewportContainer/Viewport"]
+texture_filter = 2
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="ShopBg" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("3")
+
+[node name="CounterTable" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 0.0
+offset_right = 3690.0
+offset_bottom = 1300.0
+mouse_filter = 2
+texture = ExtResource("4")
+
+[node name="TopBarDeco" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 595.0
+offset_top = 162.0
+offset_right = 2766.0
+offset_bottom = 197.0
+mouse_filter = 2
+texture = ExtResource("5")
+
+[node name="GlassBufferCopy" type="BackBufferCopy" parent="ViewportContainer/Viewport/Root3840"]
+copy_mode = 2
+
+[node name="GlassOverlay" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+material = SubResource("glass_mat")
+layout_mode = 0
+offset_left = 0.0
+offset_top = 576.0
+offset_right = 3840.0
+offset_bottom = 1050.0
+mouse_filter = 2
+texture = ExtResource("7")
+
+[node name="TrayLayer" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="BuyTray" type="Control" parent="ViewportContainer/Viewport/Root3840/TrayLayer"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 998.0
+offset_top = 809.0
+offset_right = 1622.0
+offset_bottom = 1177.0
+script = ExtResource("8")
+
+[node name="TrayBg" type="TextureRect" parent="ViewportContainer/Viewport/Root3840/TrayLayer/BuyTray"]
+layout_mode = 0
+offset_right = 624.0
+offset_bottom = 368.0
+mouse_filter = 2
+texture = ExtResource("9")
+
+[node name="TrayLabelLeft" type="Label" parent="ViewportContainer/Viewport/Root3840/TrayLayer/BuyTray"]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 152.0
+offset_right = 224.0
+offset_bottom = 214.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "买入"
 horizontal_alignment = 1
 vertical_alignment = 1
-mouse_filter = 2
-text = "将同类商品拖入订单，再确认交易"
-theme_override_font_sizes/font_size = 18
-[node name="Quote" type="Label" parent="Panel"]
-offset_left = 496.0
-offset_top = 472.0
-offset_right = 982.0
-offset_bottom = 520.0
-mouse_filter = 2
-theme_override_font_sizes/font_size = 16
-[node name="Confirm" type="Button" parent="Panel"]
-offset_left = 1000.0
-offset_top = 480.0
-offset_right = 1192.0
-offset_bottom = 522.0
-text = "确认交易"
-[node name="Account" type="Label" parent="Panel"]
-offset_left = 496.0
-offset_top = 532.0
-offset_right = 1192.0
-offset_bottom = 557.0
-mouse_filter = 2
-theme_override_font_sizes/font_size = 17
-[node name="Dismiss" type="Button" parent="Panel"]
-offset_left = 1000.0
-offset_top = 532.0
-offset_right = 1192.0
-offset_bottom = 562.0
-text = "送客"
-[node name="Map" type="Button" parent="Panel"]
-offset_left = 24.0
-offset_top = 574.0
-offset_right = 230.0
-offset_bottom = 601.0
-text = "去线路图查报价"
-[node name="Status" type="Label" parent="Panel"]
-offset_left = 250.0
-offset_top = 574.0
-offset_right = 1192.0
-offset_bottom = 604.0
-mouse_filter = 2
-autowrap_mode = 2
-theme_override_font_sizes/font_size = 15
 
-[node name="DialogueOverlay" type="ColorRect" parent="."]
+[node name="TrayLabelRight" type="Label" parent="ViewportContainer/Viewport/Root3840/TrayLayer/BuyTray"]
+layout_mode = 0
+offset_left = 400.0
+offset_top = 152.0
+offset_right = 528.0
+offset_bottom = 214.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "物品"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QueuedItems" type="Control" parent="ViewportContainer/Viewport/Root3840/TrayLayer/BuyTray"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 596.0
+offset_bottom = 324.0
+mouse_filter = 2
+
+[node name="SellTray" type="Control" parent="ViewportContainer/Viewport/Root3840/TrayLayer"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 2218.0
+offset_top = 809.0
+offset_right = 2842.0
+offset_bottom = 1177.0
+script = ExtResource("8")
+
+[node name="TrayBg" type="TextureRect" parent="ViewportContainer/Viewport/Root3840/TrayLayer/SellTray"]
+layout_mode = 0
+offset_right = 624.0
+offset_bottom = 368.0
+mouse_filter = 2
+texture = ExtResource("10")
+
+[node name="TrayLabelLeft" type="Label" parent="ViewportContainer/Viewport/Root3840/TrayLayer/SellTray"]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 152.0
+offset_right = 224.0
+offset_bottom = 214.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "卖出"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TrayLabelRight" type="Label" parent="ViewportContainer/Viewport/Root3840/TrayLayer/SellTray"]
+layout_mode = 0
+offset_left = 400.0
+offset_top = 152.0
+offset_right = 528.0
+offset_bottom = 214.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "物品"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QueuedItems" type="Control" parent="ViewportContainer/Viewport/Root3840/TrayLayer/SellTray"]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 596.0
+offset_bottom = 324.0
+mouse_filter = 2
+
+[node name="TradeBellGroup" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="BellLouver" type="TextureRect" parent="ViewportContainer/Viewport/Root3840/TradeBellGroup"]
+layout_mode = 0
+offset_left = 1665.0
+offset_top = 1121.0
+offset_right = 2176.0
+offset_bottom = 1254.0
+mouse_filter = 2
+texture = ExtResource("11")
+
+[node name="BellBtn" type="TextureButton" parent="ViewportContainer/Viewport/Root3840/TradeBellGroup"]
+layout_mode = 0
+offset_left = 1725.0
+offset_top = 795.0
+offset_right = 2115.0
+offset_bottom = 1185.0
+pivot_offset = Vector2(195, 195)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "点击按铃成交"
+texture_normal = ExtResource("12")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="TradeLabelShadow" type="Label" parent="ViewportContainer/Viewport/Root3840/TradeBellGroup"]
+layout_mode = 0
+offset_left = 1720.0
+offset_top = 1138.0
+offset_right = 2120.0
+offset_bottom = 1236.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.945098, 0.352941, 0.141176, 1)
+theme_override_colors/font_outline_color = Color(0.945098, 0.352941, 0.141176, 0.9)
+theme_override_constants/outline_size = 10
+text = "交  易"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TradeLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/TradeBellGroup"]
+layout_mode = 0
+offset_left = 1720.0
+offset_top = 1138.0
+offset_right = 2120.0
+offset_bottom = 1236.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
+text = "交  易"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShopPanelBg" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 244.0
+offset_top = 227.0
+offset_right = 2765.0
+offset_bottom = 746.0
+mouse_filter = 2
+texture = ExtResource("14")
+
+[node name="ShopGoodsBg" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="ShopScroll" type="ScrollContainer" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 300.0
+offset_top = 258.0
+offset_right = 2710.0
+offset_bottom = 716.0
+mouse_filter = 1
+vertical_scroll_mode = 0
+
+[node name="ShopContent" type="Control" parent="ViewportContainer/Viewport/Root3840/ShopScroll"]
+layout_mode = 2
+custom_minimum_size = Vector2(2410, 446)
+mouse_filter = 2
+
+[node name="ShopSelectionLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/ShopScroll/ShopContent"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 2410.0
+offset_bottom = 446.0
+mouse_filter = 2
+
+[node name="ShopItemsLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/ShopScroll/ShopContent"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 2410.0
+offset_bottom = 446.0
+mouse_filter = 2
+
+[node name="DemandPanel" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 2757.0
+offset_top = 154.0
+offset_right = 3578.0
+offset_bottom = 745.0
+mouse_filter = 2
+texture = ExtResource("15")
+
+[node name="DemandScroll" type="ScrollContainer" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 2816.0
+offset_top = 242.0
+offset_right = 3525.0
+offset_bottom = 702.0
+mouse_filter = 1
+horizontal_scroll_mode = 0
+
+[node name="DemandList" type="VBoxContainer" parent="ViewportContainer/Viewport/Root3840/DemandScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="LockerBottom" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 338.0
+offset_top = 1394.0
+offset_right = 3501.0
+offset_bottom = 2025.0
+mouse_filter = 2
+texture = ExtResource("13")
+
+[node name="LockerClip" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+clip_contents = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 840.0
+offset_top = 1440.0
+offset_right = 3000.0
+offset_bottom = 1980.0
+mouse_filter = 1
+
+[node name="LockerGridBg" type="Control" parent="ViewportContainer/Viewport/Root3840/LockerClip"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 2160.0
+offset_bottom = 1260.0
+mouse_filter = 2
+
+[node name="LockerSelectionCopy" type="BackBufferCopy" parent="ViewportContainer/Viewport/Root3840/LockerClip"]
+copy_mode = 2
+
+[node name="LockerSelectionLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/LockerClip"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 2160.0
+offset_bottom = 1260.0
+mouse_filter = 2
+
+[node name="LockerItemsLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/LockerClip"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 2160.0
+offset_bottom = 1260.0
+mouse_filter = 1
+
+[node name="LockerHoverCaption" type="Label" parent="ViewportContainer/Viewport/Root3840"]
 visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.04,0.03,0.08,0.88)
-[node name="Card" type="Panel" parent="DialogueOverlay"]
-offset_left = 220.0
-offset_top = 150.0
-offset_right = 1060.0
-offset_bottom = 620.0
-theme_override_styles/panel = SubResource("PanelStyle")
-[node name="Speaker" type="Label" parent="DialogueOverlay/Card"]
-offset_left = 28.0
-offset_top = 20.0
-offset_right = 650.0
-offset_bottom = 65.0
-theme_override_font_sizes/font_size = 25
+layout_mode = 0
+offset_right = 400.0
+offset_bottom = 52.0
 mouse_filter = 2
-[node name="TextScroll" type="ScrollContainer" parent="DialogueOverlay/Card"]
-offset_left = 28.0
-offset_top = 85.0
-offset_right = 810.0
-offset_bottom = 245.0
-horizontal_scroll_mode = 0
-[node name="Text" type="RichTextLabel" parent="DialogueOverlay/Card/TextScroll"]
-custom_minimum_size = Vector2(760,160)
-size_flags_horizontal = 3
-fit_content = true
-scroll_active = false
-theme_override_font_sizes/normal_font_size = 20
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.11, 0.18, 0.92)
+theme_override_constants/outline_size = 8
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Nameboxes" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
 mouse_filter = 2
-[node name="Scroll" type="ScrollContainer" parent="DialogueOverlay/Card"]
-offset_left = 28.0
-offset_top = 266.0
-offset_right = 810.0
-offset_bottom = 400.0
-horizontal_scroll_mode = 0
-[node name="Choices" type="VBoxContainer" parent="DialogueOverlay/Card/Scroll"]
-size_flags_horizontal = 3
-[node name="Dismiss" type="Button" parent="DialogueOverlay/Card"]
-offset_left = 652.0
-offset_top = 420.0
-offset_right = 810.0
-offset_bottom = 456.0
-text = "送客"
+
+[node name="NameboxShop" type="TextureRect" parent="ViewportContainer/Viewport/Root3840/Nameboxes"]
+layout_mode = 0
+offset_left = 246.0
+offset_top = 125.0
+offset_right = 625.0
+offset_bottom = 243.0
+mouse_filter = 2
+texture = ExtResource("16")
+
+[node name="ShopTitle" type="Label" parent="ViewportContainer/Viewport/Root3840/Nameboxes/NameboxShop"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = 360.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "商店"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NameboxDemand" type="TextureRect" parent="ViewportContainer/Viewport/Root3840/Nameboxes"]
+layout_mode = 0
+offset_left = 2724.0
+offset_top = 114.0
+offset_right = 3152.0
+offset_bottom = 229.0
+mouse_filter = 2
+texture = ExtResource("17")
+
+[node name="DemandCircle" type="TextureRect" parent="ViewportContainer/Viewport/Root3840/Nameboxes/NameboxDemand"]
+layout_mode = 0
+offset_left = 49.0
+offset_top = 18.0
+offset_right = 130.0
+offset_bottom = 99.0
+mouse_filter = 2
+texture = ExtResource("18")
+
+[node name="FaceEyes" type="Label" parent="ViewportContainer/Viewport/Root3840/Nameboxes/NameboxDemand/DemandCircle"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 14.0
+offset_right = 72.0
+offset_bottom = 42.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.231373, 0.231373, 0.231373, 1)
+text = "l   l"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FaceMouth" type="Label" parent="ViewportContainer/Viewport/Root3840/Nameboxes/NameboxDemand/DemandCircle"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 34.0
+offset_right = 72.0
+offset_bottom = 66.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.231373, 0.231373, 0.231373, 1)
+text = "v"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DemandTitle" type="Label" parent="ViewportContainer/Viewport/Root3840/Nameboxes/NameboxDemand"]
+layout_mode = 0
+offset_left = 132.0
+offset_top = 18.0
+offset_right = 410.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "本站收购 -"
+vertical_alignment = 1
+
+[node name="LockerTitle" type="Label" parent="ViewportContainer/Viewport/Root3840/Nameboxes"]
+layout_mode = 0
+offset_left = 454.0
+offset_top = 1385.0
+offset_right = 773.0
+offset_bottom = 1491.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "储物柜"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MainChr" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 1029.0
+offset_right = 827.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("20")
+
+[node name="ReturnBtn" type="TextureButton" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 0
+offset_left = 3381.0
+offset_top = 1874.0
+offset_right = 3760.0
+offset_bottom = 1992.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("19")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="ReturnLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/ReturnBtn"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = 360.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "返回"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HudBar" type="Control" parent="ViewportContainer/Viewport/Root3840"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+
+[node name="AccountLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/HudBar"]
+layout_mode = 0
+offset_left = 680.0
+offset_top = 112.0
+offset_right = 1780.0
+offset_bottom = 166.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.203922, 0.168627, 0.266667, 1)
+text = ""
+vertical_alignment = 1
+
+[node name="QuoteLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/HudBar"]
+layout_mode = 0
+offset_left = 980.0
+offset_top = 1286.0
+offset_right = 2860.0
+offset_bottom = 1364.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.11, 0.16, 0.85)
+theme_override_constants/outline_size = 8
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="ViewportContainer/Viewport/Root3840/HudBar"]
+layout_mode = 0
+offset_left = 1790.0
+offset_top = 112.0
+offset_right = 2690.0
+offset_bottom = 166.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.34, 0.06, 1)
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="DarkAngleCopy" type="BackBufferCopy" parent="ViewportContainer/Viewport/Root3840"]
+copy_mode = 2
+
+[node name="DarkAngle" type="TextureRect" parent="ViewportContainer/Viewport/Root3840"]
+material = SubResource("dark_angle_mat")
+layout_mode = 0
+offset_right = 3840.0
+offset_bottom = 2160.0
+mouse_filter = 2
+texture = ExtResource("22")
