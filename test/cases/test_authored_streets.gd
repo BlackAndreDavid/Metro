@@ -313,8 +313,8 @@ func run() -> void:
 	native.player_x = street_one.to_local(exit_area.global_position).x
 	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
 	native.refresh_scene()
-	check(exit.outline != null and exit.outline.hovered and exit.outline.get_parent() == exit.get_node("../出口标记"),
-		"garage exit outlines the existing arrow artwork")
+	check(not garage.has_node("Middle/出口标记") and native.in_reach(exit),
+		"garage exit remains usable after removing its forward arrow")
 	press_e()
 	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100
 		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
@@ -339,9 +339,9 @@ func run() -> void:
 	native.player_x = station.position.x
 	press_e()
 	var dialog := home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
-	check(dialog != null and dialog.get_node("Title").text.contains(station.station_name), "station target comes from its scene instance")
+	check(dialog != null and dialog.get_node("Modal/Title").text.contains(station.station_name), "station target comes from its scene instance")
 	var target: String = station.station_name
-	if dialog != null: dialog.get_node("OkBtn").pressed.emit()
+	if dialog != null: dialog.get_node("Modal/OkBtn").pressed.emit()
 	check(home.screen == "cabin" and home.state.station == target,
 		"station confirmation returns to the selected station (%s, %s, %s)" % [home.screen, home.state.station, home.status.text if is_instance_valid(home.status) else ""])
 	var station_scenes := {
@@ -367,7 +367,7 @@ func run() -> void:
 		station_surface.player_x = station_piece.area_bounds(station_surface.current_street, "Interaction/Shape").get_center().x
 		press_e()
 		dialog = home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
-		if dialog != null: dialog.get_node("OkBtn").pressed.emit()
+		if dialog != null: dialog.get_node("Modal/OkBtn").pressed.emit()
 		check(dialog != null and home.screen == "cabin" and home.state.station == station_name,
 			"%s station interaction returns to that station's cabin" % station_name)
 	home.state.station = "南京东路"

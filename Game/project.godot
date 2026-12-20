@@ -13,11 +13,13 @@ config_version=5
 config/name="地铁 2026 回收员 Demo"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/icons/icon.svg"
+config/icon="res://assets/icons/icon.png"
 
 [autoload]
 
+AudioManager="*res://scripts/core/audio_manager.gd"
 GameSession="*res://scripts/core/game_session.gd"
+UiAssetCache="*res://scripts/ui/ui_asset_cache.gd"
 SceneTransition="*res://scripts/ui/scene_transition.gd"
 MetroTesterBridge="*res://addons/metro_tester/runtime_bridge.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"

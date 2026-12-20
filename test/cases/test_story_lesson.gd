@@ -108,7 +108,7 @@ func run() -> void:
 	home.map_scene.select_station("同济大学")
 	await tick()
 	check(d.active_id=="B09","first comparison")
-	var panel = home.map_scene.view.get_node("InfoPanel")
+	var panel = home.map_scene.view.get_node("InfoPanelViewportContainer/InfoPanelViewport/InfoPanel")
 	var move = panel.get_node("MoveButton")
 	check(move.disabled, "comparison must finish before departure")
 	home.map_scene.select_station("国权路")

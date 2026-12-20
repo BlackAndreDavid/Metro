@@ -5,7 +5,17 @@
   page.innerHTML = `<style>
 #storyEditor{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:max(400px,calc(100dvh - var(--editor-header-height,72px) - 80px));color:#edeaf6;background:#211d30}
 #storyEditor .st-head{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#302942;flex-wrap:wrap}
+#storyEditor [role="tablist"]{display:flex;gap:6px;flex-wrap:wrap}
+#storyEditor [role="tab"][aria-selected="true"]{border-color:#f4cf8c;color:#ffda98;background:#493e5e}
 #storyEditor .st-msg{color:#ffda98;font-size:13px;margin-left:auto}
+#storyEditor .st-panel{min-width:0;min-height:0;overflow:auto;padding:0}
+#storyEditor .st-panel[hidden]{display:none}
+#storyEditor .st-workspace{height:100%}
+#storyEditor .st-visual{display:block;width:100%;max-height:55vh;object-fit:contain;background:#151020;margin-top:12px}
+#storyEditor .st-scene-edit button{margin:5px 5px 5px 0}
+#storyEditor .st-plot{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#storyEditor .st-tools{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid #51475e}
+#storyEditor #stScenePath{display:block;overflow-wrap:anywhere}
 #storyEditor .st-columns{display:grid;min-height:0;grid-template-columns:minmax(155px,18%) minmax(0,1fr) minmax(260px,32%)}
 #storyEditor .st-columns>div{min-width:0;overflow:auto;padding:12px;border-right:1px solid #51475e}
 #storyEditor .st-columns>div:last-child{border-right:0}
@@ -26,7 +36,6 @@
 #storyEditor .st-line-card .st-line-actions{display:flex;gap:2px}
 #storyEditor .st-line-card button{min-width:24px;padding-inline:3px}
 #storyEditor .st-line-card.active .st-line-number{color:#ffda98;background:#493e5e}
-#storyEditor #stLayout{margin-top:16px}
 #storyEditor .st-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 #storyEditor summary{cursor:pointer;color:#ffda98}
 #storyEditor .st-small{font-size:13px;color:#bcb1ce;line-height:1.6}
@@ -58,29 +67,20 @@
   #storyEditor .st-columns>div:last-child{grid-column:1}
 }
 </style>
-<div class="st-head"><button data-do="act">新建幕</button><button data-do="new">新建对话段</button><button data-do="copy">复制对话段</button><button data-do="characters">角色</button><button data-do="layout">对白布局</button><button data-do="undo">撤销</button><button data-do="redo">重做</button><span class="st-msg" role="status"></span></div>
+<div class="st-head"><div role="tablist" aria-label="剧情分页">
+<button id="stTabPlot" role="tab" aria-controls="stPlot" aria-selected="true">剧情</button>
+<button id="stTabCharacters" role="tab" aria-controls="stCharacters" aria-selected="false" tabindex="-1">角色</button>
+<button id="stTabLayout" role="tab" aria-controls="stLayout" aria-selected="false" tabindex="-1">对白布局</button>
+<button id="stTabScenes" role="tab" aria-controls="stScenes" aria-selected="false" tabindex="-1">场景</button>
+<button id="stTabTasks" role="tab" aria-controls="stTasks" aria-selected="false" tabindex="-1">任务</button>
+</div><button data-do="undo">撤销</button><button data-do="redo">重做</button><span class="st-msg" role="status"></span></div>
+<section id="stPlot" class="st-panel st-plot" role="tabpanel" aria-labelledby="stTabPlot">
+<div class="st-tools"><button data-do="act">新建幕</button><button data-do="new" disabled>新建对话段</button><button data-do="copy" disabled>复制对话段</button><span id="stSegmentHelp" class="st-small"></span></div>
 <div class="st-columns">
 <div><input id="stSearch" placeholder="搜幕、对话段或台词"><div class="st-list"></div></div>
 <div>
 <div class="st-pair"><label>标题<input id="stTitle"></label><label>演出<select id="stStyle"><option value="radio">随行通话</option><option value="portrait">立绘</option><option value="message">电脑消息</option></select></label></div>
 <div id="stLines"></div><button type="button" data-do="add-line">添加一句</button>
-<details id="stCharacters"><summary>角色目录</summary>
-<div class="st-pair"><label>角色<select id="stCast"></select></label><label>显示名<input id="stCastName"></label></div>
-<label>默认立绘 PNG 路径<input id="stCastPortrait" placeholder="res://assets/…"></label>
-<label>导入立绘 PNG<input id="stPortraitUpload" type="file" accept="image/png"></label>
-<button type="button" data-do="add-character">新增角色</button>
-<div class="st-pair"><label>立绘动画<select id="stAnimation"></select></label><button type="button" data-do="add-animation">添加动画</button></div>
-<div id="stAnimationForm" hidden>
-<label>循环帧率<input id="stAnimationFps" type="number" min="0.5" max="60" step="0.5"></label>
-<label>帧图片路径 · 按播放顺序每行一张<textarea id="stAnimationFrames" rows="3"></textarea></label>
-<label>追加动画帧 PNG<input id="stFrameUpload" type="file" accept="image/png" multiple></label>
-<button type="button" data-do="default-animation">设为角色默认动画</button>
-<button type="button" data-do="clear-animation">使用静态立绘</button>
-</div></details>
-<details id="stLayout"><summary>调节对白布局</summary>
-<label>对白布局<select id="stLayoutMode"><option value="with_portrait">有立绘</option><option value="without_portrait">无立绘</option></select></label>
-${stageMarkup(true)}
-<label>对白框不透明度<input id="stOpacity" type="range" min="0" max="1" step="0.01"></label></details>
 <div class="st-pair"><label>下一对话段<select id="stNext"></select></label><label>等待操作<input list="stWaitKeys" id="stWait" placeholder="留空直接继续"></label><label>等待时的提示<input id="stGuide"></label><label>高亮目标<input id="stFocus" placeholder="laptop / main_door"></label><label>每秒字数<input id="stSpeed" type="number" min="0" placeholder="继承默认值"></label><label>自动翻页秒数<input id="stAuto" type="number" min="0" step="0.1" placeholder="0 为手动"></label></div>
 <datalist id="stWaitKeys"></datalist>
 <details><summary>选项和条件跳转</summary><div id="stOptions"></div><div class="st-row"><button data-do="choice">添加选项</button><button data-do="branch">添加条件跳转</button></div><small>第一条满足全部条件的跳转生效，其他情况走下一节点。</small></details>
@@ -95,14 +95,45 @@ ${stageMarkup(true)}
 <strong id="stActTitle"></strong><p class="st-small">幕按事件触发，段按选项和条件跳转。条件用逗号分隔。</p>
 <div id="stEvents"></div><button data-do="entry">添加入口</button>
 <details><summary>条件试算</summary><label>假设已满足的条件<input id="stFlags" placeholder="independent,eligible"></label><div id="stResult" class="st-small"></div></details>
-</div></div>`
+</div></div></section>
+<section id="stCharacters" class="st-panel" role="tabpanel" aria-labelledby="stTabCharacters" hidden><div class="st-columns st-workspace">
+<div><label>角色<select id="stCast" size="8"></select></label><button type="button" data-do="add-character">新增角色</button></div>
+<div><label>显示名<input id="stCastName"></label>
+<label>默认立绘 PNG 路径<input id="stCastPortrait" placeholder="res://assets/…"></label>
+<label>导入立绘 PNG<input id="stPortraitUpload" type="file" accept="image/png"></label>
+<div class="st-pair"><label>立绘动画<select id="stAnimation"></select></label><button type="button" data-do="add-animation">添加动画</button></div>
+<div id="stAnimationForm" hidden>
+<label>循环帧率<input id="stAnimationFps" type="number" min="0.5" max="60" step="0.5"></label>
+<label>帧图片路径 · 按播放顺序每行一张<textarea id="stAnimationFrames" rows="3"></textarea></label>
+<label>追加动画帧 PNG<input id="stFrameUpload" type="file" accept="image/png" multiple></label>
+<button type="button" data-do="default-animation">设为角色默认动画</button>
+<button type="button" data-do="clear-animation">使用静态立绘</button>
+</div></div><div><strong>立绘预览</strong><img id="stCastPreview" class="st-visual" alt="角色立绘" hidden><p id="stCastPreviewEmpty" class="st-small">当前角色尚无立绘。</p></div></div></section>
+<section id="stLayout" class="st-panel" role="tabpanel" aria-labelledby="stTabLayout" hidden><div class="st-columns st-workspace">
+<div><p id="stLayoutContext" class="st-small"></p>
+<label>对白布局<select id="stLayoutMode"><option value="with_portrait">有立绘</option><option value="without_portrait">无立绘</option></select></label>
+</div><div>${stageMarkup(true)}</div><div><label>对白框不透明度<input id="stOpacity" type="range" min="0" max="1" step="0.01"></label></div></div></section>
+<section id="stScenes" class="st-panel" role="tabpanel" aria-labelledby="stTabScenes" hidden><div class="st-columns st-workspace">
+<div><div id="stSceneList" class="st-list"></div><button id="stSceneAdd" type="button">添加已有场景</button></div>
+<div class="st-scene-edit"><strong id="stSceneName"></strong><p><code id="stScenePath"></code></p>
+<button id="stSceneOpen" type="button">在 Godot 中打开</button><button id="stScenePlay" type="button">在 Godot 中预览场景</button><button id="stSceneRemove" type="button" hidden>移除登记</button>
+<form id="stSceneForm" hidden><label>名称<input name="title" required></label><label>场景路径<input name="path" required placeholder="res://scenes/… .tscn"></label><label>预览 PNG 路径（可选）<input name="preview" placeholder="res://assets/… .png"></label><button type="submit">添加到场景目录</button></form></div>
+<div><strong>场景预览</strong><img id="stSceneImage" class="st-visual" alt="场景预览" hidden><p id="stSceneImageEmpty" class="st-small">可用 Godot 预览实际场景。</p><p id="stSceneContext" class="st-small"></p><button type="button" data-do="godot-preview">播放当前段草稿</button></div>
+</div></section>
+<section id="stTasks" class="st-panel" role="tabpanel" aria-labelledby="stTabTasks" hidden><div class="st-columns st-workspace">
+<div><div id="stTaskList" class="st-list"></div><button id="stTaskAdd">新增任务</button></div>
+<div id="stTaskForm"></div><div><strong>任务预览</strong><h3 id="stTaskTitle"></h3><p id="stTaskPreview"></p><p class="st-small">解锁与完成条件使用现有剧情标记，可由幕或对话段设置。</p></div>
+</div></section>`
   const q = sel => page.querySelector(sel)
   const inputs = ['Title','Style','Next','Wait','Guide','Focus','Speed','Auto','More']
   const field = name => q('#st'+name)
+  const tabs=[...page.querySelectorAll('[role="tab"]')]
   const msg = value => {q('.st-msg').textContent=value}
   const split = s => s.split(/[,，]/).map(v=>v.trim()).filter(Boolean)
   let book,revision,id,act,line,layoutDefaults,undo=[],redo=[],dirty=false,invalidDraft=''
   let stageLayout,stageMode,stageOptions,drag,typing,portraitPlayback,playbackText='',shownCharacters=0
+  let builtInScenes=[],selectedScene='',castPlayback
+  let selectedTask=''
   const stage=q('#stLayout .st-stage'),playback=q('#stPlayback .st-stage'),imageBottoms=new Map()
   const portraitAsset='/asset?path='
   const defaultPortrait='res://assets/textures/ui_shop/mainchr.png'
@@ -123,6 +154,36 @@ ${stageMarkup(true)}
     if(undo.at(-1)!==s)undo.push(s)
     if(undo.length>80)undo.shift()
     redo=[];dirty=true;msg('有未保存的修改')
+  }
+  function showPage(tab){
+    for(const target of tabs){
+      const active=target===tab
+      target.setAttribute('aria-selected',String(active))
+      target.tabIndex=active?0:-1
+      $(target.getAttribute('aria-controls')).hidden=!active
+    }
+    clearInterval(typing)
+    clearInterval(portraitPlayback)
+    clearInterval(castPlayback)
+    if(book&&(tab.id==='stTabPlot'||tab.id==='stTabLayout'))preview()
+    if(book&&tab.id==='stTabCharacters')previewCast()
+    if(book&&tab.id==='stTabScenes')renderScenes()
+    if(book&&tab.id==='stTabTasks')renderTasks()
+  }
+  for(const tab of tabs){
+    tab.onclick=()=>showPage(tab)
+    tab.onkeydown=event=>{
+      const index=tabs.indexOf(tab)
+      const target={
+        ArrowLeft:tabs[(index+tabs.length-1)%tabs.length],
+        ArrowRight:tabs[(index+1)%tabs.length],
+        Home:tabs[0],End:tabs.at(-1)
+      }[event.key]
+      if(!target)return
+      event.preventDefault()
+      showPage(target)
+      target.focus()
+    }
   }
   function list(){
     const el=q('.st-list');el.replaceChildren()
@@ -178,6 +239,17 @@ ${stageMarkup(true)}
     if(roots.includes(key))return key
     if(act&&actSegments(act,roots).includes(key))return act
     return roots.find(root=>actSegments(root,roots).includes(key))||''
+  }
+  function canAddSegment(){
+    const roots=actRoots()
+    return roots.includes(act)&&actSegments(act,roots).includes(id)
+  }
+  function segmentActions(){
+    const canAdd=canAddSegment()
+    q('[data-do="new"]').disabled=q('[data-do="copy"]').disabled=!canAdd
+    q('[data-do="entry"]').disabled=!canAdd
+    field('SegmentHelp').textContent=!canAdd?'请先选中已有幕内的对话段。'
+      :book.nodes[id].choices?.length?'新建或复制会为当前段添加一个选项。':'新建或复制会接在当前段之后。'
   }
   function go(key,root){if(apply()){id=key;act=root??actFor(key);render()}}
   function displayName(value){
@@ -381,10 +453,27 @@ ${stageMarkup(true)}
   }
   function animationFields(){
     const animation=activeAnimation()
+    previewCast()
     field('AnimationForm').hidden=!animation
     if(!animation)return
     field('AnimationFps').value=animation.fps
     field('AnimationFrames').value=animation.frames.join('\n')
+  }
+  function previewCast(){
+    clearInterval(castPlayback)
+    const actor=book.characters[field('Cast').value]
+    const animation=activeAnimation()||actor.animations?.[actor.default_animation]
+    const frames=animation?.frames.length?animation.frames:actor.portrait?[actor.portrait]:[]
+    const image=field('CastPreview')
+    image.hidden=!frames.length
+    field('CastPreviewEmpty').hidden=!!frames.length
+    if(!frames.length){image.removeAttribute('src');return}
+    let index=0
+    image.src=portraitAsset+encodeURIComponent(frames[index])
+    if(frames.length>1&&!field('Characters').hidden)castPlayback=setInterval(()=>{
+      index=(index+1)%frames.length
+      image.src=portraitAsset+encodeURIComponent(frames[index])
+    },1000/(animation.fps||6))
   }
   function addAnimation(){
     const actor=book.characters[field('Cast').value]
@@ -556,7 +645,9 @@ ${stageMarkup(true)}
         y.value=opt.next
         y.onchange=()=>{modify(n=>n[group][index].next=y.value);list()}
         dst.append(y);pair.append(dst)
-        box.append(pair,button('新建并接入目标段',()=>create('branch',group,index)),button('删除这条跳转',()=>{
+        const createTarget=button('新建并接入目标段',()=>create('branch',group,index))
+        createTarget.disabled=!canAddSegment()
+        box.append(pair,createTarget,button('删除这条跳转',()=>{
           modify(n=>{
             n[group].splice(index,1);if(!n[group].length)delete n[group]
           },true)
@@ -653,36 +744,144 @@ ${stageMarkup(true)}
     }
     delete more.lines
     field('More').value=JSON.stringify(more,null,2)
+    field('LayoutContext').textContent='当前对话段 · '+n.title
+    field('SceneContext').textContent='当前预览 · '+n.title
     msg((act?'幕 '+act+' / ':'')+id+' · '+n.title+(dirty?'  ·  未保存':''))
     castFields()
     renderLines()
-    list();events();links();preview();options()
+    segmentActions();list();events();links();preview();options()
+    if(!field('Scenes').hidden)renderScenes()
   }
-  function create(kind,group,index){
+  function create(kind,group,index,copied){
     if(!apply())return
+    if(kind!=='act'&&!canAddSegment()){
+      msg('请先选中已有幕内的对话段。')
+      return
+    }
     let i=1
-    while(book.nodes['new_'+i])i++
+    while(Object.hasOwn(book.nodes,'new_'+i))i++
     checkpoint()
     const key='new_'+i
     const source=book.nodes[id]
-    book.nodes[key]=kind==='copy'?structuredClone(source):{
+    const created=kind==='copy'?structuredClone(copied||source):{
       title:kind==='act'?'新幕的开场':'新对话段',
       style:kind==='act'?'portrait':source.style,
       lines:[{character:'narrator',text:'……'}]
     }
-    if(kind==='act')book.events.push({id:key,trigger:'cabin',priority:40,once:true})
-    if(kind==='branch')source[group][index].next=key
-    if(kind==='new'&&!source.next&&!source.choices?.length)source.next=key
-    goCreated(key)
-  }
-  function goCreated(key){
-    id=key;act=actFor(key);field('Search').value='';render()
+    book.nodes[key]=created
+    if(kind==='act'){
+      book.events.push({id:key,trigger:'cabin',priority:40,once:true})
+      act=key
+    }else if(kind==='branch'){
+      const edge=source[group][index]
+      if(edge.next&&edge.next!==id)created.next=edge.next
+      edge.next=key
+    }else if(source.choices?.length){
+      source.choices.push({label:kind==='copy'?'复制对话段':'新选项',next:key})
+    }else{
+      if(source.next)created.next=source.next
+      else delete created.next
+      source.next=key
+    }
+    id=key;field('Search').value='';render()
   }
   async function load(){
     const result=await api('/api/dialogue')
     revision=result.revision;layoutDefaults=result.layout
     field('Search').value=''
+    builtInScenes=result.scenes
     restore(result.definition)
+    showPage(tabs[0])
+  }
+  function renderScenes(){
+    const scenes=[...builtInScenes,...(book.editor_scenes||[])]
+    const current=scenes.find(scene=>scene.path===selectedScene)||scenes[0]
+    if(!current)return
+    selectedScene=current.path
+    field('SceneList').replaceChildren(...scenes.map(scene=>{
+      const control=button(scene.name,()=>{selectedScene=scene.path;renderScenes()})
+      control.classList.toggle('active',scene===current)
+      return control
+    }))
+    field('SceneName').textContent=current.name
+    field('ScenePath').textContent=current.path
+    const image=field('SceneImage')
+    image.hidden=!current.preview
+    field('SceneImageEmpty').hidden=!!current.preview
+    if(current.preview)image.src=portraitAsset+encodeURIComponent(current.preview)
+    else image.removeAttribute('src')
+    for(const [name,action] of [['SceneOpen','dialogue-scene-editor'],['ScenePlay','dialogue-scene-play']]){
+      field(name).onclick=run(async()=>{
+        await api('/api/godot',{action,scene:current.id,path:current.path})
+        msg('已打开 '+current.name)
+      })
+    }
+    field('SceneRemove').hidden=!!current.id
+    field('SceneRemove').onclick=()=>{
+      checkpoint()
+      book.editor_scenes=book.editor_scenes.filter(scene=>scene.path!==current.path)
+      renderScenes()
+    }
+  }
+  function renderTasks(){
+    const quests=book.editor_quests||[]
+    const task=quests.find(q=>q.id===selectedTask)||quests[0]
+    field('TaskList').replaceChildren(...quests.map(item=>{
+      const control=button(item.title,()=>{selectedTask=item.id;renderTasks()})
+      control.classList.toggle('active',item===task)
+      return control
+    }))
+    field('TaskForm').replaceChildren()
+    if(!task){field('TaskTitle').textContent='暂无任务';field('TaskPreview').textContent='';return}
+    selectedTask=task.id
+    for(const [key,title] of [['id','任务 ID'],['group','分组'],['title','标题'],['progress_text','任务说明'],['unlock','解锁剧情标记'],['complete','完成剧情标记'],['requires','前置任务 ID（逗号分隔）'],['repair_level','汽修目标等级（可选）'],['station_hint','站点提示'],['reward','奖励说明'],['toast_title','通知标题'],['toast_body','通知内容']]){
+      const label=document.createElement('label')
+      label.textContent=title
+      const input=document.createElement('input')
+      input.value=key==='requires'?(task[key]||[]).join(','):task[key]??''
+      input.onchange=()=>{
+        checkpoint()
+        if(key==='repair_level'){if(input.value)task[key]=Number(input.value);else delete task[key]}
+        else if(key==='requires')task[key]=split(input.value)
+        else task[key]=input.value.trim()
+        if(key==='id')selectedTask=task.id
+        renderTasks()
+      }
+      label.append(input);field('TaskForm').append(label)
+    }
+    field('TaskTitle').textContent=task.title
+    field('TaskPreview').textContent=[task.group,task.progress_text,task.station_hint,task.reward].filter(Boolean).join('\n')
+  }
+  field('TaskAdd').onclick=()=>{
+    checkpoint()
+    book.editor_quests??=[]
+    let index=1
+    while(book.editor_quests.some(q=>q.id==='task_'+index))index++
+    selectedTask='task_'+index
+    book.editor_quests.push({id:selectedTask,title:'新任务',group:'待办',unlock:'independent',complete:selectedTask+'_done',progress_text:'',requires:[]})
+    renderTasks()
+  }
+  field('SceneAdd').onclick=()=>{
+    const form=field('SceneForm')
+    form.hidden=!form.hidden
+    if(!form.hidden)form.elements.namedItem('title').focus()
+  }
+  field('SceneForm').onsubmit=event=>{
+    event.preventDefault()
+    const form=event.currentTarget
+    const values=new FormData(form)
+    const name=values.get('title').trim(),path=values.get('path').trim(),preview=values.get('preview').trim()
+    if(!name||!/^res:\/\/scenes\/.+\.tscn$/.test(path)){
+      msg('请填写名称及 res://scenes/ 下的 .tscn 路径。');return
+    }
+    if([...builtInScenes,...(book.editor_scenes||[])].some(scene=>scene.path===path)){
+      msg('场景已登记。');return
+    }
+    checkpoint()
+    book.editor_scenes??=[]
+    book.editor_scenes.push({name,path,...(preview?{preview}:{})})
+    selectedScene=path
+    form.reset();form.hidden=true;renderScenes();EditorSession.refresh()
   }
   function restore(value){
     book=value
@@ -691,10 +890,6 @@ ${stageMarkup(true)}
     field('WaitKeys').replaceChildren()
     for(const key of new Set(Object.values(book.nodes).map(n=>n.wait).filter(Boolean)))field('WaitKeys').append(new Option(key,key))
     render()
-  }
-  function showCharacters(){
-    field('Characters').open=true
-    field('Characters').scrollIntoView({block:'nearest'})
   }
   async function godotPreview(){
     if(!apply())return
@@ -706,8 +901,31 @@ ${stageMarkup(true)}
   window.StoryEditor={
     load,
     restore,
-    showCharacters,
-    stopPlayback:()=>{clearInterval(typing);clearInterval(portraitPlayback)},
+    stepHistory(redoing){if(redoing)history(redo,undo);else history(undo,redo)},
+    copySelection(){
+      if(!field('Characters').hidden)return {role:clone(book.characters[field('Cast').value])}
+      if(!field('Scenes').hidden)return {scene:clone([...builtInScenes,...(book.editor_scenes||[])].find(scene=>scene.path===selectedScene))}
+      return !field('Plot').hidden&&apply()?{segment:clone(book.nodes[id])}:null
+    },
+    pasteSelection(value){
+      if(!value)return
+      if(value.segment&&!field('Plot').hidden)create('copy',null,null,value.segment)
+      if(value.role&&!field('Characters').hidden){
+        addCharacter()
+        const key=field('Cast').value
+        book.characters[key]={...clone(value.role),name:value.role.name+'（副本）'}
+        castFields(key);renderLines()
+      }
+      if(value.scene&&!field('Scenes').hidden){
+        const form=field('SceneForm')
+        form.hidden=false
+        form.elements.namedItem('title').value=value.scene.name
+        form.elements.namedItem('path').value=value.scene.path
+        form.elements.namedItem('preview').value=value.scene.preview||''
+        form.elements.namedItem('path').focus()
+      }
+    },
+    stopPlayback:()=>{clearInterval(typing);clearInterval(portraitPlayback);clearInterval(castPlayback)},
     data(){
       if(invalidDraft)throw Error(invalidDraft)
       return clone(book)
@@ -721,14 +939,12 @@ ${stageMarkup(true)}
     }
   }
   const handlers={choice:()=>edge('choices'),branch:()=>edge('branches'),inherit:()=>updateLine(line,{presentation:{}}),act:()=>create('act'),new:()=>create('new'),copy:()=>create('copy'),prev:()=>{line--;preview(true)},next:nextPlayback,play:()=>{line=0;preview(true)},'add-line':addLine,'add-character':addCharacter,'godot-preview':godotPreview,entry:()=>{
+    if(!canAddSegment())return
     checkpoint()
-    act=act||id
     book.events.push({id:act,trigger:'cabin',priority:40,once:true})
     render()
   },undo:()=>history(undo,redo),redo:()=>history(redo,undo)}
   page.querySelectorAll('[data-do]').forEach(b=>b.onclick=handlers[b.dataset.do])
-  q('[data-do="layout"]').onclick=()=>{field('Layout').open=true;field('Layout').scrollIntoView({block:'nearest'})}
-  q('[data-do="characters"]').onclick=showCharacters
   q('[data-do="add-animation"]').onclick=addAnimation
   q('[data-do="default-animation"]').onclick=()=>setDefaultAnimation(field('Animation').value)
   q('[data-do="clear-animation"]').onclick=()=>setDefaultAnimation('')
@@ -737,8 +953,8 @@ ${stageMarkup(true)}
   field('CastName').onchange=()=>updateCast('name',field('CastName').value.trim()||book.characters[field('Cast').value].name)
   field('CastPortrait').onchange=()=>updateCast('portrait',field('CastPortrait').value.trim())
   field('Animation').onchange=animationFields
-  field('AnimationFps').onchange=()=>{checkpoint();activeAnimation().fps=Number(field('AnimationFps').value);preview()}
-  field('AnimationFrames').onchange=()=>{checkpoint();activeAnimation().frames=field('AnimationFrames').value.split(/\r?\n/).map(path=>path.trim()).filter(Boolean);preview()}
+  field('AnimationFps').onchange=()=>{checkpoint();activeAnimation().fps=Number(field('AnimationFps').value);previewCast();preview()}
+  field('AnimationFrames').onchange=()=>{checkpoint();activeAnimation().frames=field('AnimationFrames').value.split(/\r?\n/).map(path=>path.trim()).filter(Boolean);previewCast();preview()}
   field('PortraitUpload').onchange=run(async()=>{
     const [file]=field('PortraitUpload').files
     if(!file)return
@@ -746,7 +962,7 @@ ${stageMarkup(true)}
     const texture=await uploadFrame(file)
     checkpoint();actor.portrait=texture
     field('PortraitUpload').value=''
-    castFields();preview();dirty()
+    castFields();preview();EditorSession.refresh()
   })
   field('FrameUpload').onchange=run(async()=>{
     const animation=activeAnimation(),files=[...field('FrameUpload').files]
@@ -754,10 +970,14 @@ ${stageMarkup(true)}
     const paths=await Promise.all(files.map(uploadFrame))
     checkpoint();animation.frames.push(...paths)
     field('FrameUpload').value=''
-    animationFields();preview();dirty()
+    animationFields();preview();EditorSession.refresh()
   })
   inputs.forEach(name=>field(name).oninput=()=>{
     dirty=true;msg('有未保存的修改')
-    if(apply()){links();if(['Title','Next','More'].includes(name))list();if(['Style','More'].includes(name))preview()}
+    if(apply()){
+      segmentActions();links()
+      if(['Title','Next','More'].includes(name))list()
+      if(['Style','More'].includes(name))preview()
+    }
   })
 })()

@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://b3hmrq1u2a2r0"]
 
-[ext_resource type="Texture2D" uid="uid://dhcon2mq826cu" path="res://assets/textures/authored/street/link_front.png" id="6_xrg8r"]
 [ext_resource type="Script" uid="uid://dtuiomap7j5ds" path="res://scripts/exploration/street_map.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/sky.tscn" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/skyline.tscn" id="r3"]
@@ -59,16 +58,11 @@ camera_center_y = 165.0
 position = Vector2(1602, 399)
 
 [node name="地库出口" parent="Middle/地库/Middle" index="4"]
-highlight_art = NodePath("../出口标记")
 position = Vector2(692, 434)
 
 [node name="Shape" parent="Middle/地库/Middle/地库出口/Interaction" index="0"]
 scale = Vector2(1.96, 1)
 
-[node name="出口标记" type="Sprite2D" parent="Middle/地库/Middle" index="5" unique_id=330954815]
-position = Vector2(692, 400)
-scale = Vector2(0.48, 0.48)
-texture = ExtResource("6_xrg8r")
 
 [node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("r5")]
 position = Vector2(535, 874)

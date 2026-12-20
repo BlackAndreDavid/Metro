@@ -32,17 +32,25 @@ function updateSaveButtons(changed){
 }
 EditSession.refresh=function(){
  if(!this.key||this.depth)return;
+ if(this.key!=='storyEditor'&&!this.busy&&this.timeline){
+  const current=JSON.stringify(sessionData());
+  if(current!==this.timeline.current){
+   this.timeline.undo.push(this.timeline.current);
+   if(this.timeline.undo.length>80)this.timeline.undo.shift();
+   this.timeline.current=current;this.timeline.redo=[];
+  }
+ }
  try{const changed=this.hasChanges();updateSaveButtons(changed);$('dirty').textContent=(changed?'● 未保存 · ':'✓ 已保存 · ')+this.title();if(this.key==='networkView')N.dirty=changed}catch(error){updateSaveButtons(true);$('dirty').textContent='● 未保存';}
 };
 EditSession.title=function(){
  if(this.key?.startsWith('level/'))return S.station+' · 正式街景';
  if(this.key?.startsWith('catalog/'))return catalogTitles[C.kind]+' · '+(C.data?.name||C.data?.id);
- if(this.key==='storyEditor')return '主线对话';
+ if(this.key==='storyEditor')return '剧情';
  return this.key==='networkView'?'正式线路地图':this.key==='mapTopology'?'行车连接':'总设置';
 };
 EditSession.enter=function(key){
  this.key=key;this.metadata={originalId:C.originalId,fresh:key.startsWith('catalog/')&&!C.originalId};
- this.baseline=sessionData();this.refresh();
+ this.baseline=sessionData();this.timeline={current:JSON.stringify(this.baseline),undo:[],redo:[]};this.refresh();
 };
 EditSession.execute=function(key,action){
  this.depth++;let result;
@@ -51,23 +59,34 @@ EditSession.execute=function(key,action){
  if(result?.then){const unlock=lockSessionUI();return result.finally(()=>{this.depth--;unlock()}).then(finish)}
  this.depth--;return finish(result);
 };
-EditSession.discard=function(){
- const value=clone(this.baseline);this.depth++;
+EditSession.restoreDocument=function(value){
+ this.depth++;
  try{
   if(this.key.startsWith('catalog/')){selectCatalog(value);C.originalId=this.metadata.originalId}
   else if(this.key==='storyEditor')StoryEditor.restore(value);
-  else if(this.key.startsWith('level/'))loadStreet(clone(StreetEditor.saved),true);
+  else if(this.key.startsWith('level/')){
+   loadStreet(clone(StreetEditor.saved),true);
+   for(const change of value)if(change.op==='set'){
+    const node=StreetEditor.document.nodes.find(candidate=>candidate.path===change.path);
+    if(node)node.fields[change.field]=change.value;
+   }
+   StreetEditor.changes=value;renderStreetTree();renderStreetFields();renderStreet();
+  }
   else if(this.key==='networkView'){N.layout=value;renderNetwork()}
   else if(this.key==='mapTopology'){N.data=value;renderNetwork()}
   else $('godotPath').value=value.godot_executable;
  }finally{this.depth--}
+};
+EditSession.discard=function(){
+ this.restoreDocument(clone(this.baseline));
+ this.timeline={current:JSON.stringify(sessionData()),undo:[],redo:[]};
  this.metadata.fresh=false;this.baseline=sessionData();this.refresh();
 };
 EditSession.save=async function(){
  if(this.busy)throw Error('正在保存，请稍候。');this.busy=true;updateSaveButtons(this.hasChanges());status('正在保存当前编辑项…');const unlock=lockSessionUI();
  try{
   const data=sessionData(),key=this.key;
-  if(key==='storyEditor'){await StoryEditor.save(data);this.enter(key);status('主线对话已保存');return true;}
+  if(key==='storyEditor'){await StoryEditor.save(data);this.enter(key);status('剧情已保存');return true;}
   if(key.startsWith('catalog/')){
    if(C.kind==='items'&&!checkItemId())throw Error('请修正重复或无效的物品ID');
    await api(C.kind==='items'?'/api/item':'/api/enemy',C.kind==='items'?{...data,_original_id:C.originalId??''}:data);
@@ -138,10 +157,6 @@ $('stations').onchange=run(()=>switchStreet($('stations').value));
 // These tab handlers must await the guard before performing asynchronous loads.
 $('levelTab').onclick=run(()=>switchStreet(S.station));
 $('storyEditorBtn').onclick=run(()=>{if(sessionView()!=='storyEditor')return EditSession.navigate('storyEditor',async()=>{await StoryEditor.load();sessionViewBase('storyEditor')})});
-$('charactersTab').onclick=run(async()=>{
- if(sessionView()!=='storyEditor')await $('storyEditorBtn').onclick();
- if(sessionView()==='storyEditor')StoryEditor.showCharacters();
-});
 function switchMap(mode,force=false){
  const key=mode==='topology'?'mapTopology':'networkView';
  if(!force&&sessionView()==='networkView'&&N.mode===mode)return;
@@ -160,5 +175,34 @@ $('archiveCatalog').onclick=()=>{C.data.deleted=!C.data.deleted;renderCatalogFor
 dirty=function(){queueMicrotask(()=>EditSession.refresh())};
 for(const type of ['input','change','click','pointerup'])document.addEventListener(type,()=>queueMicrotask(()=>EditSession.refresh()));
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();run(()=>EditSession.save())()}});
+let editorClipboard;
+document.addEventListener('keydown',event=>{
+ const key=event.key.toLowerCase();
+ if(!(event.ctrlKey||event.metaKey)||event.altKey||!['z','y','c','v'].includes(key))return;
+ if(event.target.closest('input,textarea,[contenteditable]')||window.getSelection()?.toString()||document.querySelector('dialog[open]'))return;
+ const session=EditSession;
+ if(!session.key||session.busy||session.depth)return;
+ event.preventDefault();
+ if(session.key==='storyEditor'){
+  if(key==='c')editorClipboard=StoryEditor.copySelection();
+  if(key==='v')StoryEditor.pasteSelection(editorClipboard);
+  if(key==='z'||key==='y')StoryEditor.stepHistory(key==='y'||event.shiftKey);
+ }else{
+  session.refresh();
+  const history=session.timeline;
+  if(key==='c')editorClipboard={document:session.key,value:history.current};
+  else if(key==='v'){
+   if(editorClipboard?.document===session.key)session.restoreDocument(JSON.parse(editorClipboard.value));
+  }else{
+   const redo=key==='y'||event.shiftKey;
+   const from=redo?history.redo:history.undo,to=redo?history.undo:history.redo;
+   if(from.length){
+    to.push(history.current);history.current=from.pop();
+    session.restoreDocument(JSON.parse(history.current));
+   }
+  }
+ }
+ session.refresh();
+});
 window.addEventListener('beforeunload',e=>{if(EditSession.hasChanges()){e.preventDefault();e.returnValue=''}});
 // Initial data arrives asynchronously after script loading.

@@ -1,4 +1,6 @@
 extends CharacterBody2D
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## 便装小人。原点在脚底，直接移动、等比缩放根节点即可。
 
 @export_group("Movement")
@@ -61,6 +63,7 @@ func walk(axis: float, delta: float) -> void:
 			motion = parent.get_global_transform().basis_xform(motion)
 		move_and_collide(motion)
 	walking = not is_equal_approx(before, position.x)
+	SoundEvents.local(self, "cabin_step_loop", walking)
 	if walking:
 		art.flip_h = position.x < before
 	_animate(delta * animation_speed * 30.0)

@@ -3,6 +3,7 @@ extends "res://scripts/ui/psd_viewport_ui.gd"
 
 const TEX_DIR := "res://assets/textures/ui_start/"
 const LAYOUT_PATH := "res://content/start_psd_layout.json"
+const SAVE_SELECTION = preload("res://scenes/ui/save_select.tscn")
 
 
 func _ready() -> void:
@@ -26,14 +27,19 @@ func _ready() -> void:
 		add_tex(r, str(specs[i][0]) + "Bg", TEX_DIR + "menu_btn.png", br)
 		add_lbl(r, str(specs[i][0]) + "Lbl", str(specs[i][1]), br, "Bold", 72.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 		Helper.make_invisible_btn(r, str(specs[i][0]) + "Btn", br, specs[i][2])
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
+		var transition := get_node_or_null("/root/SceneTransition")
+		if transition != null:
+			transition.preload_cabin_assets()
 
 
 func _goto_saves() -> void:
 	var tr := get_node_or_null("/root/SceneTransition")
 	if tr != null:
-		tr.fade_to_scene("res://scenes/ui/save_select.tscn")
+		tr.fade_to_scene("res://scenes/ui/save_select.tscn", 0.22, SAVE_SELECTION)
 	else:
-		get_tree().change_scene_to_file("res://scenes/ui/save_select.tscn")
+		get_tree().change_scene_to_packed(SAVE_SELECTION)
 
 
 func show_settings() -> void:

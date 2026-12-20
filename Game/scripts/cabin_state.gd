@@ -5,6 +5,7 @@ var base_name: String = "未命名基地"
 const Markets = preload("res://scripts/cabin_markets.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
+const SaveSummary = preload("res://scripts/core/save_summary.gd")
 const START_STATION := "邮电新村"
 const SMALL := Vector2i(5, 4)
 const LARGE := Vector2i(6, 5)
@@ -72,11 +73,14 @@ var content_flags: Dictionary = {}
 # Older saves without campaign progress stay in free play.
 var story: Dictionary = {}
 signal story_event(kind: String)
+signal quest_progress_changed
 var story_clock_ms := -1
 
 func mark_story(key: String, enabled := true) -> void:
+	if has_story(key) == enabled: return
 	if enabled: content_flags["plot/" + key] = true
 	else: content_flags.erase("plot/" + key)
+	quest_progress_changed.emit()
 
 func has_story(key: String) -> bool:
 	return content_flags.get("plot/" + key, false)
@@ -407,6 +411,7 @@ func enroll_auto_repair(level: int) -> String:
 		return "报名需要 %d 度账户余额。" % fee
 	account -= fee
 	auto_repair_level = level
+	quest_progress_changed.emit()
 	return ""
 
 func toggle_wrench() -> void:
@@ -875,6 +880,8 @@ func write_save(path: String, data: Dictionary) -> Error:
 		err = DirAccess.rename_absolute(temp, path)
 	if err != OK:
 		DirAccess.remove_absolute(temp)
+	else:
+		SaveSummary.write(path, data)
 	return err
 
 func restore_vitals(data: Dictionary) -> void:

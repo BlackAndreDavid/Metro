@@ -60,7 +60,7 @@ func configure(home: Control, message: String) -> void:
 	home.status=home.label(panel,"",Rect2(68,642,380,54),15,home.AMBER)
 	home.status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var rent: int=home.state.suit_rent(home.loadout.heavy)
-	var can_depart: bool = home.STREET_DISTRICT.has_station(home.state.station)
+	var can_depart: bool = home.has_authored_street(home.state.station)
 	var depart: Button = home.action(panel,"确认出发 · %d 度" % rent,Rect2(485,636,310,50),home.confirm_departure,true)
 	depart.name = "ConfirmDeparture"
 	depart.disabled = not can_depart

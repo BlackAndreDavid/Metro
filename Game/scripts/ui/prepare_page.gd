@@ -115,7 +115,7 @@ func configure(owner_home: Control, message: String = "") -> void:
 	var start_lbl := add_lbl(r, "StartLbl", "出发探索", start_hit, "Bold", 72.0, 100, Color("352f45"), HORIZONTAL_ALIGNMENT_CENTER)
 	start_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var start_button := Helper.make_invisible_btn(r, "StartBtn", start_hit, func(): home.confirm_departure())
-	if not home.STREET_DISTRICT.has_station(home.state.station):
+	if not home.has_authored_street(home.state.station):
 		start_button.disabled = true
 		message = home.NO_AUTHORED_STREET
 

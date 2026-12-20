@@ -47,9 +47,13 @@ func build_viewport(transparent: bool = true) -> Control:
 
 
 func add_tex(parent: Control, node_name: String, path: String, rect: Rect2) -> TextureRect:
+	return add_texture(parent, node_name, load(path) as Texture2D, rect)
+
+
+func add_texture(parent: Control, node_name: String, texture: Texture2D, rect: Rect2) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.name = node_name
-	tr.texture = load(path) as Texture2D
+	tr.texture = texture
 	tr.position = rect.position
 	tr.size = rect.size
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -57,6 +61,16 @@ func add_tex(parent: Control, node_name: String, path: String, rect: Rect2) -> T
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(tr)
 	return tr
+
+
+func add_panel_close(parent: Control, panel: Rect2, callback: Callable) -> void:
+	# The charging PSD defines the common corner offset and hit area.
+	var layout := Helper.load_json("res://content/charging_psd_layout.json")
+	var reference := Helper.rect_from(layout.get("panel_bg", [1595, 581, 1034, 581]))
+	var bounds := Helper.rect_from(layout.get("close_btn", [2542, 583, 106, 63]))
+	bounds.position += Vector2(panel.end.x - reference.end.x, panel.position.y - reference.position.y)
+	var bg := add_tex(parent, "CloseBg", "res://assets/textures/ui_charging/close_btn.png", bounds)
+	Helper.make_invisible_btn(parent, "CloseBtn", bounds, callback, [bg])
 
 
 func add_lbl(parent: Control, node_name: String, text_str: String, rect: Rect2, weight: String, size_px: float, tracking: int, color: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:

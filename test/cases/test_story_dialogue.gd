@@ -20,6 +20,10 @@ func tick(count := 2) -> void:
 
 func flush(id: String) -> void:
 	for i in 60:
+		if d.active_id==id and d.current().get("style")=="message" and d.page()=="computer":
+			if int(d.p.line)==d.current().lines.size()-1 and d.current().has("choices"): return
+			d.advance()
+			continue
 		if d.active_id!=id or not d.ui.panel or d.ui.controls.visible: return
 		d.advance()
 

@@ -1,4 +1,6 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## PSD-faithful 3840x2160 bidirectional station shop & locker trade UI driven by shop_psd_layout.json.
 
 const Markets = preload("res://scripts/cabin_markets.gd")
@@ -87,6 +89,7 @@ func _ready() -> void:
 	_sell_tray.expected_source = "locker"
 
 	_bell_btn = r.get_node("TradeBellGroup/BellBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(_bell_btn, [_bell_btn], 6.0, 1.07, 1.14)
 	_bell_btn.pressed.connect(execute_trade)
 
 	_shop_content = r.get_node("ShopScroll/ShopContent")
@@ -109,6 +112,7 @@ func _ready() -> void:
 	_build_selection_boxes()
 
 	var ret_btn := r.get_node("ReturnBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(ret_btn, [ret_btn], 6.0, 1.06, 1.14)
 	ret_btn.pressed.connect(func():
 		if _animating:
 			return
@@ -785,8 +789,10 @@ func queue_buy(kind: String) -> void:
 	var resolved := ItemCatalog.runtime_id(kind)
 	if _available_stock_after_queue(resolved) <= 0:
 		set_status("%s今日库存不足。" % state.item_name(resolved))
+		SoundEvents.play("ui_error")
 		return
 	_buy_queue.append(resolved)
+	SoundEvents.play("trade_tray_add")
 	refresh("已将%s放入买入盘。" % state.item_name(resolved))
 
 
@@ -795,6 +801,7 @@ func remove_buy(index: int) -> void:
 		return
 	var kind: String = _buy_queue[index]
 	_buy_queue.remove_at(index)
+	SoundEvents.play("trade_tray_remove")
 	refresh("已撤回%s。" % state.item_name(kind))
 
 
@@ -806,15 +813,19 @@ func queue_sell(id: int) -> void:
 	var entry: Dictionary = state.find_entry("locker", id)
 	if entry.is_empty():
 		set_status("储物柜中找不到该物品。")
+		SoundEvents.play("ui_error")
 		return
 	var offer: Dictionary = state.market_offer("demand", entry.kind, state.station, int(entry.get("charge", state.FULL_CHARGE)))
 	if offer.is_empty():
 		set_status("本站不收购%s。" % state.item_name(entry.kind))
+		SoundEvents.play("ui_error")
 		return
 	if _available_demand_after_queue(entry.kind) <= 0:
 		set_status("本站今日%s收购额度已满。" % state.item_name(entry.kind))
+		SoundEvents.play("ui_error")
 		return
 	_sell_queue.append(id)
+	SoundEvents.play("trade_tray_add")
 	refresh("已将%s放入卖出盘。" % state.item_name(entry.kind))
 
 
@@ -824,6 +835,7 @@ func remove_sell(index: int) -> void:
 	var id: int = _sell_queue[index]
 	var entry: Dictionary = state.find_entry("locker", id)
 	_sell_queue.remove_at(index)
+	SoundEvents.play("trade_tray_remove")
 	refresh("已撤回%s。" % (state.item_name(entry.kind) if not entry.is_empty() else "物品"))
 
 
@@ -856,12 +868,14 @@ func execute_trade() -> void:
 	var quote: Dictionary = state.preview_container_trade(_buy_queue, _sell_queue, "locker")
 	if not quote.problem.is_empty():
 		set_status(str(quote.problem))
+		SoundEvents.play("trade_fail")
 		var shake := create_tween()
 		shake.tween_property(_bell_btn, "scale", Vector2(0.94, 0.94), 0.06)
 		shake.tween_property(_bell_btn, "scale", Vector2.ONE, 0.08)
 		return
 
 	_animating = true
+	SoundEvents.play("trade_bell")
 	_bell_btn.disabled = true
 	_buy_sel_box.visible = false
 	_sell_sel_box.visible = false
@@ -873,6 +887,7 @@ func execute_trade() -> void:
 	bell_tw.tween_property(_bell_btn, "scale", Vector2.ONE, 0.14)
 
 	var push_tw := create_tween().set_parallel(true)
+	SoundEvents.play("trade_tray_slide")
 	push_tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	push_tw.tween_property(_buy_tray, "position:y", _buy_tray_origin.y + 185.0, 0.26)
 	push_tw.tween_property(_sell_tray, "position:y", _sell_tray_origin.y - 185.0, 0.26)
@@ -886,10 +901,12 @@ func execute_trade() -> void:
 
 	# Phase 2: return trays smoothly to center origin
 	var ret_tw := create_tween().set_parallel(true)
+	SoundEvents.play("trade_tray_slide")
 	ret_tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	ret_tw.tween_property(_buy_tray, "position:y", _buy_tray_origin.y, 0.24)
 	ret_tw.tween_property(_sell_tray, "position:y", _sell_tray_origin.y, 0.24)
 	await ret_tw.finished
+	SoundEvents.play("trade_complete" if str(result.get("problem", "")).is_empty() else "trade_fail")
 
 	_bell_btn.disabled = false
 	_animating = false

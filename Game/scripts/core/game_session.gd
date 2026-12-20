@@ -2,7 +2,9 @@ extends Node
 
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
+const SaveSummary = preload("res://scripts/core/save_summary.gd")
 var active_save_path := ""
+var _selected_state: State
 # Tests may override this directory; production saves are portable user data.
 var save_directory := "user://saves"
 
@@ -13,10 +15,22 @@ func slot_info(slot: int) -> Dictionary:
 	var path := slot_path(slot)
 	if not FileAccess.file_exists(path):
 		return {}
-	var state := State.new()
-	if not state.load_cabin(path, Rail.STATIONS.keys()):
+	var state := read_slot_state(path)
+	if state == null:
 		return {"invalid": true}
 	return {"name": state.base_name, "day": state.day, "station": state.station}
+
+func slot_summary(slot: int) -> Dictionary:
+	var preview := SaveSummary.read(slot_path(slot))
+	if preview.has("station") and not Rail.STATIONS.has(preview.station):
+		return {"invalid": true}
+	return preview
+
+func read_slot_state(path: String) -> State:
+	if not FileAccess.file_exists(path):
+		return null
+	var state := State.new()
+	return state if state.load_cabin(path, Rail.STATIONS.keys()) else null
 
 func create_slot(slot: int, base_name: String) -> Error:
 	if slot < 1 or slot > 3 or base_name.strip_edges().is_empty() or base_name.length() > 24:
@@ -31,11 +45,23 @@ func create_slot(slot: int, base_name: String) -> Error:
 func select_slot(slot: int) -> bool:
 	if slot < 1 or slot > 3:
 		return false
-	var info := slot_info(slot)
-	if info.is_empty() or info.get("invalid", false):
+	var path := slot_path(slot)
+	var selected := read_slot_state(path)
+	if selected == null:
 		return false
-	active_save_path = slot_path(slot)
+	_selected_state = selected
+	active_save_path = path
 	return true
+
+func take_selected_state(path: String) -> State:
+	var selected := _selected_state if path == active_save_path else null
+	_selected_state = null
+	return selected
+
+func cancel_selection() -> void:
+	if _selected_state != null:
+		_selected_state = null
+		active_save_path = ""
 
 func legacy_path() -> String:
 	var directory := OS.get_executable_path().get_base_dir() if OS.has_feature("template") else ProjectSettings.globalize_path("res://")
@@ -57,8 +83,11 @@ func delete_save(path: String) -> Error:
 	var destination:=folder.path_join(path.get_file().get_basename()+"_%d_%d.json" % [int(Time.get_unix_time_from_system()),Time.get_ticks_usec()])
 	err=move_to_deleted(path,destination)
 	if err!=OK:return err
+	SaveSummary.discard(path)
 	if FileAccess.file_exists(path+".rules_seen"):move_to_deleted(path+".rules_seen",destination+".rules_seen")
-	if active_save_path==path:active_save_path=""
+	if active_save_path == path:
+		cancel_selection()
+		active_save_path = ""
 	return OK
 
 func repair_slot(slot: int) -> Dictionary:

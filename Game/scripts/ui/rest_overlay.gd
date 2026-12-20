@@ -35,8 +35,8 @@ func configure(owner_home: Control) -> void:
 	add_lbl(r, "Title", "休息存档", tb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var cb := Helper.rect_from(_layout.get("close_btn", [2529, 500, 106, 63]))
-	add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
-	Helper.make_invisible_btn(r, "CloseBtn", cb, func(): closed.emit())
+	var cbg := add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
+	Helper.make_invisible_btn(r, "CloseBtn", cb, func(): closed.emit(), [cbg])
 
 	var after: Dictionary = state.survival_after_day()
 	add_lbl(r, "DebtL", "待还欠费 %s 度" % home.energy_text(state.debt), Rect2(1358, 836, 520, 48), "Medium", 36.0, 100, COLOR_INK)
@@ -45,9 +45,9 @@ func configure(owner_home: Control) -> void:
 	add_lbl(r, "PowerInfo", "车厢耗电 %d 度/天 · 次日电量 %s 度" % [int(state.daily_power_cost()), home.energy_text(state.overnight_power())], Rect2(1358, 751, 1140, 48), "Medium", 36.0, 100, COLOR_INK)
 
 	var sb := Helper.rect_from(_layout.get("sleep_btn", [1628, 1118, 509, 99]))
-	add_tex(r, "SleepBg", TEX_DIR + "sleep_btn.png", sb)
-	add_lbl(r, "SleepLbl", "睡到下一天并保存", sb, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "SleepBtn", sb, func(): slept.emit())
+	var sbg := add_tex(r, "SleepBg", TEX_DIR + "sleep_btn.png", sb)
+	var slbl := add_lbl(r, "SleepLbl", "睡到下一天并保存", sb, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "SleepBtn", sb, func(): slept.emit(), [sbg, slbl])
 
 	if state.debt > 0.0:
 		var wb := Helper.rect_from(_layout.get("warn_badge", [2019, 1088, 219, 59]))

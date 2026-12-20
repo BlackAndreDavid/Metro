@@ -31,6 +31,9 @@ func run() -> void:
 	var home = load("res://scenes/game/home.tscn").instantiate()
 	root.add_child(home)
 	current_scene = home
+	# Exercise the legacy desktop with contacts available before story gating.
+	home.state.story = {"enabled": false}
+	home.story.bind_state()
 	await process_frame
 
 	home.show_computer()

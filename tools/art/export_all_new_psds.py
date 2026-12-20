@@ -77,9 +77,10 @@ def export_start(repo):
     targets = [c for c in psd if c.name not in ("buttons", "moji")]
     export_box(psd, targets, out / "start_bg.png", pad=0)
     btns = find_layer(psd, "buttons")
-    b0 = list(btns)[0]
+    valid_btns = [c for c in btns if c.width > 0 and c.height > 0]
+    b0 = valid_btns[0]
     rect = export_box(psd, [b0], out / "menu_btn.png", pad=12)
-    b_rects = [[c.left - 12, c.top - 12, c.width + 24, c.height + 24] for c in btns]
+    b_rects = [[c.left - 12, c.top - 12, c.width + 24, c.height + 24] for c in valid_btns]
     (repo / "Game/content/start_psd_layout.json").write_text(
         json.dumps({"buttons": b_rects, "btn_size": [rect[2], rect[3]]}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",

@@ -31,6 +31,74 @@ var seen_zones := {}
 var early := {}
 var active_id := ""
 var enabled := false
+var chat_contact := ""
+
+func get_chat_log(cid: String) -> Array:
+	var parser := JSON.new()
+	if parser.parse(str(p.get("chat_history", "{}"))) != OK or not parser.data is Dictionary:
+		return []
+	return parser.data.get(cid, [])
+
+func get_comm_balance() -> int:
+	return int(p.get("balance", 0))
+
+func get_added_contacts() -> Array:
+	return ["心如止水"] if state.has_story("contact/xinru") or state.has_story("appointment") else []
+
+func message_contact(data: Dictionary) -> String:
+	return str(data.get("contact", "xinru" if active_id.begins_with("H06") else "xiao_a"))
+
+func open_chat_contact(cid: String) -> void:
+	if cid not in ["xiao_a","xinru"]: return
+	chat_contact = cid
+	state.mark_story("chat_opened/" + cid)
+	if current().get("style") == "message" and message_contact(current()) == cid:
+		show_current()
+	else:
+		home.view.sync_chat_view(cid, "done")
+
+func select_chat_choice(index: int) -> void:
+	if chat_contact.is_empty() or index < 0 or index >= choices.size(): return
+	var option: Dictionary = choices[index]
+	if not reason(option).is_empty() or not action(option.get("action",""),active_id): return
+	finish_node(option.next)
+
+func chat_action_resend() -> void:
+	for index in choices.size():
+		if choices[index].get("action") == "resend":
+			select_chat_choice(index)
+			return
+
+func chat_action_add_contact(_name: String) -> void:
+	state.mark_story("contact/xinru")
+	for index in choices.size():
+		if not choices[index].get("action", ""):
+			select_chat_choice(index)
+			return
+
+func present_chat_line(data: Dictionary, index: int, who: String, text: String, is_player: bool) -> void:
+	var cid := message_contact(data)
+	chat_contact = cid
+	var parser := JSON.new()
+	var logs: Dictionary = {}
+	if parser.parse(str(p.get("chat_history","{}"))) == OK and parser.data is Dictionary:
+		logs = parser.data
+	var entries: Array = logs.get(cid, [])
+	var key := "%s/%s/%s" % [p.get("root",active_id),active_id,index]
+	if not entries.any(func(item): return item.get("key") == key):
+		entries.append({"key":key,"who":who,"text":text,"side":"self" if is_player else "other","failed":data.get("failed",false)})
+	logs[cid] = entries
+	p.chat_history = JSON.stringify(logs)
+	ui.reset()
+	choices = data.get("choices",[]).filter(func(option): return reason(option).is_empty())
+	var waiting := "stream"
+	var labels: Array = []
+	if index == data.lines.size()-1 and not choices.is_empty():
+		waiting = "choice"
+		for option in choices: labels.append(option.label)
+		if choices.size() == 1 and choices[0].get("action") == "resend": waiting = "resend"
+		elif choices.size() == 1 and choices[0].label.contains("心如止水"): waiting = "add_contact"
+	home.view.sync_chat_view(cid, waiting, labels)
 
 func setup(owner_home) -> void:
 	home = owner_home
@@ -372,6 +440,10 @@ func present_line(data: Dictionary, index: int) -> void:
 	if not entry.has("speed"): entry.speed = book.charactersPerSecond
 	if entry.style == "radio" and not entry.has("auto"): entry.auto = book.autoSeconds
 	var who := str(p["阿锈"]) if is_player and p.has("阿锈") else resolve(speaker)
+	if entry.style == "message" and page() == "computer" and home.view.has_method("sync_chat_view"):
+		release_view()
+		present_chat_line(data, index, who, resolve(text), is_player)
+		return
 	ui.show_line(entry, who, resolve(text), is_player)
 
 func skip_portrait_lines() -> void:
@@ -394,6 +466,9 @@ func advance() -> void:
 		show_current()
 	elif data.has("choices") or data.has("input"):
 		choices = data.get("choices",[]).filter(func(opt): return reason(opt).is_empty())
+		if data.style == "message" and page() == "computer":
+			show_current()
+			return
 		ui.options(choices,data.get("input",""))
 	elif data.has("wait") and not matches(data.wait):
 		p.waiting = true
@@ -401,6 +476,9 @@ func advance() -> void:
 	else: finish_node()
 
 func select(index: int) -> void:
+	if current().get("style") == "message" and page() == "computer":
+		select_chat_choice(index)
+		return
 	if index < 0 or index >= choices.size() or not ui.controls.visible: return
 	var opt: Dictionary = choices[index]
 	if not reason(opt).is_empty(): return
@@ -495,6 +573,7 @@ func cancel() -> void:
 	ui.reset()
 	for key in ["node","root","line","waiting","lesson","organize"]: p.erase(key)
 	active_id = ""
+	chat_contact = ""
 	tutorial = false
 	choices = []
 

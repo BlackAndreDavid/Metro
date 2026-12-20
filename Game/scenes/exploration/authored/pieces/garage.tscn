@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/street/garage.png" id="r2"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="r3"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r4"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/interior_exit.tscn" id="r5"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage_exit.tscn" id="r5"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/lamp.tscn" id="r6"]
 
 [node name="Garage" type="Node2D"]

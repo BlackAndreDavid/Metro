@@ -32,7 +32,7 @@ func _build_panels(r: Control) -> void:
 
 
 func _sort_locker() -> void:
-	state.sort_container("locker")
+	SoundEvents.result("item_sort", state.sort_container("locker").is_empty())
 	refresh()
 
 

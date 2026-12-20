@@ -1,4 +1,6 @@
 extends "res://scripts/ui/ui_builder.gd"
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
@@ -13,6 +15,13 @@ const BACK_BUTTON_BLOCK_RECT := Rect2(20.0, 14.0, 88.0, 38.0)
 var state: RefCounted
 var font_bold: Font
 var font_medium: Font
+var _f_title_bold_60: FontVariation
+var _f_sub_med_24: FontVariation
+var _f_header_bold_48: FontVariation
+var _f_row_med_36: FontVariation
+var _f_detail_med_24: FontVariation
+var _f_outside_med_30: FontVariation
+var _f_move_bold_60: FontVariation
 var view: Control
 var rail_map: Control
 var connector_layer: Control
@@ -23,6 +32,7 @@ var _source: WeakRef
 var _resume: Callable
 var _previous_scene: Node
 var _source_process := Node.PROCESS_MODE_INHERIT
+var _marquees: Dictionary = {}
 var _tutorial_allows_travel := true
 var _disabled_material := ShaderMaterial.new()
 
@@ -44,8 +54,15 @@ func _ready() -> void:
 	theme = ui_theme
 
 
+func _make_tracked_font(base: Font, size_px: float, tracking_em_1000: int) -> FontVariation:
+	var fv := FontVariation.new()
+	fv.base_font = base
+	fv.spacing_glyph = roundi(size_px * float(tracking_em_1000) / 1000.0)
+	return fv
+
+
 func _ensure_fonts() -> void:
-	if font_bold != null and font_medium != null:
+	if font_bold != null and font_medium != null and _f_row_med_36 != null:
 		return
 	font_bold = load("res://assets/fonts/NotoSansSC-Bold.ttf") as Font
 	font_medium = load("res://assets/fonts/NotoSansSC-Medium.ttf") as Font
@@ -53,6 +70,18 @@ func _ensure_fonts() -> void:
 		font_bold = load("res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf") as Font
 	if font_medium == null:
 		font_medium = load("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf") as Font
+	# Exact 4K PSD tracking: 100 -> 4px @4K (~3.6px), 25 -> 1px @4K (~1.2px)
+	_f_title_bold_60 = _make_tracked_font(font_bold, 60.0, 100)
+	_f_sub_med_24 = _make_tracked_font(font_medium, 24.0, 25)
+	_f_header_bold_48 = _make_tracked_font(font_bold, 48.0, 25)
+	_f_row_med_36 = _make_tracked_font(font_medium, 36.0, 100)
+	_f_detail_med_24 = _make_tracked_font(font_medium, 24.0, 100)
+	_f_outside_med_30 = _make_tracked_font(font_medium, 30.0, 100)
+	_f_move_bold_60 = _make_tracked_font(font_bold, 60.0, 25)
+
+
+func _info_panel() -> Control:
+	return view.get_node("InfoPanelViewportContainer/InfoPanelViewport/InfoPanel") as Control
 
 
 func enter(destination: String = "", news_first: bool = false) -> void:
@@ -97,6 +126,7 @@ func begin_page(kind: String) -> void:
 		view.hide()
 		remove_child(view)
 		view.queue_free()
+	_marquees.clear()
 	screen = kind
 	view = preload("res://scenes/map/network_page.tscn").instantiate()
 	view.mouse_filter = MOUSE_FILTER_IGNORE
@@ -124,6 +154,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func show_news() -> void:
 	show_map()
+	SoundEvents.play("news_open")
 	screen = "news"
 	overlay(view, Color("171719bb"))
 	var card := plate(view, Rect2(318, 173, 644, 372), Color("303033"), Color("746582"))
@@ -151,11 +182,14 @@ func show_map() -> void:
 	rail_map.station_clicked.connect(select_station)
 	rail_map.view_updated.connect(_sync_connector)
 
+	var jfx := preload("res://scripts/ui/juicy_button_fx.gd")
 	var back_btn := view.get_node("BackButton") as Button
 	_style_back_button(back_btn)
+	jfx.bind(back_btn, [back_btn], 3.0, 1.06, 1.14)
 	back_btn.pressed.connect(exit)
 
-	var move_btn := view.get_node("InfoPanel/MoveButton") as TextureButton
+	var move_btn := _info_panel().get_node("MoveButton") as TextureButton
+	jfx.bind(move_btn, [move_btn], 10.0, 1.04, 1.12)
 	move_btn.pressed.connect(travel)
 
 	_apply_panel_fonts()
@@ -164,6 +198,95 @@ func show_map() -> void:
 	rail_map.setup_psd(state.station, selected_station, blocked_rects)
 	refresh_station_details()
 	_sync_connector()
+
+
+func _process(delta: float) -> void:
+	if not active or not is_instance_valid(view):
+		return
+	# The comparison can finish while this map is still open.
+	if screen == "map" and _tutorial_allows_travel != state.tutorial_allows_travel(selected_station):
+		refresh_station_details()
+	for key in _marquees:
+		var m: Dictionary = _marquees[key]
+		if not bool(m.get("active", false)):
+			continue
+		var a := m.get("a") as Label
+		var b := m.get("b") as Label
+		if not is_instance_valid(a) or not is_instance_valid(b):
+			continue
+		var pause_left := float(m.get("pause_left", 0.0))
+		if pause_left > 0.0:
+			m["pause_left"] = pause_left - delta
+			continue
+		var speed := float(m.get("speed", 90.0))
+		var cycle := float(m.get("cycle", 100.0))
+		var offset := float(m.get("offset", 0.0)) + speed * delta
+		if offset >= cycle:
+			offset = 0.0
+			m["pause_left"] = float(m.get("pause", 1.2))
+		m["offset"] = offset
+		a.position.x = -offset
+		b.position.x = cycle - offset
+
+
+func _ensure_marquee_copy(parent_lbl: Label, copy_name: String, font: Font, font_size: int) -> Label:
+	var lbl := parent_lbl.get_node_or_null(copy_name) as Label
+	if lbl == null:
+		lbl = Label.new()
+		lbl.name = copy_name
+		lbl.mouse_filter = MOUSE_FILTER_IGNORE
+		parent_lbl.add_child(lbl)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", font)
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", parent_lbl.get_theme_color("font_color"))
+	if parent_lbl.has_theme_constant_override("outline_size"):
+		lbl.add_theme_constant_override("outline_size", parent_lbl.get_theme_constant("outline_size"))
+		lbl.add_theme_color_override("font_outline_color", parent_lbl.get_theme_color("font_outline_color"))
+	lbl.text = parent_lbl.text
+	return lbl
+
+
+func _sync_marquee_label(lbl: Label, key: String, font: Font, font_size: int, speed: float, gap: float, pause_sec: float = 1.2) -> void:
+	const TITLE_BOX_WIDTH := 800.0
+	lbl.clip_contents = true
+	lbl.clip_text = true
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	lbl.offset_left = 2792.0
+	lbl.offset_right = 2792.0 + TITLE_BOX_WIDTH
+	lbl.size.x = TITLE_BOX_WIDTH
+	var outline_pad := float(lbl.get_theme_constant("outline_size")) if lbl.has_theme_constant_override("outline_size") else 0.0
+	var text_w := font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + outline_pad
+	var avail_w := TITLE_BOX_WIDTH
+	var a := _ensure_marquee_copy(lbl, "MarqueeA", font, font_size)
+	var b := _ensure_marquee_copy(lbl, "MarqueeB", font, font_size)
+	if text_w <= avail_w + 1.0:
+		lbl.self_modulate.a = 1.0
+		a.visible = false
+		b.visible = false
+		_marquees[key] = {"active": false}
+		return
+	var cycle := text_w + gap
+	lbl.self_modulate.a = 0.0
+	a.visible = true
+	b.visible = true
+	a.size = Vector2(text_w + 12.0, lbl.size.y)
+	b.size = Vector2(text_w + 12.0, lbl.size.y)
+	a.position = Vector2(0.0, 0.0)
+	b.position = Vector2(cycle, 0.0)
+	_marquees[key] = {
+		"active": true,
+		"a": a,
+		"b": b,
+		"cycle": cycle,
+		"speed": speed,
+		"pause": pause_sec,
+		"pause_left": pause_sec,
+		"offset": 0.0,
+	}
 
 
 func _style_back_button(btn: Button) -> void:
@@ -187,31 +310,34 @@ func _style_back_button(btn: Button) -> void:
 
 
 func _style_scrollbars() -> void:
-	var panel := view.get_node("InfoPanel")
+	var panel := _info_panel()
 	for scroll_name in ["DemandScroll", "StockScroll"]:
 		var sc := panel.get_node(scroll_name) as ScrollContainer
 		var vbar := sc.get_v_scroll_bar()
 		var track := StyleBoxFlat.new()
 		track.bg_color = Color(0.18, 0.20, 0.24, 0.18)
-		track.set_corner_radius_all(3)
+		track.set_corner_radius_all(6)
 		var grabber := StyleBoxFlat.new()
 		grabber.bg_color = Color(0.22, 0.22, 0.28, 0.50)
-		grabber.set_corner_radius_all(3)
+		grabber.set_corner_radius_all(6)
 		vbar.add_theme_stylebox_override("scroll", track)
 		vbar.add_theme_stylebox_override("grabber", grabber)
 		vbar.add_theme_stylebox_override("grabber_highlight", grabber)
 		vbar.add_theme_stylebox_override("grabber_pressed", grabber)
-		vbar.custom_minimum_size = Vector2(5, 0)
+		vbar.custom_minimum_size = Vector2(14, 0)
 
 
 func _apply_panel_fonts() -> void:
-	var panel := view.get_node("InfoPanel")
-	for node_name in ["StationTitle", "HeaderTrade", "HeaderSell", "HeaderFacility", "MoveLabel"]:
+	var panel := _info_panel()
+	(panel.get_node("StationTitle") as Label).add_theme_font_override("font", _f_title_bold_60)
+	(panel.get_node("StationSubtitle") as Label).add_theme_font_override("font", _f_sub_med_24)
+	for node_name in ["HeaderTrade", "HeaderSell", "HeaderFacility"]:
+		(panel.get_node(node_name) as Label).add_theme_font_override("font", _f_header_bold_48)
+	(panel.get_node("MoveLabel") as Label).add_theme_font_override("font", _f_move_bold_60)
+	for node_name in ["FacilityName", "FacilityDetail", "RadiationTitle", "RadiationValue", "OutsideInfo"]:
 		var lbl := panel.get_node(node_name) as Label
-		lbl.add_theme_font_override("font", font_bold)
-	for node_name in ["StationSubtitle", "FacilityName", "FacilityDetail", "RadiationTitle", "RadiationValue", "OutsideInfo"]:
-		var lbl := panel.get_node(node_name) as Label
-		lbl.add_theme_font_override("font", font_medium)
+		lbl.add_theme_font_override("font", _f_row_med_36)
+		lbl.add_theme_font_size_override("font_size", 36)
 
 
 func _sync_connector() -> void:
@@ -220,12 +346,6 @@ func _sync_connector() -> void:
 	var start: Vector2 = rail_map.get_selected_screen_pos()
 	var target: Vector2 = rail_map.get_connector_target_pos()
 	connector_layer.update_endpoints(start, target, not selected_station.is_empty())
-
-
-func _process(_delta: float) -> void:
-	# The comparison can finish while this map is still open.
-	if active and screen == "map" and _tutorial_allows_travel != state.tutorial_allows_travel(selected_station):
-		refresh_station_details()
 
 
 func _set_move_enabled(panel: Control, enabled: bool) -> void:
@@ -240,7 +360,7 @@ func refresh_station_details() -> void:
 	if not is_instance_valid(view):
 		return
 	_tutorial_allows_travel = state.tutorial_allows_travel(selected_station)
-	var panel := view.get_node("InfoPanel")
+	var panel := _info_panel()
 	var title_lbl := panel.get_node("StationTitle") as Label
 	var sub_lbl := panel.get_node("StationSubtitle") as Label
 	var demand_list := panel.get_node("DemandScroll/DemandList") as VBoxContainer
@@ -261,13 +381,15 @@ func refresh_station_details() -> void:
 		sub_lbl.text = "%s - Click an interactive station on the map" % cur_en if not cur_en.is_empty() else "Click an interactive station on the map"
 		_add_empty_row(demand_list, "点击左侧站点查看站内收购报价")
 		_add_empty_row(stock_list, "点击左侧站点查看站内出售物品")
-		fac_name.text = "车内电源 · %s" % car_power_text()
-		fac_detail.text = "当前停靠：%s" % state.station
+		fac_name.text = "当前停靠：%s" % state.station
+		fac_detail.text = "充电站·可用" if state.has_charger(state.station) else "本站无充电站"
 		lightning.visible = state.has_charger(state.station)
 		rad_val.text = "—"
 		outside_lbl.text = "可点击站点：四平路、抚顺路、江浦路、同济大学、国权路、江湾体育场、复旦大学、五角场\n左键拖动平移线路图，滚轮缩放视野"
 		_set_move_enabled(panel, false)
 		move_lbl.text = "选择目的地"
+		_sync_marquee_label(title_lbl, "title", _f_title_bold_60, 60, 95.0, 140.0, 1.2)
+		_sync_marquee_label(sub_lbl, "subtitle", _f_sub_med_24, 24, 72.0, 110.0, 1.2)
 		return
 
 	var line_nums := Rail.station_lines(selected_station)
@@ -301,7 +423,7 @@ func refresh_station_details() -> void:
 		lightning.modulate = Color(1, 1, 1, 0.4) if state.is_blackout() else Color.WHITE
 	else:
 		fac_name.text = facility
-		fac_detail.text = "本站无充电站 · 车电 %s" % car_power_text()
+		fac_detail.text = "本站无充电站"
 		lightning.visible = false
 
 	var info := Rail.station_info(selected_station)
@@ -312,10 +434,10 @@ func refresh_station_details() -> void:
 	var path := Rail.route(state.station, selected_station)
 	var steps := maxi(0, path.size() - 1)
 	var fare: int = steps * state.travel_cost_per_stop()
-	var route_text := "已在本站（%s）" % state.station if selected_station == state.station else ("行车路线 · %d 站 · 耗电 %d 度\n%s" % [steps, fare, " → ".join(PackedStringArray(path))])
+	var cost_text := "当前已停靠本站" if selected_station == state.station else ("行车耗电 · %d 度" % fare)
 	if selected_station != state.station and steps == 0:
-		route_text = "线路暂未接通"
-	outside_lbl.text = "遗址：%s\n%s\n车内电源：%s" % [str(info.outside).replace("\n", " · "), route_text, car_power_text()]
+		cost_text = "线路暂未接通"
+	outside_lbl.text = "遗址：%s\n%s" % [str(info.outside).replace("\n", " · "), cost_text]
 
 	var caption := "移动到 %s" % selected_station
 	if steps == 0:
@@ -324,6 +446,8 @@ func refresh_station_details() -> void:
 		caption = "车电不足 · 需%d度" % fare
 	_set_move_enabled(panel, _tutorial_allows_travel and steps > 0 and state.car_power >= fare)
 	move_lbl.text = caption
+	_sync_marquee_label(title_lbl, "title", _f_title_bold_60, 60, 95.0, 140.0, 1.2)
+	_sync_marquee_label(sub_lbl, "subtitle", _f_sub_med_24, 24, 72.0, 110.0, 1.2)
 
 
 func _populate_market_rows(container: VBoxContainer, location: String, items: Dictionary, side: String, exhausted: String) -> void:
@@ -335,14 +459,15 @@ func _populate_market_rows(container: VBoxContainer, location: String, items: Di
 		if offer.is_empty():
 			continue
 		var row := HBoxContainer.new()
-		row.custom_minimum_size = Vector2(298, 17)
+		row.custom_minimum_size = Vector2(912, 60)
 		row.mouse_filter = MOUSE_FILTER_IGNORE
 		var name_lbl := Label.new()
 		name_lbl.text = state.item_name(kind)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
-		name_lbl.add_theme_font_override("font", font_medium)
-		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.add_theme_font_override("font", _f_row_med_36)
+		name_lbl.add_theme_font_size_override("font_size", 36)
 		name_lbl.add_theme_color_override("font_color", TEXT_INK if offer.remaining > 0 else TEXT_DIM)
 		row.add_child(name_lbl)
 
@@ -353,9 +478,10 @@ func _populate_market_rows(container: VBoxContainer, location: String, items: Di
 		var price_lbl := Label.new()
 		price_lbl.text = price_text
 		price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		price_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		price_lbl.mouse_filter = MOUSE_FILTER_IGNORE
-		price_lbl.add_theme_font_override("font", font_medium)
-		price_lbl.add_theme_font_size_override("font_size", 12)
+		price_lbl.add_theme_font_override("font", _f_row_med_36)
+		price_lbl.add_theme_font_size_override("font_size", 36)
 		price_lbl.add_theme_color_override("font_color", TEXT_INK if offer.remaining > 0 else TEXT_DIM)
 		row.add_child(price_lbl)
 		container.add_child(row)
@@ -365,8 +491,8 @@ func _add_empty_row(container: VBoxContainer, message: String) -> void:
 	var lbl := Label.new()
 	lbl.text = message
 	lbl.mouse_filter = MOUSE_FILTER_IGNORE
-	lbl.add_theme_font_override("font", font_medium)
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_font_override("font", _f_row_med_36)
+	lbl.add_theme_font_size_override("font_size", 32)
 	lbl.add_theme_color_override("font_color", TEXT_DIM)
 	container.add_child(lbl)
 
@@ -379,6 +505,7 @@ func _clear_children(node: Node) -> void:
 
 func select_station(station: String) -> void:
 	selected_station = station
+	SoundEvents.play("map_station_select")
 	if is_instance_valid(rail_map) and screen == "map":
 		rail_map.set_selected(station, true)
 		refresh_station_details()
@@ -390,4 +517,7 @@ func select_station(station: String) -> void:
 func travel() -> void:
 	var steps := Rail.route(state.station, selected_station).size() - 1
 	if state.travel_to(selected_station, steps):
+		SoundEvents.play("train_travel")
 		exit("已抵达 %s · 消耗车内电源 %d 度" % [state.station, steps * state.travel_cost_per_stop()])
+	else:
+		SoundEvents.play("ui_error")

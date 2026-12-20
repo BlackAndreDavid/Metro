@@ -1,11 +1,25 @@
 extends Control
+
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 ## PSD-faithful 3840x2160 pasocol desktop rendered inside a SubViewport so font sizes and tracking match Photoshop 1:1.
 
+const Quests = preload("res://scripts/core/quest_system.gd")
+const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
+const MINIMAP_META_PATH := "res://content/pasocol_minimap_meta.json"
+const Motion = preload("res://scripts/ui/ui_motion.gd")
+const JuicyFX = preload("res://scripts/ui/juicy_button_fx.gd")
+const ChatView = preload("res://scripts/ui/pasocol_chat_view.gd")
 
 signal open_map_requested
 signal install_requested
 signal back_requested
+signal chat_contact_opened(contact_id: String)
+signal chat_advance_requested
+signal chat_resend_requested
+signal chat_add_contact_requested(contact_name: String)
+signal chat_closed
+signal chat_choice_requested(index: int)
 
 const PSD_LAYOUT_PATH := "res://content/pasocol_psd_layout.json"
 const MAP_LAYOUT_PATH := "res://content/metro_psd_layout.json"
@@ -26,10 +40,17 @@ var _f_reg_50: FontVariation
 var _todo_panel: Control
 var _contact_panel: Control
 var _todo_rows_box: Control
+var _todo_dot: TextureRect
+var _contact_dot: TextureRect
 var _unread_label: Label
 var _unread_dot: TextureRect
 var _contact_detail_title: Label
 var _contact_detail_body: Label
+var _contact_title: Label
+var _contact_rows_box: Control
+var _chat_view: Control
+var _active_chat_id := ""
+var _story_ref: Node
 var _mini_map_world: Node2D
 var _mini_map_header: Label
 
@@ -48,10 +69,42 @@ func _ready() -> void:
 	_todo_panel = root3840.get_node("TodoPanel")
 	_contact_panel = root3840.get_node("ContactPanel")
 	_todo_rows_box = _todo_panel.get_node("TodoRows")
+	var todo_icon := root3840.get_node("TodoIconBtn") as TextureButton
+	_todo_dot = TextureRect.new()
+	_todo_dot.name = "QuestUnread"
+	_todo_dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_todo_dot.texture = load("res://assets/textures/ui_pasocol/unread_dot.png")
+	_todo_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_todo_dot.position = Vector2(todo_icon.size.x - 44, 0)
+	_todo_dot.size = Vector2(45,45)
+	_todo_dot.hide()
+	todo_icon.add_child(_todo_dot)
+	var contact_icon := root3840.get_node("ContactIconBtn") as TextureButton
+	_contact_dot = TextureRect.new()
+	_contact_dot.name = "ContactUnread"
+	_contact_dot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_contact_dot.texture = load("res://assets/textures/ui_pasocol/unread_dot.png")
+	_contact_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_contact_dot.position = Vector2(contact_icon.size.x - 44, 0)
+	_contact_dot.size = Vector2(45, 45)
+	_contact_dot.hide()
+	contact_icon.add_child(_contact_dot)
+	_contact_title = _contact_panel.get_node("ContactTitle")
+	_contact_rows_box = _contact_panel.get_node("ContactRows")
 	_unread_label = _contact_panel.get_node("UnreadLabel")
 	_unread_dot = _contact_panel.get_node("UnreadDot")
 	_contact_detail_title = _contact_panel.get_node("DetailTitle")
 	_contact_detail_body = _contact_panel.get_node("DetailBody")
+	_chat_view = ChatView.new()
+	_chat_view.name = "ChatView"
+	_chat_view.visible = false
+	_chat_view.back_requested.connect(_exit_chat_view)
+	_chat_view.close_requested.connect(_close_contact_and_notify)
+	_chat_view.advance_requested.connect(func(): chat_advance_requested.emit())
+	_chat_view.choice_requested.connect(func(index: int): chat_choice_requested.emit(index))
+	_chat_view.resend_requested.connect(func(): chat_resend_requested.emit())
+	_chat_view.add_contact_requested.connect(func(nm: String): chat_add_contact_requested.emit(nm))
+	_contact_panel.add_child(_chat_view)
 	_mini_map_world = root3840.get_node("MapMiniWidget/MapClip/MiniMapWorld")
 	_mini_map_header = root3840.get_node("MapMiniWidget/MapHeaderLabel")
 
@@ -62,10 +115,15 @@ func _ready() -> void:
 
 	_apply_psd_fonts(root3840)
 
+	JuicyFX.bind(root3840.get_node("TodoIconBtn"), [root3840.get_node("TodoIconBtn"), root3840.get_node("TodoIconLabel")], 10.0, 1.07, 1.14)
+	JuicyFX.bind(root3840.get_node("ContactIconBtn"), [root3840.get_node("ContactIconBtn"), root3840.get_node("ContactIconLabel")], 10.0, 1.07, 1.14)
+	JuicyFX.bind(root3840.get_node("MapIconBtn"), [root3840.get_node("MapIconBtn"), root3840.get_node("MapIconLabel")], 10.0, 1.07, 1.14)
+	JuicyFX.bind(back_btn, [back_btn], 3.0, 1.06, 1.14)
 	root3840.get_node("TodoIconBtn").pressed.connect(_toggle_todo)
 	root3840.get_node("ContactIconBtn").pressed.connect(_toggle_contact)
 	root3840.get_node("MapIconBtn").pressed.connect(func(): open_map_requested.emit())
 	var map_hit := root3840.get_node("MapMiniWidget/MapHitBtn") as Button
+	JuicyFX.bind(map_hit, [root3840.get_node("MapMiniWidget")], 6.0, 1.02, 1.06)
 	map_hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	var map_hv := StyleBoxFlat.new()
 	map_hv.bg_color = Color(1, 1, 1, 0.08)
@@ -76,15 +134,89 @@ func _ready() -> void:
 	map_hit.pressed.connect(func(): open_map_requested.emit())
 
 
-func setup(cabin_state: RefCounted) -> void:
+func setup(cabin_state: RefCounted, story_director: Node = null) -> void:
+	if state != null and state.quest_progress_changed.is_connected(_build_todos):
+		state.quest_progress_changed.disconnect(_build_todos)
 	state = cabin_state
+	if story_director != null:
+		_story_ref = story_director
+	state.quest_progress_changed.connect(_build_todos)
 	if not is_node_ready():
 		await ready
 	_build_todos()
 	if state.has_story("module"):
 		$DesktopViewportContainer/DesktopViewport/Root3840/ContactIconLabel.text = "联系人" if state.has_story("online") else "安装通讯模块"
 	_build_contacts()
+	_update_contact_icon_dot()
 	_build_mini_map()
+
+
+func is_chat_open() -> bool:
+	return _chat_view != null and _chat_view.visible
+
+
+func _set_list_visible(show_list: bool) -> void:
+	_contact_title.visible = show_list
+	_unread_label.visible = show_list
+	_unread_dot.visible = show_list and _count_unread() > 0
+	_contact_rows_box.visible = show_list
+	_contact_detail_title.visible = show_list
+	_contact_detail_body.visible = show_list
+	_chat_view.visible = not show_list
+
+
+func _count_unread() -> int:
+	var n := 0
+	for c in _contacts:
+		if bool(c.unread):
+			n += 1
+	return n
+
+
+func _update_contact_icon_dot() -> void:
+	if _contact_dot == null or state == null:
+		return
+	var show_dot := false
+	if state.has_story("module") and not state.has_story("online"):
+		show_dot = true
+	elif state.has_story("online"):
+		show_dot = _count_unread() > 0
+	_contact_dot.visible = show_dot
+
+
+func _exit_chat_view() -> void:
+	_active_chat_id = ""
+	_set_list_visible(true)
+	_build_contacts()
+	_update_contact_icon_dot()
+
+
+func _close_contact_and_notify() -> void:
+	_exit_chat_view()
+	if _contact_panel.visible:
+		Motion.pop_out_hide(_contact_panel, 24.0, 0.95, 0.14)
+	chat_closed.emit()
+
+
+func sync_chat_view(contact_id: String, waiting_action: String, choice_labels: Array = [], highlight_balance: bool = false) -> void:
+	if not is_node_ready():
+		return
+	_active_chat_id = contact_id
+	if not _contact_panel.visible:
+		_contact_panel.visible = true
+		Motion.pop_in(_contact_panel, 30.0, 0.94, 0.22)
+	_set_list_visible(false)
+	var entries: Array = _story_ref.get_chat_log(contact_id) if is_instance_valid(_story_ref) else []
+	var balance: int = _story_ref.get_comm_balance() if is_instance_valid(_story_ref) else int(state.story.get("balance", 0))
+	var added: Array = _story_ref.get_added_contacts() if is_instance_valid(_story_ref) else []
+	var can_resend: bool = (waiting_action == "resend" and balance >= 1)
+	_chat_view.set_conversation(contact_id, entries, balance, waiting_action, can_resend, added, choice_labels)
+	if highlight_balance:
+		_chat_view.update_balance(balance, true)
+	_build_contacts()
+	_update_contact_icon_dot()
+	# Keep list hidden if actively in chat
+	_set_list_visible(false)
 
 
 func is_todo_open() -> bool:
@@ -96,7 +228,16 @@ func is_contact_open() -> bool:
 
 
 func _toggle_todo() -> void:
-	_todo_panel.visible = not _todo_panel.visible
+	if _todo_panel.visible:
+		Motion.pop_out_hide(_todo_panel, 24.0, 0.95, 0.14)
+	else:
+		_todo_panel.visible = true
+		Quests.mark_seen(state)
+		_todo_dot.hide()
+		SoundEvents.play("pc_icon_open")
+		Motion.pop_in(_todo_panel, 30.0, 0.94, 0.22)
+		if not state.has_story("independent"):
+			Motion.stagger_children(_todo_rows_box, 0.04, 16.0, 0.18)
 
 
 func _toggle_contact() -> void:
@@ -106,7 +247,20 @@ func _toggle_contact() -> void:
 	if state.story.get("enabled",false) and not state.has_story("online"):
 		$DesktopViewportContainer/DesktopViewport/Root3840/ContactIconLabel.text = "未安装通讯模块"
 		return
-	_contact_panel.visible = not _contact_panel.visible
+	if _contact_panel.visible:
+		if _chat_view.visible:
+			_close_contact_and_notify()
+		else:
+			Motion.pop_out_hide(_contact_panel, 24.0, 0.95, 0.14)
+			chat_closed.emit()
+	else:
+		_active_chat_id = ""
+		_set_list_visible(true)
+		_build_contacts()
+		_contact_panel.visible = true
+		SoundEvents.play("pc_icon_open")
+		Motion.pop_in(_contact_panel, 30.0, 0.94, 0.22)
+		Motion.stagger_children(_contact_panel.get_node("ContactRows"), 0.04, 16.0, 0.18)
 
 
 func _ensure_fonts() -> void:
@@ -218,15 +372,10 @@ func _build_todos() -> void:
 			"done": car_power >= 200.0,
 		},
 	]
+	if _todo_panel.visible: Quests.mark_seen(state)
+	_todo_dot.visible = Quests.has_unseen(state)
 	if state.has_story("independent"):
-		_todo_items.clear()
-		var done := true
-		for task in [["售出一件材料","sold"],["独立进入临时庇护所","explored"],["独立获得备用电芯","cell"],["汽车修理达到 2 级","repair"]]:
-			var ok: bool = state.auto_repair_level >= 2 if task[1]=="repair" else state.has_story(task[1])
-			_todo_items.append({"title":task[0],"sub":"已完成" if ok else "小A的待办","done":ok})
-			done = done and ok
-		if done: _todo_items.append({"title":"到复旦大学站找小A","sub":"车载通讯模块","done":state.has_story("module")})
-		if state.has_story("appointment"): _todo_items.append({"title":"前往抚顺路站","sub":"与委托人面谈","done":state.has_story("meeting")})
+		_todo_items = Quests.get_visible_quests(state)
 	_render_todos()
 
 
@@ -235,6 +384,9 @@ func _render_todos() -> void:
 		_todo_rows_box.remove_child(child)
 		child.queue_free()
 
+	if state.has_story("independent"):
+		_render_quests()
+		return
 	var tex_checked := load("res://assets/textures/ui_pasocol/checkbox_checked.png") as Texture2D
 	var tex_unchecked := load("res://assets/textures/ui_pasocol/checkbox_unchecked.png") as Texture2D
 
@@ -273,10 +425,73 @@ func _render_todos() -> void:
 		_todo_rows_box.add_child(cb_btn)
 
 
+func _quest_label(parent: Control, value: String, px: int, color: Color, weight: String) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Helper.set_label(label,weight,px,0,color)
+	parent.add_child(label)
+	return label
+
+func _render_quests() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "QuestScroll"
+	scroll.position = Vector2(25, 116)
+	scroll.size = _todo_rows_box.size - Vector2(50, 152)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = false
+	_todo_rows_box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.name = "QuestList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 16)
+	scroll.add_child(list)
+	# Keep all open objectives above the completed section, grouped within each.
+	for finished in [false, true]:
+		var group_name := ""
+		for row in _todo_items:
+			if row.done != finished: continue
+			if group_name != row.group:
+				group_name = row.group
+				var heading := ("已完成 · " if finished else "") + group_name
+				_quest_label(list, heading, 32, Color("8a4f4c"), "Bold")
+			var card := PanelContainer.new()
+			card.name = str(row.id)
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color("f4f2f5") if finished else Color("fff8ec")
+			style.border_color = Color("d5d0d6") if finished else Color("f2b84c")
+			style.border_width_left = 7
+			style.set_content_margin_all(16)
+			card.add_theme_stylebox_override("panel",style)
+			list.add_child(card)
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 16)
+			card.add_child(line)
+			var text := VBoxContainer.new()
+			text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			line.add_child(text)
+			var prefix := str(row.tag)+"  " if row.tag in ["1.1","1.2"] else ""
+			_quest_label(text,prefix+str(row.title),34,COLOR_INK,"Medium")
+			var sub := "已完成" if finished else str(row.progress_text)
+			_quest_label(text,sub,27,Color("645a70"),"Regular")
+			var check := TextureRect.new()
+			check.name = "Status"
+			check.texture = load("res://assets/textures/ui_pasocol/checkbox_%s.png" % ("checked" if finished else "unchecked"))
+			check.custom_minimum_size = Vector2(44,44)
+			check.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			check.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			check.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			line.add_child(check)
+			if finished: card.modulate.a = .70
+
 func _on_toggle_todo_item(index: int) -> void:
+	if state.has_story("independent"): return
 	if index < 0 or index >= _todo_items.size():
 		return
 	_todo_items[index].done = not bool(_todo_items[index].done)
+	SoundEvents.play("pc_checkbox")
 	_render_todos()
 
 
@@ -305,11 +520,40 @@ func _build_contacts() -> void:
 		},
 	]
 	if state.has_story("online"):
-		_contacts = [{"name":"小A","snippet":"有事留言","detail":"本地通讯已开通。异地邮件需另装邮件收发模块。","unread":false,"row_tex":"res://assets/textures/ui_pasocol/contact_row_1.png"}]
-		if state.has_story("appointment"):
-			_contacts.append({"name":"心如止水","snippet":"抚顺路站见","detail":"请到抚顺路站，和我及医生见一面。","unread":false,"row_tex":"res://assets/textures/ui_pasocol/contact_row_0.png"})
+		var a_logs: Array = _story_ref.get_chat_log("xiao_a") if is_instance_valid(_story_ref) else []
+		var a_snippet := "发条消息试试？"
+		if not a_logs.is_empty():
+			var last_a: Dictionary = a_logs[-1]
+			a_snippet = str(last_a.get("text", "有事留言")).left(18)
+		var a_unread: bool = not state.has_story("chat_opened/xiao_a")
+		_contacts = [{
+			"id": "xiao_a",
+			"name": "小A",
+			"snippet": a_snippet,
+			"detail": "点击打开与小A的对话。",
+			"unread": a_unread,
+			"row_tex": "res://assets/textures/ui_pasocol/contact_row_1.png",
+		}]
+		if state.has_story("contact/xinru") or state.has_story("appointment"):
+			var x_logs: Array = _story_ref.get_chat_log("xinru") if is_instance_valid(_story_ref) else []
+			var x_snippet := "小A 推荐的联系人"
+			if not x_logs.is_empty():
+				var last_x: Dictionary = x_logs[-1]
+				x_snippet = str(last_x.get("text", "抚顺路站见")).left(18)
+			elif state.has_story("appointment"):
+				x_snippet = "抚顺路站见"
+			var x_unread: bool = not state.has_story("chat_opened/xinru")
+			_contacts.append({
+				"id": "xinru",
+				"name": "心如止水",
+				"snippet": x_snippet,
+				"detail": "请到抚顺路站，和我及医生见一面。",
+				"unread": x_unread,
+				"row_tex": "res://assets/textures/ui_pasocol/contact_row_0.png",
+			})
 		_selected_contact = -1
 	_render_contacts()
+	_update_contact_icon_dot()
 
 
 func _render_contacts() -> void:
@@ -392,6 +636,10 @@ func _render_contacts() -> void:
 		var sel: Dictionary = _contacts[_selected_contact]
 		_contact_detail_title.text = str(sel.name)
 		_contact_detail_body.text = str(sel.detail)
+	elif state != null and state.has_story("online"):
+		var bal: int = _story_ref.get_comm_balance() if is_instance_valid(_story_ref) else int(state.story.get("balance", 0))
+		_contact_detail_title.text = "通讯账户"
+		_contact_detail_body.text = "本地消息已开通 · 当前余额 %d kWh\n\n点击上方联系人进入聊天窗口。" % bal
 	else:
 		_contact_detail_title.text = ""
 		_contact_detail_body.text = "点击上方联系人查看终端消息。"
@@ -400,9 +648,15 @@ func _render_contacts() -> void:
 func _on_select_contact(index: int) -> void:
 	if index < 0 or index >= _contacts.size():
 		return
+	var sel: Dictionary = _contacts[index]
+	SoundEvents.play("pc_message_select")
+	if state != null and state.has_story("online") and sel.has("id"):
+		chat_contact_opened.emit(str(sel.id))
+		return
 	_selected_contact = index
 	_contacts[index].unread = false
 	_render_contacts()
+	_update_contact_icon_dot()
 
 
 func _build_mini_map() -> void:
@@ -413,11 +667,11 @@ func _build_mini_map() -> void:
 		_mini_map_world.remove_child(child)
 		child.queue_free()
 
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAP_LAYOUT_PATH))
-	if not (raw is Dictionary):
-		return
-	var layers: Dictionary = raw.get("layers", {})
+	var cache := get_node_or_null("/root/UiAssetCache")
+	var raw: Dictionary = cache.get_json(MAP_LAYOUT_PATH) if cache != null else JSON.parse_string(FileAccess.get_file_as_string(MAP_LAYOUT_PATH))
+	var mm: Dictionary = cache.get_json(MINIMAP_META_PATH) if cache != null else JSON.parse_string(FileAccess.get_file_as_string(MINIMAP_META_PATH))
 	var stations: Dictionary = raw.get("stations", {})
+	var layers: Dictionary = raw.get("layers", {})
 
 	# 1. Grey base lines
 	RailMapArtwork.spawn_tiles(_mini_map_world, layers.get("line_grey", []))

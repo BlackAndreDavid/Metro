@@ -4,17 +4,18 @@ const State = preload("res://scripts/cabin_state.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const CargoGrid = preload("res://scripts/cargo_grid.gd")
 const SurfaceBlock = preload("res://scripts/exploration/authored_surface.gd")
+const StreetDistrict = preload("res://scripts/exploration/street_district.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const BACKDROP = preload("res://scenes/game/home_backdrop.tscn")
 const CABIN_ARTWORK = preload("res://scenes/exploration/authored/cabin_artwork.tscn")
-const AUTHORED_EXPLORATION = preload("res://scenes/exploration/authored/exploration.tscn")
-const STREET_DISTRICT = preload("res://scenes/exploration/authored/street_district.tres")
 const SETTINGS = preload("res://scenes/ui/settings_panel.tscn")
+const AUTHORED_EXPLORATION_PATH := "res://scenes/exploration/authored/exploration.tscn"
+const STREET_DISTRICT_PATH := "res://scenes/exploration/authored/street_district.tres"
 
 const RADIATION := ["", "低", "中", "高"]
 const NO_AUTHORED_STREET := "本站暂无可探索的街景。"
 
-var state := State.new()
+var state: State
 var font: Font
 var view: Control
 var screen := ""
@@ -46,7 +47,22 @@ var use_authored_cabin := true
 var _pending_cabin_message := ""
 var active_overlay_ui: Control
 var _saved_cabin_view: Dictionary = {}
+var _loaded_pages: Dictionary[String, PackedScene] = {}
+var _street_district: StreetDistrict
+var _authored_station_scenes: Dictionary = {}
 var story: Node
+const Quests = preload("res://scripts/core/quest_system.gd")
+const QuestToast = preload("res://scripts/ui/quest_toast.gd")
+var quest_toast := QuestToast.new()
+
+func _bind_quests() -> void:
+	quest_toast.reset()
+	Quests.sync(state, false)
+	if not state.quest_progress_changed.is_connected(_sync_quests):
+		state.quest_progress_changed.connect(_sync_quests)
+
+func _sync_quests() -> void:
+	quest_toast.enqueue(Quests.sync(state))
 
 func _ready() -> void:
 	font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
@@ -63,12 +79,18 @@ func _ready() -> void:
 	var tester:=get_node_or_null("/root/MetroTesterBridge")
 	if tester!=null and tester.testing and not save_path.begins_with(tester.session_directory):save_path=tester.session_directory.path_join("live.json")
 	if get_meta("content_preview",false): save_path = "user://content_preview/session_%d.json" % Time.get_ticks_usec()
+	state = GameSession.take_selected_state(save_path)
+	var loaded := state != null
+	var has_save := loaded or FileAccess.file_exists(save_path)
+	if not loaded:
+		state = State.new()
+		loaded = state.load_cabin(save_path, Rail.STATIONS.keys())
 	story = preload("res://scripts/dialogue/director.gd").new()
 	story.name = "Dialogue"
 	add_child(story)
-	var has_save := FileAccess.file_exists(save_path)
-	var loaded := state.load_cabin(save_path, Rail.STATIONS.keys())
 	story.setup(self)
+	add_child(quest_toast)
+	_bind_quests()
 	if not state.game_over_reason.is_empty():
 		show_game_over()
 	elif not FileAccess.file_exists(save_path + ".rules_seen"):
@@ -196,6 +218,11 @@ func cabin_art() -> void:
 		view.add_child(vignette)
 		view.move_child(vignette, 1)
 
+func page_scene(path: String) -> PackedScene:
+	if not _loaded_pages.has(path):
+		_loaded_pages[path] = load(path) as PackedScene
+	return _loaded_pages[path]
+
 func begin_page(kind: String, scene: PackedScene = null) -> void:
 	close_overlay_ui()
 	if is_instance_valid(view):
@@ -277,8 +304,9 @@ func show_cabin(message: String = "") -> void:
 		label(view, message, Rect2(222, 647, 836, 38), 16, MINT, HORIZONTAL_ALIGNMENT_CENTER)
 
 func show_skills(message: String = "") -> void:
-	if screen != "skills" or not is_instance_valid(view) or view.scene_file_path != "res://scenes/ui/skills_page.tscn":
-		begin_page("skills", preload("res://scenes/ui/skills_page.tscn"))
+	const SCENE_PATH := "res://scenes/ui/skills_page.tscn"
+	if screen != "skills" or not is_instance_valid(view) or view.scene_file_path != SCENE_PATH:
+		begin_page("skills", page_scene(SCENE_PATH))
 		view.back_requested.connect(show_cabin.bind(""))
 		view.enroll_requested.connect(enroll_course)
 	view.configure(self, message)
@@ -547,15 +575,18 @@ func restart_game() -> void:
 	if err != OK:
 		report("新存档写入失败（%s）。" % error_string(err))
 		return
+	state.quest_progress_changed.disconnect(_sync_quests)
 	state = fresh
+	_bind_quests()
 	story.bind_state()
 	focused_carriage = 0
 	_saved_cabin_view.clear()
 	show_cabin()
 
 func show_trade(message: String = "") -> void:
-	if screen != "trade" or not is_instance_valid(view) or view.scene_file_path != "res://scenes/commerce/trade.tscn":
-		begin_page("trade", preload("res://scenes/commerce/trade.tscn"))
+	const SCENE_PATH := "res://scenes/commerce/trade.tscn"
+	if screen != "trade" or not is_instance_valid(view) or view.scene_file_path != SCENE_PATH:
+		begin_page("trade", page_scene(SCENE_PATH))
 		view.configure(self)
 	view.refresh(message)
 
@@ -605,7 +636,7 @@ func find_buyer(kind: String) -> void:
 
 func ensure_map_scene() -> void:
 	if not is_instance_valid(map_scene):
-		map_scene = preload("res://scenes/map/metro_map.tscn").instantiate()
+		map_scene = page_scene("res://scenes/map/metro_map.tscn").instantiate()
 		map_scene.configure(self, _after_map)
 
 func _after_map(message := "") -> void:
@@ -619,8 +650,13 @@ func show_news() -> void:
 	map_scene.enter("", true)
 
 func show_computer() -> void:
-	begin_page("computer", preload("res://scenes/ui/pasocol_desktop.tscn"))
-	view.setup(state)
+	begin_page("computer", page_scene("res://scenes/ui/pasocol_desktop.tscn"))
+	view.setup(state, story)
+	view.chat_contact_opened.connect(story.open_chat_contact)
+	view.chat_advance_requested.connect(story.advance)
+	view.chat_resend_requested.connect(story.chat_action_resend)
+	view.chat_add_contact_requested.connect(story.chat_action_add_contact)
+	view.chat_choice_requested.connect(story.select_chat_choice)
 	view.open_map_requested.connect(show_map)
 	view.install_requested.connect(func(): story.notify("install"))
 	view.back_requested.connect(show_cabin)
@@ -762,7 +798,7 @@ func show_gear(message: String = "") -> void:
 		view.add_child(prep)
 		prep.configure(self, message)
 		return
-	begin_page("gear", preload("res://scenes/game/exploration_setup.tscn"))
+	begin_page("gear", page_scene("res://scenes/game/exploration_setup.tscn"))
 	view.configure(self, message)
 
 func installed_battery_text() -> String:
@@ -786,8 +822,14 @@ func choose_gear(key: String, enabled: bool) -> void:
 	loadout[key] = enabled
 	show_gear()
 
+func has_authored_street(station: String) -> bool:
+	if _street_district == null:
+		_street_district = load(STREET_DISTRICT_PATH) as StreetDistrict
+		_authored_station_scenes = _street_district.station_scenes()
+	return _authored_station_scenes.has(station)
+
 func confirm_departure() -> void:
-	if not STREET_DISTRICT.has_station(state.station):
+	if not has_authored_street(state.station):
 		report(NO_AUTHORED_STREET)
 		return
 	var previous_debt := state.debt
@@ -797,7 +839,7 @@ func confirm_departure() -> void:
 		return
 	story.notify("depart")
 	var debt_note := added_debt_note(previous_debt)
-	begin_surface(AUTHORED_EXPLORATION, "防护服已租用" + debt_note if not debt_note.is_empty() else "")
+	begin_surface(page_scene(AUTHORED_EXPLORATION_PATH), "防护服已租用" + debt_note if not debt_note.is_empty() else "")
 
 func begin_surface(scene: PackedScene, message: String) -> void:
 	begin_page("surface", scene)

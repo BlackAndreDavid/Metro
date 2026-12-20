@@ -24,8 +24,8 @@
     <text class="body" x="346" y="182">场景树、美术、碰撞、出入口</text>
     <text class="body" x="346" y="209">打开原生 Godot 场景或试玩</text>
     <rect class="card" x="622" y="122" width="265" height="117" rx="8"/>
-    <text class="head" x="638" y="151">主线对话</text>
-    <text class="body" x="638" y="182">幕、对话段、角色、分支</text>
+    <text class="head" x="638" y="151">剧情</text>
+    <text class="body" x="638" y="182">剧情、角色、对白布局、场景</text>
     <text class="body" x="638" y="209">逐句预览、对白布局、立绘动画</text>
     <rect class="card" x="914" y="122" width="265" height="117" rx="8"/>
     <text class="head" x="930" y="151">物品、怪物</text>
