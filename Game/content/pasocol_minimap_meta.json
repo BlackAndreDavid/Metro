@@ -1,0 +1,29 @@
+{
+  "roi_psd": [
+    100,
+    400,
+    2700,
+    2400
+  ],
+  "scale": 0.5,
+  "size": [
+    1300,
+    1000
+  ],
+  "base_texture": "res://assets/textures/ui_pasocol/pasocol_minimap_base.png",
+  "names_texture": "res://assets/textures/ui_pasocol/pasocol_minimap_names.png",
+  "highlight_lines": {
+    "1": "res://assets/textures/ui_pasocol/minimap_lines/line_1.png",
+    "2": "res://assets/textures/ui_pasocol/minimap_lines/line_2.png",
+    "3": "res://assets/textures/ui_pasocol/minimap_lines/line_3.png",
+    "4": "res://assets/textures/ui_pasocol/minimap_lines/line_4.png",
+    "6": "res://assets/textures/ui_pasocol/minimap_lines/line_6.png",
+    "8": "res://assets/textures/ui_pasocol/minimap_lines/line_8.png",
+    "9": "res://assets/textures/ui_pasocol/minimap_lines/line_9.png",
+    "10": "res://assets/textures/ui_pasocol/minimap_lines/line_10.png",
+    "12": "res://assets/textures/ui_pasocol/minimap_lines/line_12.png",
+    "13": "res://assets/textures/ui_pasocol/minimap_lines/line_13.png",
+    "14": "res://assets/textures/ui_pasocol/minimap_lines/line_14.png",
+    "18": "res://assets/textures/ui_pasocol/minimap_lines/line_18.png"
+  }
+}

@@ -307,7 +307,15 @@ func open_overlay_ui(node: Control) -> void:
 		move_child(node, $SettingsButton.get_index())
 	var tr := get_node_or_null("/root/SceneTransition")
 	if tr != null:
-		tr.fade_in_node(node, 0.18)
+		tr.fade_in_node(node, 0.22)
+	var r3840 := node.get_node_or_null("ViewportContainer/Viewport/Root3840") as Control
+	if r3840 != null:
+		var motion := preload("res://scripts/ui/ui_motion.gd")
+		for cname in ["PanelBg", "WindowBg", "ConfirmBg", "CardBg"]:
+			var card := r3840.get_node_or_null(cname) as Control
+			if card != null:
+				motion.pop_in(r3840, 26.0, 0.97, 0.24)
+				break
 
 func _is_live_psd_cabin() -> bool:
 	return use_authored_cabin and state.carriage_count == 1 and screen == "cabin" and is_instance_valid(view) and view.get_node_or_null("CabinArtwork") != null
@@ -607,15 +615,29 @@ func show_news() -> void:
 	map_scene.enter("", true)
 
 func show_computer() -> void:
-	begin_page("computer", preload("res://scenes/ui/pasocol_desktop.tscn"))
-	view.setup(state)
-	view.open_map_requested.connect(show_map)
-	view.back_requested.connect(show_cabin)
+	var build := func():
+		var cache := get_node_or_null("/root/UiAssetCache")
+		var scn: PackedScene = cache.get_scene("res://scenes/ui/pasocol_desktop.tscn") if cache != null else preload("res://scenes/ui/pasocol_desktop.tscn")
+		begin_page("computer", scn)
+		view.setup(state)
+		view.open_map_requested.connect(show_map)
+		view.back_requested.connect(show_cabin)
+	var tr := get_node_or_null("/root/SceneTransition")
+	if tr != null and DisplayServer.get_name() != "headless":
+		tr.open_with_loading("正在接入终端与线路图……", build, 0.30, 0.24)
+	else:
+		build.call()
 
 func show_map() -> void:
-	ensure_map_scene()
-	if map_scene.active: map_scene.show_map()
-	else: map_scene.enter()
+	var build := func():
+		ensure_map_scene()
+		if map_scene.active: map_scene.show_map()
+		else: map_scene.enter()
+	var tr := get_node_or_null("/root/SceneTransition")
+	if tr != null and DisplayServer.get_name() != "headless" and not is_instance_valid(map_scene):
+		tr.open_with_loading("正在加载上海地铁全网线路图……", build, 0.32, 0.24)
+	else:
+		build.call()
 
 func add_grid(parent: Control, target: String, at: Vector2, pixels: int) -> void:
 	var grid := CargoGrid.new()

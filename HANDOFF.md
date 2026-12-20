@@ -1,5 +1,39 @@
 # 终末地铁：项目交接与持续工作记录
 
+## 2026-12-20 新建 `Demos/Metro-1221`：UI 动效、按钮悬停抬起、线路图高亮精准标定与电脑/线路图加载优化
+
+本副本由 `Demos/Metro-1220` 完整克隆，**未改动 `Metro-1218` 与 `Metro-1220`**，按用户确认**仅实施前 4 项**（未改动第 5 项站点探索地图与氛围）：
+
+1. **统一 UI 动效（`Game/scripts/ui/ui_motion.gd`）**：
+   - 新增 `pop_in()`、`pop_out_hide()`、`slide_in()`、`stagger_children()`（`TRANS_BACK / EASE_OUT` 快速回弹 + `20~40ms` 错峰入场，headless 下零阻塞）。
+   - 已接入车厢透明弹窗（`home.gd` `open_overlay_ui`）、`settings_panel.gd` 及电脑桌面 `待办清单`/`联系终端`（展开/收起弹入缩回 + 列表行错峰浮现）。
+2. **可复用按钮悬停抬起/高亮组件（`Game/scripts/ui/juicy_button_fx.gd`）**：
+   - 自动居中 `pivot_offset`、打断旧 tween（防快划抖动），支持底图+文字联动抬起（`-6~-10px`）、弹性缩放（`1.045~1.07`）、提亮（`1.12~1.14`）及按下回压（`0.96`）。
+   - 升级 `psd_ui_helper.gd:make_invisible_btn()` 并统一接入 `main_menu`、`save_select`、`settings_panel`、`charging_overlay`、`rest_overlay`、`locker_overlay`、`bag_overlay`、`confirm_extract_overlay`、`gameover_overlay`、`prepare_page`、`pasocol_desktop`、`authored_cabin`（游戏设置）、`trade`（铃/返回）、`skills_page`（返回）、`metro_map`（返回/移动）。
+3. **线路图站点高亮框精确标定**：
+   - 通过像素扫描 `station_names_*.png` 精准标定 8 个已开放站 + `邮电新村` 的真实文字包围盒 `label_rect` 与 `badge_rect` 并写入 `Game/content/metro_psd_layout.json`。
+   - `Game/scripts/map/psd_rail_map.gd` 改用 `NinePatchRect` 按 `badge_rect` 动态居中包裹文字并加弹入动画，同时修正 `get_selected_screen_pos()` 让黄色导引折线从高亮框右缘正中精准出发。
+4. **消除切换卡顿 + 电脑/线路图加载过渡动画**：
+   - 导出电脑左下角小地图专属轻量图 `pasocol_minimap_base.png` + `pasocol_minimap_names.png`（`1300×1000`）与 `minimap_lines/*.png`（替代原每次同步加载 ~15 张 `4096×4096` 超大图），元数据写入 `Game/content/pasocol_minimap_meta.json`。
+   - 新增 autoload `Game/scripts/ui/ui_asset_cache.gd`（注册于 `project.godot`）：缓存 JSON、纹理与场景并用 `ResourceLoader.load_threaded_request()` 后台预加载高频页面。
+   - 升级 `Game/scripts/ui/scene_transition.gd` 新增 `open_with_loading()`：点击电脑或首次打开全网线路图时播放暗色 LED 扫描条加载幕，**等待全部纹理与首 2 帧 GPU 渲染完成后**再平滑淡入完整地图。
+5. **验证结果（Godot 4.7.2）**：
+   - `--headless --import` exit 0。
+   - `test_psd_map_ui.gd`：**239/239 通过**；`test_pasocol_desktop.gd`：**15/15 通过**；`test_carriage_ui.gd`：**15/15 通过**；`test_commerce_flow.gd`：**24/24 通过**；`test_skills_page.gd`：**21/21 通过**。
+   - OpenGL 实机截图复核：`01_pasocol.png`、`02_pasocol_todo.png` 及 `四平路`、`复旦大学`、`同济大学`、`江浦路`、`五角场`、`抚顺路` 6 站高亮框均精准包裹中英文文字且导引线锚点准确。
+6. **线路图右侧 `InfoPanel` 迁入 `3840×2160` 视口 + 排版与信息精简**：
+   - 将 `network_page.tscn` 的 `InfoPanel` 迁入 `InfoPanelViewportContainer/InfoPanelViewport`（`3840×2160` 透明 `SubViewport` + `supersample_downscale.gdshader`），严格对齐 `metro_line.psd` 4K 字号与 `Tracking`：标题 `Bold 60/100`、副标题 `Medium 24/25`、表头 `Bold 48/25`、条目 `Medium 36/100`（`spacing_glyph = 4` ≈ `3.6px @4K`）、行步进 `63px @4K`（`60+3`）、移动按钮 `Bold 60/25`；顶部标题框拓宽至金属屏内宽 `2736..3638` 确保换乘站名完整居中显示。
+   - 「站内交易表」改名为 **`站内收购表`**。
+   - 更新 `info_board.png`：第 2 条黑底条（`站内出售表`）下移 `48px @4K`（`16px @720p`），第 3 条红棕底条（`设施与情报`）整体下移 `132px @4K`（`44px @720p`）。
+   - 「设施与情报」移除「行车路线」与所有「车内电源 / 当前车内电源」显示，仅保留设施名称、充电站可用/停电/无充电站及度数、站外辐射、遗址与**行车耗电量**；并将 `FacilityName`、`FacilityDetail`、`RadiationTitle`、`RadiationValue`、`OutsideInfo` 统一为与交易表格相同的字号与间距（`NotoSansSC-Medium`、`36px @4K`、`Tracking 100` / `spacing_glyph = 4`、`63px @4K` 行步进、`OutsideInfo` `line_spacing = 11`）。
+   - 站点高亮框 `badge_rect` 边距由 `pad_x=18, pad_y=12 (@4K)` 放宽至 `pad_x=34, pad_y=20 (@4K)`（约 `11.3 × 6.7px @720p`）。
+   - 复核：`test_psd_map_ui.gd`（更新 `InfoPanelViewportContainer/.../InfoPanel` 路径后）**239/239 通过**；`cap_map4k.gd` OpenGL 截图复核 `map4k_empty.png`、`map4k_四平路.png`、`map4k_同济大学.png`、`map4k_复旦大学.png`（确认 `设施与情报` 字号、字距与行步进已与 `站内收购表`/`站内出售表` 一致，且留白在 `MoveButton` `y=1847` 之上）。
+7. **线路图站点标题左对齐 + 溢出新闻滚动字幕 + 车厢 LED 遮挡层级修复**：
+   - `network_page.tscn` 与 `metro_map.gd`：`StationTitle` 与 `StationSubtitle` 统一改为**左对齐**（`horizontal_alignment = 0`），按 `info_board.png` 暗色屏内框实测（`2775..3607`）锁定为 `offset_left=2792..3592`（宽 `800px @4K`）并启用 `clip_contents = true`、`clip_text = true`（防止 `OVERRUN_NO_TRIMMING` 自动撑宽压到右侧铆钉）。
+   - 在 `metro_map.gd` 新增新闻滚动字幕逻辑（`_sync_marquee_label` / `_process`）：能完整显示时保持静态左对齐；溢出时保留原 PSD 字号与字距（`Bold 60 / Tracking 100`、`Medium 24 / Tracking 25`）并隐藏原文本（保留 `.text` 属性兼容测试），由双份子 `Label`（`MarqueeA` / `MarqueeB`）在框内循环左滚（起头/回环停顿 `1.2s`，间隔 `140/110px @4K`）。
+   - `cabin_artwork.tscn`：将 `LedLayer` 移至 `ForegroundLayer`（`front_overlay.png` 含前景灯泡与吊线）之前，与 `carriage-only.psd` 图层顺序严格一致，使左屏新闻字幕、中屏站点字幕与右屏电源字幕均位于前景灯泡与吊线后方。
+   - 复核：`test_psd_map_ui.gd` **239/239 通过**，`test_carriage_ui.gd` **15/15 通过**；OpenGL 截图复核 `carriage_news_behind_bulbs.png`、`carriage_right_behind_bulbs.png`、`map_empty.png`、`map_tongji.png`、`map_siping_t0.png`、`map_siping_t_scroll.png`（确认 `size_x=800.0`、四平路滚动位移 `158.4px @4K` 无压铆钉、灯泡吊线正常遮挡 LED 字幕）。
+
 ## 2026-12-20 三次 bug 修复（关闭键点击穿透修复、体力条精确内框、车厢弹窗真渐显渐隐）
 
 1. **修复所有窗口右上角关闭键（`×`）无法点击**：

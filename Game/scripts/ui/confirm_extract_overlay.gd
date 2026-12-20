@@ -29,11 +29,11 @@ func configure(station_name: String, body_text: String = "") -> void:
 	body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
 	var ok_r := Helper.rect_from(layout.get("confirm_btn_ok", [1525, 1072, 281, 98]))
-	add_tex(r, "OkBg", TEX_DIR + "confirm_btn_ok.png", ok_r)
-	add_lbl(r, "OkLbl", "确认", ok_r, "Medium", 36.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "OkBtn", ok_r, func(): confirmed.emit())
+	var ok_bg := add_tex(r, "OkBg", TEX_DIR + "confirm_btn_ok.png", ok_r)
+	var ok_lbl := add_lbl(r, "OkLbl", "确认", ok_r, "Medium", 36.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "OkBtn", ok_r, func(): confirmed.emit(), [ok_bg, ok_lbl])
 
 	var no_r := Helper.rect_from(layout.get("confirm_btn_cancel", [2031, 1071, 281, 98]))
-	add_tex(r, "CancelBg", TEX_DIR + "confirm_btn.png", no_r)
-	add_lbl(r, "CancelLbl", "继续探索", no_r, "Medium", 36.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "CancelBtn", no_r, func(): canceled.emit())
+	var no_bg := add_tex(r, "CancelBg", TEX_DIR + "confirm_btn.png", no_r)
+	var no_lbl := add_lbl(r, "CancelLbl", "继续探索", no_r, "Medium", 36.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "CancelBtn", no_r, func(): canceled.emit(), [no_bg, no_lbl])

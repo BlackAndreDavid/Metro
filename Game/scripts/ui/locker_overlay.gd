@@ -27,12 +27,12 @@ func configure(owner_home: Control) -> void:
 	add_lbl(r, "Title", "储物柜", Rect2(202, 346, 319, 106), "Medium", 60.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 
 	var sb_rect := Helper.rect_from(_layout.get("sort_btn", [464, 376, 222, 84]))
-	add_tex(r, "SortBg", TEX_DIR + "sort_btn.png", sb_rect)
-	add_lbl(r, "SortLabel", "C 一键整理", sb_rect, "Medium", 24.0, 100, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var sbg := add_tex(r, "SortBg", TEX_DIR + "sort_btn.png", sb_rect)
+	var slbl := add_lbl(r, "SortLabel", "C 一键整理", sb_rect, "Medium", 24.0, 100, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "SortBtn", sb_rect, func():
 		state.sort_container("locker")
 		_grid.refresh()
-	)
+	, [sbg, slbl])
 
 	var origin: Array = _layout.get("grid_origin", [264, 540])
 	var cols: int = int(_layout.get("cols", 12))
@@ -58,7 +58,7 @@ func configure(owner_home: Control) -> void:
 	var close_r := Rect2(wb.end.x - 160, wb.position.y + 18, 128, 68)
 	var close_lbl := add_lbl(r, "CloseLabel", "关闭", close_r, "Medium", 36.0, 25, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
 	close_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	Helper.make_invisible_btn(r, "CloseBtn", close_r, func(): closed.emit())
+	Helper.make_invisible_btn(r, "CloseBtn", close_r, func(): closed.emit(), [close_lbl])
 
 
 func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:

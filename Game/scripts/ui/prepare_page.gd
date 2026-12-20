@@ -90,32 +90,32 @@ func configure(owner_home: Control, message: String = "") -> void:
 	var sn := Helper.rect_from(_layout.get("suit_normal", [2497, 1740, 511, 120]))
 	var sh := Helper.rect_from(_layout.get("suit_heavy", [3012, 1740, 511, 120]))
 	_suit_normal_bg = add_tex(r, "SuitNormalBg", TEX_DIR + "suit_btn_normal.png", sn)
-	add_lbl(r, "SuitNormalLbl", "普通防护服", sn, "Medium", 48.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	var sn_lbl := add_lbl(r, "SuitNormalLbl", "普通防护服", sn, "Medium", 48.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "SuitNormalBtn", sn, func():
 		home.loadout["heavy"] = false
 		_refresh_suits()
-	)
+	, [_suit_normal_bg, sn_lbl])
 	_suit_heavy_bg = add_tex(r, "SuitHeavyBg", TEX_DIR + "suit_btn_heavy.png", sh)
-	add_lbl(r, "SuitHeavyLbl", "高级防护服", sh, "Medium", 48.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	var sh_lbl := add_lbl(r, "SuitHeavyLbl", "高级防护服", sh, "Medium", 48.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "SuitHeavyBtn", sh, func():
 		home.loadout["heavy"] = true
 		_refresh_suits()
-	)
+	, [_suit_heavy_bg, sh_lbl])
 	_refresh_suits()
 
 	# Bottom start bar
 	var sb := Helper.rect_from(_layout.get("start_bar", [949, 1807, 1942, 353]))
-	add_tex(r, "StartBar", TEX_DIR + "start_bar.png", sb)
+	var sbar_tex := add_tex(r, "StartBar", TEX_DIR + "start_bar.png", sb)
 	var shit := Helper.rect_from(_layout.get("start_hit", [1639, 1904, 580, 119]))
 	var start_lbl := add_lbl(r, "StartLbl", "出发探索", shit, "Bold", 72.0, 100, Color("352f45"), HORIZONTAL_ALIGNMENT_CENTER)
 	start_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Helper.make_invisible_btn(r, "StartBtn", shit, func(): home.confirm_departure())
+	Helper.make_invisible_btn(r, "StartBtn", shit, func(): home.confirm_departure(), [start_lbl])
 
 	# Back button top-left (dark badge so text is crisp over ceiling handrail)
 	var back_r := Rect2(194, 118, 250, 92)
-	add_tex(r, "BackBadge", TEX_DIR + "badge_locker.png", back_r)
-	add_lbl(r, "BackLbl", "返回", Rect2(back_r.position.x + 8, back_r.position.y + 4, back_r.size.x - 16, back_r.size.y - 8), "Medium", 44.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "BackBtn", back_r, func(): home.show_cabin(""))
+	var bbadge := add_tex(r, "BackBadge", TEX_DIR + "badge_locker.png", back_r)
+	var blbl := add_lbl(r, "BackLbl", "返回", Rect2(back_r.position.x + 8, back_r.position.y + 4, back_r.size.x - 16, back_r.size.y - 8), "Medium", 44.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "BackBtn", back_r, func(): home.show_cabin(""), [bbadge, blbl])
 
 	_status_lbl = add_lbl(r, "StatusLbl", message, Rect2(1380, 1730, 1020, 64), "Medium", 32.0, 50, Color("f7931e"), HORIZONTAL_ALIGNMENT_CENTER)
 	home.status = _status_lbl

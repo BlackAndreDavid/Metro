@@ -82,6 +82,7 @@ func _ready() -> void:
 	_hover_layer = _world.get_node("HoverLabelsLayer")
 	_toast_label = r.get_node("ToastLabel") as Label
 	_settings_btn = r.get_node("SettingsBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(_settings_btn, [_settings_btn], 6.0, 1.06, 1.14)
 
 	# Disable player's direct physics input loop so this controller coordinates keyboard + auto-walk cleanly
 	if _player != null:

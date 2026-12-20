@@ -47,8 +47,8 @@ func configure(owner_home: Control) -> void:
 	_hover_cap.add_theme_constant_override("outline_size", 6)
 
 	var close_r := Rect2(wb.end.x - 160, wb.position.y + 18, 128, 68)
-	add_lbl(r, "CloseLabel", "关闭", close_r, "Medium", 36.0, 25, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "CloseBtn", close_r, func(): closed.emit())
+	var clbl := add_lbl(r, "CloseLabel", "关闭", close_r, "Medium", 36.0, 25, Color("342b44"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "CloseBtn", close_r, func(): closed.emit(), [clbl])
 
 
 func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:

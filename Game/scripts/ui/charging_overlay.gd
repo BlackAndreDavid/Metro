@@ -32,8 +32,8 @@ func configure(owner_home: Control, is_battery: bool = false, message: String = 
 	add_lbl(r, "Title", "电池充电" if battery_mode else "车辆充电", tb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var cb := Helper.rect_from(_layout.get("close_btn", [2542, 583, 106, 63]))
-	add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
-	Helper.make_invisible_btn(r, "CloseBtn", cb, func(): closed.emit())
+	var cbg := add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
+	Helper.make_invisible_btn(r, "CloseBtn", cb, func(): closed.emit(), [cbg])
 
 	_body = Control.new()
 	_body.name = "Body"
@@ -92,14 +92,14 @@ func _render_vehicle(message: String) -> void:
 		var enabled: bool = amt > 0.0 and amt <= limit
 		var bg := add_tex(_body, "BtnBg_%d" % i, TEX_DIR + "action_btn.png", br)
 		bg.modulate = Color.WHITE if enabled else Color(1, 1, 1, 0.45)
-		add_lbl(_body, "BtnLbl_%d" % i, str(specs[i][0]), br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var blbl := add_lbl(_body, "BtnLbl_%d" % i, str(specs[i][0]), br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 		if enabled:
 			Helper.make_invisible_btn(_body, "Btn_%d" % i, br, func():
 				var prev: float = state.debt
 				var got: float = state.charge_car(amt)
 				var note := " · 新增欠费 %s 度" % _energy(state.debt - prev) if state.debt > prev else ""
 				refresh("已充入 %s 度%s" % [_energy(got), note] if got > 0.0 else "当前无法充电。")
-			)
+			, [bg, blbl])
 	var shortfall: float = state.credit_shortfall(limit)
 	if limit > 0.0 and shortfall > 0.0:
 		_warn_lbl.text = "将欠费 %s 度" % _energy(shortfall)
@@ -127,13 +127,13 @@ func _render_battery(message: String) -> void:
 		var br := Rect2(2268, y - 6, 281, 66)
 		var bg := add_tex(_body, "BatBg_%d" % int(c.id), TEX_DIR + "action_btn.png", br)
 		bg.modulate = Color.WHITE if enabled else Color(1, 1, 1, 0.45)
-		add_lbl(_body, "BatLbl_%d" % int(c.id), ("充满 %s度" % _energy(cost)) if cost > 0.0 else "无需充电", br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		var btlbl := add_lbl(_body, "BatLbl_%d" % int(c.id), ("充满 %s度" % _energy(cost)) if cost > 0.0 else "无需充电", br, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 		if enabled:
 			var bid := int(c.id)
 			Helper.make_invisible_btn(_body, "BatBtn_%d" % bid, br, func():
 				var problem: String = state.recharge_battery(bid)
 				refresh("电池已充满。" if problem.is_empty() else problem)
-			)
+			, [bg, btlbl])
 		y += 72.0
 	if not message.is_empty():
 		add_lbl(_body, "MsgLbl", message, Rect2(1683, 1018, 860, 48), "Medium", 36.0, 100, Color("b45309"))

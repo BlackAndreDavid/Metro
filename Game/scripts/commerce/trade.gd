@@ -87,6 +87,7 @@ func _ready() -> void:
 	_sell_tray.expected_source = "locker"
 
 	_bell_btn = r.get_node("TradeBellGroup/BellBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(_bell_btn, [_bell_btn], 6.0, 1.07, 1.14)
 	_bell_btn.pressed.connect(execute_trade)
 
 	_shop_content = r.get_node("ShopScroll/ShopContent")
@@ -109,6 +110,7 @@ func _ready() -> void:
 	_build_selection_boxes()
 
 	var ret_btn := r.get_node("ReturnBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(ret_btn, [ret_btn], 6.0, 1.06, 1.14)
 	ret_btn.pressed.connect(func():
 		if _animating:
 			return

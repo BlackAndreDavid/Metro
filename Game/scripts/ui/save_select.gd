@@ -29,12 +29,12 @@ func _ready() -> void:
 	add_lbl(r, "Title", "选择存档", tb, "Medium", 72.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var cb := Helper.rect_from(_layout.get("close_btn", [2826, 476, 149, 86]))
-	add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
+	var cbg := add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
 	Helper.make_invisible_btn(r, "CloseBtn", cb, func():
 		var tr := get_node_or_null("/root/SceneTransition")
 		if tr != null: tr.fade_to_scene("res://scenes/ui/main_menu.tscn")
 		else: get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
-	)
+	, [cbg])
 
 	_rows_layer = Control.new()
 	_rows_layer.name = "SaveRows"
@@ -45,13 +45,13 @@ func _ready() -> void:
 	message = add_lbl(r, "Message", "", Rect2(1080, 1220, 1700, 68), "Medium", 36.0, 100, Color("b45309"), HORIZONTAL_ALIGNMENT_CENTER)
 
 	var bb := Helper.rect_from(_layout.get("back_btn", [1547, 1392, 746, 139]))
-	add_tex(r, "BackBg", TEX_DIR + "wide_btn.png", bb)
-	add_lbl(r, "BackLbl", "返回主菜单", bb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	var bbg := add_tex(r, "BackBg", TEX_DIR + "wide_btn.png", bb)
+	var blbl := add_lbl(r, "BackLbl", "返回主菜单", bb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "BackBtn", bb, func():
 		var tr := get_node_or_null("/root/SceneTransition")
 		if tr != null: tr.fade_to_scene("res://scenes/ui/main_menu.tscn")
 		else: get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
-	)
+	, [bbg, blbl])
 
 	# Keep CloseBtn above SaveRows/BackBg so clicks are never intercepted
 	r.move_child(r.get_node("CloseBtn"), -1)
@@ -81,18 +81,18 @@ func refresh_rows() -> void:
 
 		var br_r := Rect2(rx, y - 31.0, float(bsz[0]), float(bsz[1]))
 		if info.is_empty():
-			add_tex(_rows_layer, "CreateBg_%d" % slot, TEX_DIR + "small_btn.png", br_r)
-			add_lbl(_rows_layer, "CreateLbl_%d" % slot, "创建", br_r, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-			Helper.make_invisible_btn(_rows_layer, "CreateBtn_%d" % slot, br_r, create_dialog.bind(slot))
+			var cr_bg := add_tex(_rows_layer, "CreateBg_%d" % slot, TEX_DIR + "small_btn.png", br_r)
+			var cr_lbl := add_lbl(_rows_layer, "CreateLbl_%d" % slot, "创建", br_r, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+			Helper.make_invisible_btn(_rows_layer, "CreateBtn_%d" % slot, br_r, create_dialog.bind(slot), [cr_bg, cr_lbl])
 		else:
 			if not info.get("invalid", false):
 				var br_l := Rect2(lx, y - 31.0, float(bsz[0]), float(bsz[1]))
-				add_tex(_rows_layer, "LoadBg_%d" % slot, TEX_DIR + "small_btn.png", br_l)
-				add_lbl(_rows_layer, "LoadLbl_%d" % slot, "读取", br_l, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-				Helper.make_invisible_btn(_rows_layer, "LoadBtn_%d" % slot, br_l, load_slot.bind(slot))
-			add_tex(_rows_layer, "DelBg_%d" % slot, TEX_DIR + "small_btn.png", br_r)
-			add_lbl(_rows_layer, "DelLbl_%d" % slot, "删除", br_r, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-			Helper.make_invisible_btn(_rows_layer, "DelBtn_%d" % slot, br_r, delete_dialog.bind(GameSession.slot_path(slot), "栏位 %d" % slot))
+				var ld_bg := add_tex(_rows_layer, "LoadBg_%d" % slot, TEX_DIR + "small_btn.png", br_l)
+				var ld_lbl := add_lbl(_rows_layer, "LoadLbl_%d" % slot, "读取", br_l, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+				Helper.make_invisible_btn(_rows_layer, "LoadBtn_%d" % slot, br_l, load_slot.bind(slot), [ld_bg, ld_lbl])
+			var dl_bg := add_tex(_rows_layer, "DelBg_%d" % slot, TEX_DIR + "small_btn.png", br_r)
+			var dl_lbl := add_lbl(_rows_layer, "DelLbl_%d" % slot, "删除", br_r, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+			Helper.make_invisible_btn(_rows_layer, "DelBtn_%d" % slot, br_r, delete_dialog.bind(GameSession.slot_path(slot), "栏位 %d" % slot), [dl_bg, dl_lbl])
 
 
 func create_dialog(slot: int) -> void:

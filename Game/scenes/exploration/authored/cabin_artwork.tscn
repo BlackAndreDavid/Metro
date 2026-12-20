@@ -87,13 +87,6 @@ scale = Vector2(2.4, 2.4)
 walk_speed = 385.0
 walk_limits = Vector2(280, 4440)
 
-[node name="ForegroundLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
-layout_mode = 3
-anchors_preset = 0
-offset_right = 5080.0
-offset_bottom = 2160.0
-mouse_filter = 2
-
 [node name="LedLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
 layout_mode = 3
 anchors_preset = 0
@@ -176,6 +169,13 @@ theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="ForegroundLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 5080.0
+offset_bottom = 2160.0
+mouse_filter = 2
 
 [node name="HitsLayer" type="Control" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
 layout_mode = 3

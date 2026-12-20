@@ -59,6 +59,7 @@ func _ready() -> void:
 	_status_label.add_theme_font_size_override("font_size", 36)
 
 	var ret_btn := root3840.get_node("ReturnBtn") as TextureButton
+	preload("res://scripts/ui/juicy_button_fx.gd").bind(ret_btn, [ret_btn], 6.0, 1.06, 1.14)
 	ret_btn.pressed.connect(func():
 		back_requested.emit()
 	)

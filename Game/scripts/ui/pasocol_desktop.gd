@@ -8,6 +8,9 @@ signal back_requested
 
 const PSD_LAYOUT_PATH := "res://content/pasocol_psd_layout.json"
 const MAP_LAYOUT_PATH := "res://content/metro_psd_layout.json"
+const MINIMAP_META_PATH := "res://content/pasocol_minimap_meta.json"
+const Motion = preload("res://scripts/ui/ui_motion.gd")
+const JuicyFX = preload("res://scripts/ui/juicy_button_fx.gd")
 
 const COLOR_TITLE := Color("ced4d5")
 const COLOR_INK := Color("342743")
@@ -60,10 +63,15 @@ func _ready() -> void:
 
 	_apply_psd_fonts(root3840)
 
+	JuicyFX.bind(root3840.get_node("TodoIconBtn"), [root3840.get_node("TodoIconBtn"), root3840.get_node("TodoIconLabel")], 10.0, 1.07, 1.14)
+	JuicyFX.bind(root3840.get_node("ContactIconBtn"), [root3840.get_node("ContactIconBtn"), root3840.get_node("ContactIconLabel")], 10.0, 1.07, 1.14)
+	JuicyFX.bind(root3840.get_node("MapIconBtn"), [root3840.get_node("MapIconBtn"), root3840.get_node("MapIconLabel")], 10.0, 1.07, 1.14)
+	JuicyFX.bind(back_btn, [back_btn], 3.0, 1.06, 1.14)
 	root3840.get_node("TodoIconBtn").pressed.connect(_toggle_todo)
 	root3840.get_node("ContactIconBtn").pressed.connect(_toggle_contact)
 	root3840.get_node("MapIconBtn").pressed.connect(func(): open_map_requested.emit())
 	var map_hit := root3840.get_node("MapMiniWidget/MapHitBtn") as Button
+	JuicyFX.bind(map_hit, [root3840.get_node("MapMiniWidget")], 6.0, 1.02, 1.06)
 	map_hit.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	var map_hv := StyleBoxFlat.new()
 	map_hv.bg_color = Color(1, 1, 1, 0.08)
@@ -92,11 +100,21 @@ func is_contact_open() -> bool:
 
 
 func _toggle_todo() -> void:
-	_todo_panel.visible = not _todo_panel.visible
+	if _todo_panel.visible:
+		Motion.pop_out_hide(_todo_panel, 24.0, 0.95, 0.14)
+	else:
+		_todo_panel.visible = true
+		Motion.pop_in(_todo_panel, 30.0, 0.94, 0.22)
+		Motion.stagger_children(_todo_rows_box, 0.04, 16.0, 0.18)
 
 
 func _toggle_contact() -> void:
-	_contact_panel.visible = not _contact_panel.visible
+	if _contact_panel.visible:
+		Motion.pop_out_hide(_contact_panel, 24.0, 0.95, 0.14)
+	else:
+		_contact_panel.visible = true
+		Motion.pop_in(_contact_panel, 30.0, 0.94, 0.22)
+		Motion.stagger_children(_contact_panel.get_node("ContactRows"), 0.04, 16.0, 0.18)
 
 
 func _ensure_fonts() -> void:
@@ -388,28 +406,50 @@ func _build_mini_map() -> void:
 		_mini_map_world.remove_child(child)
 		child.queue_free()
 
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(MAP_LAYOUT_PATH))
-	if not (raw is Dictionary):
-		return
-	var layers: Dictionary = raw.get("layers", {})
+	var cache := get_node_or_null("/root/UiAssetCache")
+	var raw: Dictionary = cache.get_json(MAP_LAYOUT_PATH) if cache != null else JSON.parse_string(FileAccess.get_file_as_string(MAP_LAYOUT_PATH))
+	var mm: Dictionary = cache.get_json(MINIMAP_META_PATH) if cache != null else JSON.parse_string(FileAccess.get_file_as_string(MINIMAP_META_PATH))
 	var stations: Dictionary = raw.get("stations", {})
 
-	# 1. Grey base lines
-	_spawn_map_tiles(_mini_map_world, layers.get("line_grey", []))
+	if not mm.is_empty():
+		# Fast path: single 1300x1000 lightweight base + names + only active line overlay!
+		var roi: Array = mm.get("roi_psd", [100, 400, 2700, 2400])
+		var mm_scale := float(mm.get("scale", 0.5))
+		var inv_scale := 1.0 / mm_scale
+		var origin := Vector2(float(roi[0]), float(roi[1]))
 
-	# 2. Highlight lines belonging to current station
-	var active_lines := Rail.station_lines(station_name)
-	var hi_dict: Dictionary = layers.get("highlight_lines", {})
-	for lnum in active_lines:
-		if not Rail.line_connected(int(lnum)):
-			continue
-		var key := str(int(lnum))
-		if hi_dict.has(key):
-			_spawn_map_tiles(_mini_map_world, hi_dict[key])
+		var base_sp := Sprite2D.new()
+		base_sp.centered = false
+		base_sp.position = origin
+		base_sp.scale = Vector2.ONE * inv_scale
+		base_sp.texture = cache.get_tex(str(mm.base_texture)) if cache != null else load(str(mm.base_texture))
+		_mini_map_world.add_child(base_sp)
 
-	# 3. Station symbols & rasterized names
-	_spawn_map_tiles(_mini_map_world, layers.get("station_symbols", []))
-	_spawn_map_tiles(_mini_map_world, layers.get("station_names", []))
+		var active_lines := Rail.station_lines(station_name)
+		var hi_map: Dictionary = mm.get("highlight_lines", {})
+		for lnum in active_lines:
+			if not Rail.line_connected(int(lnum)):
+				continue
+			var key := str(int(lnum))
+			if hi_map.has(key):
+				var l_sp := Sprite2D.new()
+				l_sp.centered = false
+				l_sp.position = origin
+				l_sp.scale = Vector2.ONE * inv_scale
+				l_sp.texture = cache.get_tex(str(hi_map[key])) if cache != null else load(str(hi_map[key]))
+				_mini_map_world.add_child(l_sp)
+
+		var names_sp := Sprite2D.new()
+		names_sp.centered = false
+		names_sp.position = origin
+		names_sp.scale = Vector2.ONE * inv_scale
+		names_sp.texture = cache.get_tex(str(mm.names_texture)) if cache != null else load(str(mm.names_texture))
+		_mini_map_world.add_child(names_sp)
+	else:
+		var layers: Dictionary = raw.get("layers", {})
+		_spawn_map_tiles(_mini_map_world, layers.get("line_grey", []))
+		_spawn_map_tiles(_mini_map_world, layers.get("station_symbols", []))
+		_spawn_map_tiles(_mini_map_world, layers.get("station_names", []))
 
 	# 4. Position current station centered in the visible mini-map body (below header 89px)
 	if stations.has(station_name):

@@ -35,7 +35,8 @@ func _ready() -> void:
 	var r := host.build_viewport(true)
 	var tr := get_node_or_null("/root/SceneTransition")
 	if tr != null:
-		tr.fade_in_node(host, 0.16)
+		tr.fade_in_node(host, 0.20)
+	preload("res://scripts/ui/ui_motion.gd").pop_in(r, 24.0, 0.97, 0.24)
 
 	var dim := ColorRect.new()
 	dim.size = Vector2(3840, 2160)
@@ -50,8 +51,8 @@ func _ready() -> void:
 	host.add_lbl(r, "Title", "设置", tb, "Medium", 72.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 
 	var cb := Helper.rect_from(layout.get("close_btn", [2826, 476, 149, 86]))
-	host.add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
-	Helper.make_invisible_btn(r, "CloseTopBtn", cb, close)
+	var cbg := host.add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
+	Helper.make_invisible_btn(r, "CloseTopBtn", cb, close, [cbg])
 
 	host.add_lbl(r, "VolLbl", "主音量", Rect2(1085, 655, 420, 68), "Medium", 48.0, 100, Color("342b44"))
 	var sr := Helper.rect_from(layout.get("slider_rect", [1081, 733, 1592, 51]))
@@ -93,17 +94,17 @@ func _ready() -> void:
 
 	var rb := Helper.rect_from(layout.get("return_btn", [1142, 1309, 746, 139]))
 	if show_return_to_menu:
-		host.add_tex(r, "ReturnBg", TEX_DIR + "return_btn.png", rb)
-		host.add_lbl(r, "ReturnLbl", "返回主菜单", rb, "Medium", 48.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-		Helper.make_invisible_btn(r, "ReturnBtn", rb, func(): return_requested.emit())
+		var rbg := host.add_tex(r, "ReturnBg", TEX_DIR + "return_btn.png", rb)
+		var rlbl := host.add_lbl(r, "ReturnLbl", "返回主菜单", rb, "Medium", 48.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+		Helper.make_invisible_btn(r, "ReturnBtn", rb, func(): return_requested.emit(), [rbg, rlbl])
 		var wb := Helper.rect_from(layout.get("warn_badge", [1553, 1277, 337, 59]))
 		host.add_tex(r, "WarnBadge", TEX_DIR + "warn_badge.png", wb)
 		host.add_lbl(r, "WarnLbl", "会丢失未保存的进度！", wb, "Medium", 24.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 
 	var cfb := Helper.rect_from(layout.get("close_footer_btn", [1912, 1308, 746, 139]))
-	host.add_tex(r, "CloseFooterBg", TEX_DIR + "wide_btn.png", cfb)
-	host.add_lbl(r, "CloseFooterLbl", "关闭设置", cfb, "Medium", 48.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "CloseFooterBtn", cfb, close)
+	var cfbg := host.add_tex(r, "CloseFooterBg", TEX_DIR + "wide_btn.png", cfb)
+	var cflbl := host.add_lbl(r, "CloseFooterLbl", "关闭设置", cfb, "Medium", 48.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "CloseFooterBtn", cfb, close, [cfbg, cflbl])
 
 	# Guarantee top-right close X button stays topmost
 	r.move_child(r.get_node("CloseTopBtn"), -1)

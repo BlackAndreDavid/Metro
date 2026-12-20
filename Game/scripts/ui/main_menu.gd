@@ -23,9 +23,9 @@ func _ready() -> void:
 	]
 	for i in range(specs.size()):
 		var br := Helper.rect_from(btn_rects[i])
-		add_tex(r, str(specs[i][0]) + "Bg", TEX_DIR + "menu_btn.png", br)
-		add_lbl(r, str(specs[i][0]) + "Lbl", str(specs[i][1]), br, "Bold", 72.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-		Helper.make_invisible_btn(r, str(specs[i][0]) + "Btn", br, specs[i][2])
+		var bg := add_tex(r, str(specs[i][0]) + "Bg", TEX_DIR + "menu_btn.png", br)
+		var lbl := add_lbl(r, str(specs[i][0]) + "Lbl", str(specs[i][1]), br, "Bold", 72.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+		Helper.make_invisible_btn(r, str(specs[i][0]) + "Btn", br, specs[i][2], [bg, lbl])
 
 
 func _goto_saves() -> void:

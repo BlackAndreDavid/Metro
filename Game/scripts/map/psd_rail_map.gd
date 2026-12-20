@@ -26,10 +26,11 @@ var map_world: Node2D
 var highlight_groups: Dictionary = {}
 var current_marker: Node2D
 var open_pulse_layer: Node2D
-var selected_badge: Sprite2D
+var selected_badge: NinePatchRect
 var hotspots_layer: Control
 
 var _focus_tween: Tween
+var _badge_tween: Tween
 var _pulse_time := 0.0
 var _drag_active := false
 var _drag_moved := 0.0
@@ -107,7 +108,11 @@ func get_selected_screen_pos() -> Vector2:
 		return Vector2(-1, -1)
 	var meta: Dictionary = stations_meta[selected_station]
 	var psd_pos := Vector2(float(meta.center[0]), float(meta.center[1]))
-	if selected_badge != null and selected_badge.visible:
+	if meta.has("badge_rect"):
+		var br: Array = meta.badge_rect
+		# Anchor connector line right on the outer right edge midpoint of the exact station badge
+		psd_pos = Vector2(float(br[0]) + float(br[2]), float(br[1]) + float(br[3]) * 0.5)
+	elif selected_badge != null and selected_badge.visible:
 		psd_pos += Vector2(54.0, 0.0) if selected_station in LEFT_LABEL_STATIONS else Vector2(228.5, 0.0)
 	return map_world.position + psd_pos * map_world.scale
 
@@ -272,12 +277,16 @@ func _rebuild_layers() -> void:
 		_spawn_tiles(line_node, hi_dict[line_key])
 		highlight_groups[str(line_key)] = line_node
 
-	# 3. Selected highlight badge (under symbols/names so station symbol & label stay pure white)
-	selected_badge = Sprite2D.new()
+	# 3. Selected highlight badge (NinePatch stretched tightly around each station's calibrated label_rect!)
+	selected_badge = NinePatchRect.new()
 	selected_badge.name = "SelectedBadge"
 	selected_badge.texture = SELECTED_BADGE_TEX
-	selected_badge.centered = false
-	selected_badge.modulate = Color(1, 1, 1, 0.72)
+	selected_badge.patch_margin_left = 44
+	selected_badge.patch_margin_right = 44
+	selected_badge.patch_margin_top = 18
+	selected_badge.patch_margin_bottom = 18
+	selected_badge.modulate = Color(1, 1, 1, 0.80)
+	selected_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	selected_badge.visible = false
 	map_world.add_child(selected_badge)
 
@@ -368,14 +377,24 @@ func _update_visual_state() -> void:
 	if selected_badge != null:
 		if not selected_station.is_empty() and stations_meta.has(selected_station):
 			var meta: Dictionary = stations_meta[selected_station]
-			var c := Vector2(float(meta.center[0]), float(meta.center[1]))
-			if selected_station in LEFT_LABEL_STATIONS:
-				selected_badge.flip_h = true
-				selected_badge.position = c - Vector2(284.0, 63.5)
+			if meta.has("badge_rect"):
+				var br: Array = meta.badge_rect
+				selected_badge.position = Vector2(float(br[0]), float(br[1]))
+				selected_badge.size = Vector2(float(br[2]), float(br[3]))
 			else:
-				selected_badge.flip_h = false
-				selected_badge.position = c - Vector2(109.5, 63.5)
+				var c := Vector2(float(meta.center[0]), float(meta.center[1]))
+				selected_badge.position = c - (Vector2(240.0, 48.0) if selected_station in LEFT_LABEL_STATIONS else Vector2(20.0, 48.0))
+				selected_badge.size = Vector2(220.0, 96.0)
+			selected_badge.pivot_offset = selected_badge.size * 0.5
 			selected_badge.visible = true
+			if _badge_tween != null and _badge_tween.is_valid():
+				_badge_tween.kill()
+			if DisplayServer.get_name() != "headless":
+				selected_badge.scale = Vector2(0.88, 0.88)
+				selected_badge.modulate.a = 0.0
+				_badge_tween = create_tween().set_parallel(true)
+				_badge_tween.tween_property(selected_badge, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				_badge_tween.tween_property(selected_badge, "modulate:a", 0.82, 0.16).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		else:
 			selected_badge.visible = false
 
