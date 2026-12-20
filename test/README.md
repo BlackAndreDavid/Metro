@@ -21,26 +21,29 @@ python test/tools/run_tests.py --godot "C:\Godot\Godot_v4.7.2-stable_win64.exe"
 
 ## 用例与工具
 
-统一入口目前包含26组：导入、18组 Godot 流程、临时素材、美术工具、内容编辑器、Godot 独立编辑器启动接入和原生测试器接入。内容编辑器组还会在隔离 Game 副本中进行资源导入、Godot 关卡预览和剧情运行检查。
+统一入口的检查清单和执行顺序见 [run_tests.py](tools/run_tests.py)。下表也列出可单独运行的测试与图形检查。
 
 | 用例 | 覆盖内容 |
 | --- | --- |
 | `cases/test_state.gd`、`test_menu_flow.gd` | 经济、许可证、存档、主菜单与三栏位；状态检查由菜单用例加载 |
 | `cases/test_cabin_smoke.gd`、`test_home_flow.gd` | 规则页、Home 初始化、视角、电脑、设置与地表流程 |
-| `cases/test_build_flow.gd`、`test_fixture_flow.gd` | 家具布局、边界、挂点、高亮、扩建耗电和迁移 |
-| `cases/test_construction_flow.gd` | 独立装修场景、0.5秒蓄力、真实拖放、仓库、拆除、退出 |
-| `cases/test_item_map_flow.gd`、`test_settings_input.gd` | 电脑收纳/旋转、地图往返、真实鼠标点击设置 |
-| `cases/test_customer_orders.gd`、`test_commerce_flow.gd` | 类别订单、预算、原子结算、拖放、送客、去重和日结 |
+| `cases/test_cabin_player.gd`、`test_carriage_ui.gd` | 人物移动、车厢热点、固定交互和无装修入口 |
+| `cases/test_cabin_transfer.gd`、`test_save_management.gd` | 储物转移、旧家具物品迁移与重存 |
+| `cases/test_story_dialogue.gd`、`test_story_lesson.gd` | 钼钼交谈、右侧立绘、开场带教与线路限制 |
+| [cases/test_story_news.gd](cases/test_story_news.gd) | 30 天行情与横幅顺序、读档，钼钼入住前后同济纸币、墙图、废墟的交互与任务显示 |
+| [cases/test_emergency_charging.gd](cases/test_emergency_charging.gd) | 线路差额、应急双倍价、取消与欠费、存读档、停电日、站内充电和手电筒电池 |
+| `cases/test_commerce_flow.gd`、`test_item_sheet.gd` | 站点买卖、物品表定价、网格原图与占格核验、拖拽、结算与返回 |
 | `cases/test_art_tools.py` | 区域中位数、像素块多数色、动画帧对齐、筛选和文生图离线契约 |
-| `cases/test_content_editors.py` | 编辑 API、输入/引用校验、稳定 ID、Godot 接口及场景导出 |
-| `cases/test_content_runtime.gd` | 由上述 Python 用例调用：新增头像、剧情恢复、关系去重、跨日事件、地图和 NPC |
-| `cases/test_exploration_systems.gd` | 真实Shift输入、体力/减速、噪声与警觉、扑击、柜子、共用高亮及偏移街道 |
+| `cases/test_editor_authoring.gd`、`test_network_runtime.gd` | 编辑器内容、停运配置与线路图 |
+| `cases/test_authored_streets.gd`、`test_metro_1220.gd` | 正式街景、可操作角色与项目界面 |
+| `cases/test_connected_district.gd` | 从四平路步行，按 E 正反走过全部出口，检查完整小地图、当前格、背包、倒计时及返回起点 |
+| `cases/test_yangpu_lighting.gd` | 八站主楼、小店和地库进出，检查灰调与原色切换、光向、天气、灯组和手电状态。视觉效果需再用图形渲染器查看 |
 | `cases/test_temp_art.py` | 51份Aseprite的全部帧与运行PNG逐像素一致 |
 | `tools/check_content_catalogs_browser.py` | 新目录增删/恢复、素材选择、加权柜子、偏移起点、怪物拖放与实例编辑 |
 | `tools/capture_exploration.gd` | 可选角色/老鼠/体力、柜子描边及内容窗口渲染截图 |
 | `tools/run_tests.py` | 统一运行、隔离环境、超时控制及结果汇总 |
 | `tools/check_editors_browser.py` | 可选真实浏览器的卡片/地图/对话编辑流程 |
-| `tools/capture_home.gd`、`capture_content_story.gd` | 可选 Home/装修与剧情渲染截图 |
+| `tools/capture_home.gd`、`capture_content_story.gd` | 可选车厢、固定储物、站点交易和钼钼剧情截图 |
 
 按钮回归通过视口注入鼠标事件，验证真实 GUI 命中。原生商品拖放也使用真实输入路径。Godot AI 插件测试框架位于 `Game/addons/godot_ai/testing/`，状态用例依赖它；不移动第三方实现。
 
@@ -57,47 +60,27 @@ python test/tools/run_tests.py --godot "C:\Godot\Godot_v4.7.2-stable_win64.exe"
 
 ## 浏览器交互检查
 
-需要额外安装 Playwright 和 Chromium。当前检查脚本使用 `/usr/bin/chromium`，其他系统先调整脚本的 executable_path。
-
-```sh
-python -m pip install playwright
-python test/tools/check_editors_browser.py
-```
-
-工具启动临时项目与本地服务，验证头像卡选择、客户保存、多轮对话与拖拽连线、事件选择、线路图选站、不等长街道增减/撤销、原生建筑及 NPC 拖入、素材复用和 Godot 连接。当前脚本使用云环境的 Godot 绝对路径，迁移机器时一并调整。截图在 `results/editor-ui/`，不修改正在编辑的工程。
+`tools/check_editors_browser.py` 与部分旧浏览器脚本仍依赖历史界面。当前站点读写检查见下方「编辑器与旧功能」。
 
 ## 可选图形捕获
 
-需要 X11 和图形驱动，不能使用 headless。设置 DISPLAY、METRO_TEST_RESULTS，以及独立的测试存档路径，再运行：
+需要图形驱动和可渲染的显示环境。设置 `METRO_TEST_RESULTS`，下面以 Linux 的 X11 为例。
 
 ```sh
 Godot --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --path Game --script /absolute/path/to/test/tools/capture_home.gd -- --save-file=/path/to/test/results/visual/capture_save.json
 ```
 
-`capture_content_story.gd` 使用相同环境与参数方式，输出剧情优先级、分支和结束截图。截图需要人工检查，自动检查不覆盖主观画面和音频体验。
+`capture_content_story.gd` 用相同方式运行，输出开场随行字幕、靠近钼钼和立绘交谈三张截图。两个脚本都使用独立的预览存档。
 
 新增目录的真实鼠标检查：`python test/tools/check_content_catalogs_browser.py`。同样使用隔离项目，截图输出至 `results/catalog-ui/`。
 
-`exploration_hud` 覆盖全屏/背包键及鼠标按钮、主动位换装与容量失败、16版存档及15版迁移、空格使用、暗处/室外拾取、自动关灯、敌人绘制顺序和循环脚步声。界面截图位于 `results/exploration-hud/`。
+旧 `test_exploration_hud.gd` 调用已移除的 `preview_shared_map()`，`test_settings_input.gd` 仍使用老版设置按钮和面板路径。这两套旧用例不能直接用于验收新版界面。
 
-`cases/test_network_runtime.gd` 验证 JSON 地图读取、原有路线、修改连接、折点与环线及贴图加载。`cases/test_content_editors.py` 另验证地图接口校验、过期写入保护及隔离工程中的 Godot 数据契约。
-
-```sh
-python test/tools/check_network_editor_browser.py
-```
-
-该工具在临时工程中验证真实鼠标拖动/新增/删除结点、线路增删与撤销、贴图导入/缩放/旋转/排序、保存重读、多窗口冲突和 Godot 连接清单。截图保存在 `test/results/network-editor/`。
+`cases/test_network_runtime.gd` 验证 JSON 地图读取、原有路线、修改连接、折点与环线及贴图加载。
 
 `python test/tools/check_godot_editor_bridge.py` 在隔离 Godot 工程中测试真实启动按钮、自动启动偏好、独立 Qt 窗口、浏览器先启动与 Godot 先启动的双向路径关联、项目环境自动查找与路径栏自动填充、失效覆盖路径恢复和缓存保存、非法服务地址拦截、重复唤起、禁用插件时保留程序，以及窗口关闭后的清理。测试驱动为 `tools/desktop_plugin_driver.gd`。该检查也纳入统一入口。
 
-独立窗口内部的编辑/保存可额外验证：
-
-```sh
-python -m pip install -r tools/editors/requirements-desktop.txt websockets
-python test/tools/check_desktop_editor.py
-```
-
-该测试直接连接程序内置的 Qt WebEngine 页面，验证地图、物品、客户保存、双向路径、单实例与关闭，不启动浏览器程序。仍保留原三套浏览器回归测试，以核对共享界面全部功能。Qt 桌面依赖安装在另一解释器时，可设 `METRO_EDITOR_PYTHON=/path/to/python`；测试记录和截图保存在 `results/desktop-editor/` 与每轮结果的 `desktop-bridge/`。
+`tools/check_desktop_editor.py` 包含旧顾客页面的操作，仅供追溯历史版本。
 
 
 `cases/test_geometry_contract.gd` 验证不规则占位的空洞利用、旋转镜像、存档重叠检查、手动贴图绑定、楼层高度，以及直线/弧线随机生成与同日稳定性，已纳入统一入口。目录浏览器测试包含框选增删格子、贴图拖动缩放旋转、楼层增减、物理/贴图层切换和弧线控制点拖动，截图保存在 `results/catalog-ui/`。
@@ -106,34 +89,19 @@ python test/tools/check_desktop_editor.py
 
 `tools/check_tester.py` 启动真实原生 Qt 窗口和隔离 Godot 游戏，验证双向登记、插件启动、数值/向量修改、物品生成、正式存档不变、鉴权和单实例退出。`check_packaged_tools.py` 由目标平台打包工作流运行，验证实际生成的程序。
 
-## 编辑项保存检查
+## 编辑器与旧功能
 
-```sh
-python test/tools/check_save_sessions_browser.py
-python test/tools/check_desktop_editor.py
-```
+`tools/check_street_editor_desktop.py` 在 Qt 窗口验证正式街区的读取、灰调预览、保存和切站，检查 Ctrl+Z、Ctrl+Y、Ctrl+Shift+Z、拖动合并、物品占格、对话与地图编辑撤销。设置 `METRO_EDITOR_TEST_GAME` 指向隔离的 Game 副本，同时配置 `METRO_GODOT` 和 `METRO_TEST_RESULTS`。测试从左侧物品栏把物资拖到四平路街道、店内、地库，检查取消、缩放、重复放置、移动、撤销和一次保存重读，同时覆盖原有的手动添加流程。还会检查四川北路和邮电新村的封站限制，修改副本中抚顺路的到达点和江浦路的贴图、饱和度。请勿指向正式工程。
 
-前者需要 Playwright 与 Chromium，在隔离副本中覆盖按物品/建筑/关卡/顾客/线路图保存、连续修改不写盘、保存/放弃/取消、保存失败留在原项和子建筑归入关卡。后者还验证真实 Qt 窗口关闭时取消退出、保存后退出。结果位于 `test/results/save-sessions/` 和 `test/results/desktop-editor/`，不修改正常工程内容。
+同一桌面测试设置 `METRO_TEST_STREET_GRAPH=1` 可额外检查「街区总图」的两个入口、换位和撤销、点空格建普通街区、保存重开、手动连路、补放站口和关闭保护。使用初始 10 街区的独立副本，街道 2、3 不应出现在总图。测试后可对这份副本运行 `cases/test_connected_district.gd`，检查新增街区能否往返。
 
-家具专项：`cases/test_furniture_system.gd` 覆盖双平面占位、支撑、距离、移动、收纳、可调储物、动画、迁移及退出检查；`python test/tools/check_furniture_editor_browser.py` 检查真实家具编辑、GIF转换、物品关联与保存。截图位于 `test/results/furniture-editor/`。
+`tools/check_street_graph.py` 通过 `METRO_GRAPH_TEST_GAME` 指定另一份已导入的 Game 副本，同时设置 `METRO_GODOT` 和 `METRO_TEST_RESULTS`。覆盖从黄兴路新增关卡、拒绝重复连接、修改两端、运行回程和删除配对。地图写入测试各用一份干净副本。
 
-## 装修与建造回归
+装修和顾客订单的原回归资料见[废案归档](../docs/archive/README.md)。旧浏览器脚本中依赖顾客、家具或格子关卡的步骤不适用于当前编辑器。
 
-`cases/test_renovation_workflow.gd` 使用真实家具目录，覆盖初始冲突恢复、每车门窗、临时收纳清空、地面边界吸附、分解确认与原子回滚、技术保存、建造条件亮暗及排序，以及真实鼠标操作临时仓库和单家具储物格。已纳入统一入口。
+## 固定储物与整备
 
-部分既有家具规则用例使用 `cases/support/furniture_fixtures.gd` 的进程内窗户墙面基准，隔离美术占位变化；不修改工程定义。新增装修用例保留实际窗户地面格，负责当前内容布局和迁移兼容检查。
-
-`python test/tools/check_preview_layers_browser.py` 检查物品/家具占位和建筑碰撞箱实际像素叠放、隐藏开关与数据不变；截图在 `results/preview-layers/`。`python test/tools/check_furniture_editor_browser.py` 同时验证家具贴图绑定、动画、双平面占位和保存。
-
-`cases/test_renovation_dock.gd` 覆盖非模态左侧储物格、0.5秒长按、场景→储物格→场景的真实鼠标拖放、精确物品消耗、失败落点原子性及旧双重占位归一化，已纳入统一入口。既有家具规则基准也固定预备仓库几何，实际修改后的目录仍由装修工作流覆盖。
-
-装修停靠面板也可使用实际渲染验证：设置有效的 `DISPLAY` 与 `METRO_TEST_RESULTS`，运行 Godot 的 `--display-driver x11 --rendering-method gl_compatibility --path Game --script ../test/cases/test_renovation_dock.gd`。通过后会生成 `renovation-dock.png`，用于检查两层蒙版着色器和左侧布局。
-
-装修停靠回归还覆盖悬挂物参考范围超过旧容量、参考格不影响实机贴图、中心对齐和单挂点单物体；家具界面回归覆盖白色参考格、悬挂属性切换、两种编辑模式互斥与服务端校验。
-
-三态占位回归覆盖类型画笔、左键添加、右键批量清空、矩阵校验、旧数据迁移、混合家具承托、支撑移除保护、不规则占位最近格距离和效果距离，以及整备/探索与门、Rail的绘制关系。API拒绝非法状态和同时传入新旧两套占位数据。
-
-`cases/test_preparation.gd` 验证预备仓库/车门实际家具动作、整备页取消独立电池选择、仓库与背包双向原生鼠标拖放、主动位从仓库/背包装卸、原位刷新和背包容量不足时的原子回滚。家具界面回归验证同一三态网格的类型选择、重复左键不轮换、右键删除及悬挂模式切换。
+`cases/test_preparation.gd` 验证工具专用槽、汽修等级与扳手双重条件、旧档占格迁移、预备仓库和车门交互、仓库与背包双向原生鼠标拖放、主动位从仓库/背包装卸、原位刷新和背包容量不足时的原子回滚。
 
 使用图形显示运行 `test_preparation.gd` 时会输出 `departure-equipment.png`，并比较物品目录刷新前后的格子像素，防止原位UI中的纹理变白。
 

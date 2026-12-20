@@ -8,7 +8,7 @@
       "height": 2,
       "price": 0,
       "category": "none",
-      "texture": "res://assets/textures/LapTop.png",
+      "texture": "res://assets/textures/items/电脑.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
@@ -16,20 +16,13 @@
         "action": "none",
         "amount": 1
       },
-      "texture_binding": {
-        "x": 0.046874284744262695,
-        "y": 0.33645725250244185,
-        "width": 1.8864590167999262,
-        "height": 1.4763592305390727,
-        "rotation": 0
-      },
       "description": "车厢里的旧电脑。查线路、看待办都靠它，机身侧面还有空着的接口。"
     },
     {
       "deleted": false,
       "id": "copper",
       "name": "一卷铜线",
-      "width": 2,
+      "width": 1,
       "height": 1,
       "price": 27,
       "category": "materials",
@@ -45,10 +38,6 @@
         [
           0,
           0
-        ],
-        [
-          1,
-          0
         ]
       ],
       "runtime_id": "copper",
@@ -62,20 +51,13 @@
       "height": 2,
       "price": 52,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/workbench.png",
+      "texture": "res://assets/textures/items/维修工具.png",
       "rarity": 1,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0.0312502384185791,
-        "y": 0,
-        "width": 1.9775057995573004,
-        "height": 2.1614598274230956,
-        "rotation": 0
       },
       "cells": [
         [
@@ -104,20 +86,13 @@
       "height": 1,
       "price": 32,
       "category": "documents",
-      "texture": "res://assets/textures/temp/items/credit_card.png",
+      "texture": "res://assets/textures/items/维修手册.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0.3593752384185791,
-        "y": 0.017708873748779164,
-        "width": 1.331248807907104,
-        "height": 1.013797169098487,
-        "rotation": 0
       },
       "cells": [
         [
@@ -138,20 +113,13 @@
       "height": 2,
       "price": 80,
       "category": "supplies",
-      "texture": "res://assets/textures/temp/items/medkit.png",
+      "texture": "res://assets/textures/items/密封医疗包.png",
       "rarity": 2,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "heal",
         "amount": 50
-      },
-      "texture_binding": {
-        "x": 0.3593745231628418,
-        "y": 0.01770968437194842,
-        "width": 2.1791691780090328,
-        "height": 1.9699689369201656,
-        "rotation": 0
       },
       "cells": [
         [
@@ -188,20 +156,13 @@
       "height": 2,
       "price": 82,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/beacon.png",
+      "texture": "res://assets/textures/items/通信电路板.png",
       "rarity": 2,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": -0.031246662139892578,
-        "y": 0.03541612625122026,
-        "width": 2.0822930335998544,
-        "height": 1.929930128702304,
-        "rotation": -0.5269893394258816
       },
       "cells": [
         [
@@ -230,20 +191,13 @@
       "height": 2,
       "price": 176,
       "category": "power",
-      "texture": "res://assets/textures/temp/items/battery_core.png",
+      "texture": "res://assets/textures/items/备用电源组件.png",
       "rarity": 3,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0.3281257152557373,
-        "y": 0.017707252502441317,
-        "width": 2.406250476837158,
-        "height": 1.9108459669000961,
-        "rotation": 0
       },
       "description": "一整组沉甸甸的备用电源。光是接头就比防护服的电芯大。"
     },
@@ -254,20 +208,13 @@
       "height": 2,
       "price": 105,
       "category": "documents",
-      "texture": "res://assets/textures/temp/items/lens_device.png",
+      "texture": "res://assets/textures/items/旧式照相机.png",
       "rarity": 2,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0,
-        "y": 0,
-        "width": 2.086460018157959,
-        "height": 1.9696182571411132,
-        "rotation": 0
       },
       "description": "快门按下去还有一声脆响。取景框里倒是一片灰。"
     },
@@ -318,7 +265,7 @@
     {
       "id": "ration",
       "name": "密封午餐肉罐头",
-      "width": 2,
+      "width": 1,
       "height": 1,
       "price": 8,
       "category": "supplies",
@@ -333,10 +280,6 @@
       "cells": [
         [
           0,
-          0
-        ],
-        [
-          1,
           0
         ]
       ],
@@ -383,7 +326,7 @@
     {
       "id": "steel_plate",
       "name": "钢板",
-      "width": 3,
+      "width": 4,
       "height": 1,
       "price": 36,
       "category": "materials",
@@ -404,7 +347,7 @@
       "height": 2,
       "price": 64,
       "category": "power",
-      "texture": "res://assets/textures/temp/items/power_box.png",
+      "texture": "res://assets/textures/items/汽车电池.png",
       "rarity": 2,
       "enabled": true,
       "protected": true,
@@ -421,20 +364,13 @@
       "height": 2,
       "price": 110,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/battery_pack.png",
+      "texture": "res://assets/textures/items/引擎.png",
       "rarity": 3,
       "enabled": true,
       "protected": true,
       "active_use": {
         "action": "none",
         "amount": 1
-      },
-      "texture_binding": {
-        "x": 0.46875,
-        "y": 0.0708322525024414,
-        "width": 2.0812495231628416,
-        "height": 1.9277147222737796,
-        "rotation": 0
       },
       "description": "从废车里拆出的整台发动机。油尺还在，壳子上尽是洗不掉的油泥。"
     },
@@ -445,7 +381,7 @@
       "height": 2,
       "price": 170,
       "category": "materials",
-      "texture": "res://assets/textures/temp/items/shield_emitter.png",
+      "texture": "res://assets/textures/items/工业控制器.png",
       "rarity": 3,
       "enabled": true,
       "protected": true,
@@ -475,7 +411,7 @@
       "id": "flashlight",
       "name": "手电筒",
       "width": 1,
-      "height": 2,
+      "height": 1,
       "price": 25,
       "category": "materials",
       "texture": "res://assets/textures/items/手电筒.png",
@@ -509,7 +445,7 @@
       "id": "wrench",
       "name": "扳手",
       "width": 1,
-      "height": 2,
+      "height": 3,
       "price": 35,
       "category": "materials",
       "texture": "res://assets/textures/items/扳手.png",
@@ -526,7 +462,7 @@
       "id": "large_backpack",
       "name": "大背包",
       "width": 2,
-      "height": 2,
+      "height": 3,
       "price": 50,
       "category": "materials",
       "texture": "res://assets/textures/items/大背包.png",
@@ -577,7 +513,7 @@
       "height": 1,
       "price": 18,
       "category": "supplies",
-      "texture": "res://assets/textures/temp/items/bandage.png",
+      "texture": "res://assets/textures/items/纱布.png",
       "rarity": 0,
       "enabled": true,
       "protected": true,
@@ -594,7 +530,7 @@
       "height": 1,
       "price": 42,
       "category": "supplies",
-      "texture": "res://assets/textures/temp/items/medkit.png",
+      "texture": "res://assets/textures/items/换药包.png",
       "rarity": 1,
       "enabled": true,
       "protected": true,
@@ -642,7 +578,7 @@
       "id": "light_bulbs",
       "width": 1,
       "height": 1,
-      "price": 0,
+      "price": 15,
       "category": "supplies",
       "rarity": 0,
       "enabled": false,
@@ -659,7 +595,7 @@
       "id": "laundry_soap",
       "width": 1,
       "height": 1,
-      "price": 0,
+      "price": 10,
       "category": "supplies",
       "rarity": 0,
       "enabled": false,
@@ -676,7 +612,7 @@
       "id": "old_blanket",
       "width": 3,
       "height": 2,
-      "price": 0,
+      "price": 30,
       "category": "supplies",
       "rarity": 0,
       "enabled": false,
@@ -693,7 +629,7 @@
       "id": "old_phone",
       "width": 1,
       "height": 1,
-      "price": 0,
+      "price": 80,
       "category": "documents",
       "rarity": 2,
       "enabled": false,
@@ -710,7 +646,7 @@
       "id": "pocket_camera",
       "width": 1,
       "height": 1,
-      "price": 0,
+      "price": 100,
       "category": "documents",
       "rarity": 2,
       "enabled": false,
@@ -727,7 +663,7 @@
       "id": "ram_stick",
       "width": 1,
       "height": 2,
-      "price": 0,
+      "price": 45,
       "category": "materials",
       "rarity": 1,
       "enabled": false,
@@ -744,7 +680,7 @@
       "id": "music_cd",
       "width": 1,
       "height": 1,
-      "price": 0,
+      "price": 35,
       "category": "documents",
       "rarity": 1,
       "enabled": false,
@@ -756,6 +692,22 @@
       "name": "战前音乐CD",
       "description": "盘面有几道浅划痕。有人在背面写了「第三首一定要听」。",
       "texture": "res://assets/textures/items/音乐CD.png"
+    },
+    {
+      "id": "banknote",
+      "name": "百元纸币",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "documents",
+      "texture": "res://assets/textures/items/百元纸币.png",
+      "rarity": 1,
+      "enabled": true,
+      "protected": false,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      }
     }
   ]
 }

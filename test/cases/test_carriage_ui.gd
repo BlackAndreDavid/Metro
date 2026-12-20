@@ -46,7 +46,7 @@ func run() -> void:
 	check(not home.view.get_node("BaseTitle").visible, "legacy BaseTitle hidden")
 
 	var r: Control = cabin.get_node("ViewportContainer/Viewport/Root3840")
-	check("邮电新村" in r.get_node("CarriageWorld/LedLayer/CenterClip/CenterLabel").text, "center LED shows current station")
+	check("四平路" in r.get_node("CarriageWorld/LedLayer/CenterClip/CenterLabel").text, "center LED shows the new starting station")
 	check("100/500" in r.get_node("CarriageWorld/LedLayer/RightClip/PowerLabel").text, "right LED shows power and balance")
 	check(r.get_node("CarriageWorld/ForegroundLayer").get_index() > r.get_node("CarriageWorld/LedLayer").get_index()
 		and r.has_node("CarriageWorld/ForegroundLayer/FrontOverlay"), "foreground bulbs render in front of the scrolling LED text")
@@ -75,7 +75,9 @@ func run() -> void:
 	if not capture_dir.is_empty():
 		await process_frame
 		root.get_texture().get_image().save_png(capture_dir.path_join("rest-clean.png"))
+	var closing_rest: Node = home.active_overlay_ui
 	home.close_overlay_ui()
+	await closing_rest.tree_exited
 	await process_frame
 	var isolated := preload("res://scripts/cabin_state.gd").new()
 	for kind in ["water", "ration", "item_1"]:
@@ -123,7 +125,7 @@ func run() -> void:
 	await process_frame
 
 	# Return to cabin and test charging route (charger station vs non-charger station)
-	home.state.station = "邮电新村"  # has charger
+	home.state.station = "四平路"  # has charger
 	home.show_cabin()
 	await process_frame
 	cabin = home.view.get_node("CabinArtwork")

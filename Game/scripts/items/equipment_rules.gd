@@ -3,6 +3,41 @@ extends RefCounted
 const Storage=preload("res://scripts/storage/storage_component.gd")
 const ItemCatalog=preload("res://scripts/items/item_catalog.gd")
 
+# Keep the lamp upright. The long tool rotates into its three-cell socket.
+static func icon_rotated(container: String, kind: String, rotated: bool) -> bool:
+	return rotated and not (container == "pocket" and kind == "flashlight")
+
+const WRENCH_X := 1
+const SPARE_X := 4
+
+static func pocket_slot(kind: String, cell: Vector2i, rotated: bool) -> bool:
+	if cell.y != 0: return false
+	match kind:
+		"flashlight": return cell.x == 0 and not rotated
+		"wrench": return cell.x == WRENCH_X and rotated
+		_: return cell.x >= SPARE_X
+
+static func pocket_space(state: RefCounted, cargo: Array[Dictionary], kind: String, mirrored: bool) -> Dictionary:
+	var start := 0 if kind == "flashlight" else WRENCH_X if kind == "wrench" else SPARE_X
+	for x in range(start, state.EQUIPMENT_ROW.x):
+		var cell := Vector2i(x, 0)
+		for turn in [false, true]:
+			if pocket_slot(kind, cell, turn) and state.fits_item(cargo, state.EQUIPMENT_ROW, kind, cell, turn, mirrored):
+				return {"cell":cell, "rotated":turn}
+	return {}
+
+static func pack_pocket(state: RefCounted, cargo: Array) -> Dictionary:
+	var result: Array[Dictionary] = []
+	for entry: Dictionary in cargo:
+		var place := pocket_space(state, result, entry.kind, entry.get("mirrored",false))
+		if place.is_empty(): return {}
+		var item := entry.duplicate(true)
+		item.x = place.cell.x
+		item.y = place.cell.y
+		item.rotated = place.rotated
+		result.append(item)
+	return {"entries":result}
+
 static func capacity(entry: Dictionary,definitions: Dictionary={}) -> Vector2i:
 	var kind: String=entry.get("kind","")
 	if definitions.has(kind):
@@ -37,7 +72,7 @@ static func plan(state: RefCounted,selection: Dictionary,target: String,cell: Ve
 	if not outgoing.is_empty():trial.append(outgoing.duplicate(true))
 	var future_backpack: Dictionary=incoming_copy if target=="backpack" else outgoing if source=="backpack" else state.backpack_item
 	var source_bounds: Vector2i=capacity(future_backpack,state.ITEM_DEFINITIONS) if source=="bag" else state.grid_size(source)
-	var packed:=pack(state,trial,source_bounds)
+	var packed:=pack_pocket(state,trial) if source=="pocket" else pack(state,trial,source_bounds)
 	if packed.is_empty():return {"error":"原装备没有空间放回，请先整理来源储物格。"}
 	var bag_trial: Array=packed.entries if source=="bag" else state.inventory
 	var packed_bag:=pack(state,bag_trial,capacity(future_backpack,state.ITEM_DEFINITIONS))

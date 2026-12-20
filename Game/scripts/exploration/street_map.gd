@@ -8,7 +8,7 @@ extends Node2D
 @export var walk_range := Vector2(24, 2040)
 @export var floor_y := 874.0
 @export var daylight := true
-## 允许在这条街的庇护所首次遇见钼钼。
+## 街道和地库都允许时，独立出勤可在地库与钼钼初遇。
 @export var allow_momo_meeting := true
 @export_range(320, 3200, 1) var view_width := 1800.0:
 	set(value):

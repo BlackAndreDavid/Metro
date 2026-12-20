@@ -26,7 +26,9 @@ func fixture(grade: String) -> void:
 		xml += '<c r="%s4" t="inlineStr"><is><t>%s</t></is></c>' % ["BCDEFG"[i], Sheet.REQUIRED[i]]
 	xml += '</row><row r="6"><c r="B6" t="s"><v>0</v></c><c r="C6" t="str"><v>%s</v></c>' % grade
 	xml += '<c r="D6" t="s"><v>1</v></c><c r="E6" t="str"><v>螺丝.png</v></c><c r="F6"><v>17</v></c>'
-	xml += '<c r="G6" t="str"><v>aaa</v></c></row></sheetData></worksheet>'
+	xml += '<c r="G6" t="str"><v>aaa</v></c></row>'
+	xml += '<row r="7"><c r="B7" t="str"><v>美为旧手机</v></c><c r="C7" t="str"><v>橙</v></c>'
+	xml += '<c r="E7" t="str"><v>美为旧手机.png</v></c><c r="F7"><v>90</v></c><c r="G7" t="str"><v>old_phone</v></c></row></sheetData></worksheet>'
 	zip.write_file(xml.to_utf8_buffer())
 	zip.close_file()
 	zip.close()
@@ -47,6 +49,26 @@ func run() -> void:
 	if home.screen == "rules": home.dismiss_rules()
 	var state = home.state
 	check(Catalog.sheet_error.is_empty() and Catalog.overrides.size() >= 34, "Excel is loaded")
+	# Manually placed pickups have one full-price buyer and discounted alternatives.
+	var buyers := {
+		"light_bulbs": ["四平路", "抚顺路", "同济大学"], "laundry_soap": ["抚顺路", "四平路"],
+		"old_blanket": ["四平路", "抚顺路"], "old_phone": ["五角场", "同济大学", "复旦大学"],
+		"pocket_camera": ["五角场", "复旦大学"], "ram_stick": ["同济大学", "复旦大学", "五角场"],
+		"music_cd": ["五角场", "复旦大学"],
+	}
+	for kind in buyers:
+		var base: float = Catalog.overrides.get(kind, {}).get("price", 0)
+		check(base > 0, kind + " has a workbook price")
+		for station in buyers[kind]:
+			var demand: Dictionary = state.market_offer("demand", kind, station)
+			var price := snappedf(base * (1.0 if station == buyers[kind][0] else 0.8), 0.1)
+			check(demand.get("remaining", 0) > 0 and is_equal_approx(demand.price, price), kind + " buyer " + station)
+	for id in Catalog.definitions:
+		var art = state.ITEM_DEFINITIONS[id]
+		if not art.texture_path.begins_with("res://assets/textures/items/"): continue
+		var size := Vector2i(art.texture.get_size())
+		var expected := Vector2i(1,3) if id == "wrench" else size / 273
+		check(size.x % 273 == 0 and size.y % 273 == 0 and art.inventory_size == expected and art.cell_offsets().size() == expected.x * expected.y, id + " uses the source art grid or assigned tool slot")
 	for id in Catalog.overrides:
 		var item = state.ITEM_DEFINITIONS[id]
 		check(item.texture != null and item.display_name == Catalog.overrides[id].name, id)
@@ -77,7 +99,10 @@ func run() -> void:
 	check(Catalog.definition("aaa").price == 17 and state.ITEM_DEFINITIONS.aaa.texture_path.ends_with("螺丝.png"), "price and texture")
 	var offer: float = state.market_offer("stock", "aaa").price
 	check(is_equal_approx(offer, snappedf(original_price * 17.0 / 12.0, 0.1)), "station price follows Excel")
-	check(is_equal_approx(offer, state.CustomerOrders.price(state, {"side":"sell"},"aaa")), "one multiplier for customer and station")
+	check(is_equal_approx(state.market_offer("demand", "old_phone", "五角场").get("price", 0), 90.0), "primary buyer follows Excel")
+	check(is_equal_approx(state.market_offer("demand", "old_phone", "复旦大学").get("price", 0), 72.0), "secondary buyer keeps the 20% discount")
+	var quote: Dictionary = state.preview_container_trade(["aaa"], [], "locker")
+	check(quote.problem.is_empty() and is_equal_approx(offer, quote.buy_total), "trade tray uses the updated station price once")
 	card = bag._items_layer.get_child(0)
 	style = card.get_node("RarityPlate").get_theme_stylebox("panel")
 	check(card.entry.id == old_id and style.border_color.r > style.border_color.g and state.rarity_name("aaa") == "珍稀", "open bag refreshed, inventory intact")

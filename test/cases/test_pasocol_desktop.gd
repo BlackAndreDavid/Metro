@@ -47,7 +47,7 @@ func run() -> void:
 	check(not todo_panel.visible, "todo panel starts collapsed")
 	check(not contact_panel.visible, "contact panel starts collapsed")
 	check(map_widget.visible, "mini map widget starts open")
-	check(map_widget.get_node("MapHeaderLabel").text == "当前位于：邮电新村", "mini map header shows current station")
+	check(map_widget.get_node("MapHeaderLabel").text == "当前位于：四平路", "mini map header shows the new starting station")
 
 	if not capture_dir.is_empty():
 		await process_frame

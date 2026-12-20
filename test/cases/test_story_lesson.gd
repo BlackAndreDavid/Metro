@@ -34,6 +34,7 @@ func key(code: Key) -> void:
 func run() -> void:
 	root.size = Vector2i(1280,720)
 	home = load("res://scenes/game/home.tscn").instantiate()
+	home.set_meta("content_preview", true)
 	root.add_child(home)
 	if home.screen=="rules": home.dismiss_rules()
 	s=home.state
@@ -55,6 +56,7 @@ func run() -> void:
 	home.show_map()
 	await tick()
 	check(d.ui.frame.visible,"station highlighted on map")
+	check(s.station=="四平路" and home.map_scene.rail_map.current_station==s.station and d.active_id=="A02","start at Siping and wait for the player to inspect it")
 	home.map_scene.select_station("同济大学")
 	var original_station: String = s.station
 	var original_power: float = s.car_power
@@ -74,21 +76,25 @@ func run() -> void:
 	flush("A09")
 	check(d.active_id=="A09" and s.story.waiting,"must actually pick up")
 	var street=home.surface_block.current_street
+	check(street.scene_file_path.ends_with("/street_siping_road.tscn"),"first outing uses the authored Siping street")
 	var water=street.get_node("Middle/路边饮用水")
 	var slot=home.surface_block.loot_slots[water]
 	check(s.pick_up_ground(slot),"real successful pickup")
 	await tick()
 	check(d.active_id=="A10" and d.ui.blocking,"pickup triggers guidance")
 	flush("A10")
-	s.enter_trip_shelter()
+	home.surface_block.player_x=street.get_node("Middle/地库入口").position.x
+	key(KEY_E)
 	await tick()
 	check(d.active_id=="A12" and not s.has_story("explored"),"teaching shelter excluded from tasks")
+	check(home.surface_block.active_garage != null and not street.get_node("Middle/地库/Middle/钼钼").visible, "no child during the first outing")
 	flush("A12")
 	flush("A13")
 	key(KEY_C)
 	await tick()
 	check(d.active_id=="A14" and not s.has_story("cell") and s.remaining_ms()==s.trip_limit()*1000,"practice battery")
-	s.leave_trip_shelter()
+	home.surface_block.player_x=street.to_local(street.get_node("Middle/地库/Middle/地库出口").global_position).x
+	key(KEY_E)
 	home.extract_from_block(s.station)
 	await tick()
 	check(d.active_id=="B03","first timely extraction")
@@ -154,8 +160,26 @@ func run() -> void:
 	for i in 40:
 		if not s.add_supply("aaa","bag"): break
 	check(s.first_free_placement("suit_cell","bag").is_empty(),"no remaining cell space")
-	s.enter_trip_shelter()
+	var surface = home.surface_block
+	street = surface.current_street
+	var child = street.get_node("Middle/地库/Middle/钼钼")
+	surface.player_x = street.get_node("Middle/地库入口").position.x
+	key(KEY_E)
 	await tick()
+	check(s.station == "同济大学" and child.is_visible_in_tree() and d.active_id.is_empty(), "second outing, child waits in Tongji garage")
+	for i in 50:
+		if surface.in_reach(child): break
+		surface.move_horizontal(-1.0, 0.06)
+	surface.update_interaction_visuals()
+	await tick()
+	check(surface.interaction().get("piece") == child and child.outline == null and home.surface_prompt.text == "[E] 交谈" and d.active_id.is_empty(), "approach only shows a prompt until E is pressed")
+	key(KEY_B)
+	key(KEY_E)
+	check(home.view.pack_open and d.active_id != "D02", "no interaction through backpack")
+	key(KEY_B)
+	key(KEY_E)
+	await tick()
+	check(d.active_id == "D02" and d.ui.style == "portrait", "E opens the first meeting")
 	flush("D02")
 	d.select(0)
 	flush("D03")
@@ -174,6 +198,24 @@ func run() -> void:
 	flush("D06a")
 	flush("D08")
 	check(s.has_story("cell") and d.carry("ration").is_empty(),"cell counted and food consumed")
+	check(not child.visible and s.has_story("companion"), "joining leaves no duplicate child")
+	surface.player_x = street.to_local(street.get_node("Middle/地库/Middle/地库出口").global_position).x
+	key(KEY_E)
+	home.extract_from_block(s.station)
+	await tick()
+	check(d.active_id == "D11" and not d.spot.visible, "timely return starts naming before move-in")
+	flush("D11")
+	flush("D12")
+	d.submit("钼钼")
+	flush("D13")
+	d.submit("阿锈")
+	flush("D14")
+	await tick()
+	check(d.spot.visible and s.has_story("resident") and not s.has_story("companion"), "after naming the child lives in the cabin")
+	d.player.position.x = d.spot.position.x - 220
+	await tick()
+	key(KEY_E)
+	check(d.active_id == "E01", "resident now offers cabin dialogue")
 	home.queue_free()
 	await tick()
 	print("STORY_LESSON: %d checks, %d failures" % [checks,failures])

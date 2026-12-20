@@ -68,18 +68,25 @@ const STATION_GROUPS := {
 
 ## Explicit buy/sell profiles for the 8 interactive PSD map stations.
 ## stock = 站内出售表（玩家可购买）, demand = 站内交易表（玩家可出售）.
+## 收购条目为默认报价与本站每日件数上限。手动放置的七件物品按主站原价、副站八折报价。
 const STATION_OVERRIDES := {
 	"四平路": {
 		"name": "四平路生活补给与装备站",
 		"facility": "枢纽 · 生活补给与基础装备",
 		"stock": {"water": [6.0, 5], "ration": [8.0, 5], "item_1": [20.0, 4], "aaa": [12.0, 6], "flashlight": [25.0, 2], "small_backpack": [20.0, 2], "crowbar": [30.0, 2]},
-		"demand": {"water": [5.0, 5], "ration": [7.0, 5], "item_1": [16.0, 4], "meds": [72.0, 2], "aaa": [8.0, 5]},
+		"demand": {
+			"water": [5.0, 5], "ration": [7.0, 5], "item_1": [16.0, 4], "meds": [72.0, 2], "aaa": [8.0, 5],
+			"light_bulbs": [15.0, 4], "laundry_soap": [8.0, 3], "old_blanket": [30.0, 2],
+		},
 	},
 	"抚顺路": {
 		"name": "抚顺路补给站",
 		"facility": "街区 · 生活补给与基础装备",
 		"stock": {"water": [6.0, 5], "ration": [8.0, 5], "item_1": [20.0, 4], "aaa": [12.0, 5], "flashlight": [25.0, 2], "small_backpack": [20.0, 2], "wrench": [35.0, 2]},
-		"demand": {"water": [5.0, 5], "ration": [7.0, 5], "item_1": [16.0, 4], "meds": [70.0, 2], "aaa": [8.0, 5]},
+		"demand": {
+			"water": [5.0, 5], "ration": [7.0, 5], "item_1": [16.0, 4], "meds": [70.0, 2], "aaa": [8.0, 5],
+			"light_bulbs": [12.0, 2], "laundry_soap": [10.0, 5], "old_blanket": [24.0, 1],
+		},
 	},
 	"江浦路": {
 		"name": "江浦路医疗补给站",
@@ -91,7 +98,10 @@ const STATION_OVERRIDES := {
 		"name": "同济大学材料工坊",
 		"facility": "学校 · 汽修培训",
 		"stock": {"copper": [27.0, 4], "bolts": [8.0, 6], "steel_plate": [36.0, 3], "circuit": [82.0, 2], "tools": [52.0, 3], "wrench": [35.0, 2], "crowbar": [30.0, 2], "flashlight": [25.0, 2]},
-		"demand": {"copper": [34.0, 4], "bolts": [10.0, 6], "steel_plate": [42.0, 3], "tire": [22.0, 3], "car_battery": [72.0, 2], "engine": [124.0, 1], "circuit": [96.0, 2], "tools": [64.0, 3], "wrench": [40.0, 2]},
+		"demand": {
+			"copper": [34.0, 4], "bolts": [10.0, 6], "steel_plate": [42.0, 3], "tire": [22.0, 3], "car_battery": [72.0, 2], "engine": [124.0, 1], "circuit": [96.0, 2], "tools": [64.0, 3], "wrench": [40.0, 2],
+			"light_bulbs": [12.0, 2], "old_phone": [64.0, 1], "ram_stick": [45.0, 3],
+		},
 	},
 	"国权路": {
 		"name": "国权路工程物资站",
@@ -109,13 +119,19 @@ const STATION_OVERRIDES := {
 		"name": "复旦大学旧物与通讯站",
 		"facility": "高校 · 旧物与车载通讯",
 		"stock": {"book": [32.0, 3], "relic": [105.0, 2], "comm_module": [135.0, 2]},
-		"demand": {"book": [42.0, 3], "relic": [146.0, 2], "circuit": [104.0, 2], "controller": [196.0, 1], "powercore": [210.0, 1], "aaa": [9.0, 5]},
+		"demand": {
+			"book": [42.0, 3], "relic": [146.0, 2], "circuit": [104.0, 2], "controller": [196.0, 1], "powercore": [210.0, 1], "aaa": [9.0, 5],
+			"old_phone": [64.0, 1], "pocket_camera": [80.0, 1], "ram_stick": [36.0, 2], "music_cd": [28.0, 2],
+		},
 	},
 	"五角场": {
 		"name": "五角场旧物回收处",
 		"facility": "商圈 · 旧物与电子件收购",
 		"stock": {"book": [32.0, 3], "relic": [105.0, 2]},
-		"demand": {"book": [40.0, 3], "relic": [148.0, 2], "circuit": [102.0, 2], "controller": [192.0, 1], "powercore": [206.0, 1], "aaa": [9.0, 5]},
+		"demand": {
+			"book": [40.0, 3], "relic": [148.0, 2], "circuit": [102.0, 2], "controller": [192.0, 1], "powercore": [206.0, 1], "aaa": [9.0, 5],
+			"old_phone": [80.0, 2], "pocket_camera": [100.0, 1], "ram_stick": [36.0, 2], "music_cd": [35.0, 3],
+		},
 	},
 }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local customer and station editor. Binds only to loopback; writes validated game content."""
+"""Local game content editor. Binds only to loopback and writes validated content."""
 import argparse
 import base64
 import copy
@@ -61,10 +61,7 @@ def art_sprites():
 
 def catalog(name,key):
     path=GAME/'content'/(name+'.json')
-    entries=read(path if path.exists() else ROOT/'Game/content'/(name+'.json')).get(key,[])
-    if name=='furniture':
-        for entry in entries:normalize_furniture_grid(entry)
-    return entries
+    return read(path if path.exists() else ROOT/'Game/content'/(name+'.json')).get(key,[])
 def item_ids(): return {name for v in catalog('items','items') for name in [v['id'],v.get('runtime_id',v['id']),*v.get('aliases',[])]}
 def upsert_catalog(name,key,data):
     entries=catalog(name,key);old=next((e for e in entries if e['id']==data['id']),None)
@@ -292,7 +289,7 @@ def unpublish_service(connection):
     # Persistent paths remain useful after exit. Godot verifies the listener before linking.
 
 
-def native_street_scenes():
+def native_street_scenes(labels=None):
     district=GAME/'scenes/exploration/authored/street_district.tres'
     if not district.is_file():
         return {}
@@ -310,12 +307,16 @@ def native_street_scenes():
             continue
         rooms.append(scene)
         room=resource(scene).read_text(encoding='utf-8')
+        if labels is not None:
+            display=re.search(r'^display_name\s*=\s*("(?:[^"\\]|\\.)*")',room,re.M)
+            if display: labels[scene]=json.loads(display[1])
         station_instance=re.search(r'^\[ext_resource type="PackedScene"[^\n]* path="res://scenes/exploration/authored/pieces/station.tscn" id="([^"]+)"\]',room,re.M)
         if station_instance:
             pattern=rf'^\[node [^\n]*instance=ExtResource\("{re.escape(station_instance[1])}"\)[^\n]*\]\n([^\[]*)'
             for fields in re.findall(pattern,room,re.M):
                 name=re.search(r'^station_name\s*=\s*("(?:[^"\\]|\\.)*")',fields,re.M)
-                result[json.loads(name[1]) if name else '邮电新村']=scene
+                station=json.loads(name[1]) if name else ''
+                if station: result[station]=scene
     for scene in rooms:
         if scene not in result.values():result[scene]=scene
     return result
@@ -355,7 +356,7 @@ def street_graph_revision(files):
 
 def street_graph(request):
     action=request.get('action','list')
-    require(action in ('list','create','connect','edit','remove'),'未知的关卡操作')
+    require(action in ('list','create','connect','edit','remove','layout'),'未知的关卡操作')
     if action=='create':
         require(isinstance(request.get('station'),str) and isinstance(request.get('near',''),str),'无效的站点名称')
     if action=='connect':
@@ -368,16 +369,16 @@ def street_graph(request):
         existing={name:resource(name).read_bytes() for name in [district,*native_street_scenes().values()]}
         revision=street_graph_revision(existing)
         if action!='list':
-            require(request.get('revision')==revision,'关卡或连接已变化，请重新打开关卡管理')
+            require(request.get('revision')==revision,'街区或连接已变化，请重新打开街区总图')
         source=Path(folder)/'request.json'
         source.write_text(json.dumps({**request,'action':action},ensure_ascii=False),encoding='utf-8')
         result=run_street_tool('street_graph_editor',str(source),folder)
         writes={}
         for name,file in result.pop('files').items():
-            require(name in existing or (action=='create' and re.fullmatch(re.escape(directory)+r'street_[0-9a-f]{16}\.tscn',name)), '不允许写入该路径')
+            require(name in existing or (action in ('create','layout') and re.fullmatch(re.escape(directory)+r'street_[0-9a-f]{16}\.tscn',name)), '不允许写入该路径')
             require(re.fullmatch(r'graph_\d+\.(tscn|tres)',file),'无效场景输出')
             writes[name]=scene_with_uid((Path(folder)/file).read_text(encoding='utf-8'),existing.get(name,b''))
-        require(all(resource(name).read_bytes()==data for name,data in existing.items()),'关卡已在 Godot 保存，请重新打开关卡管理')
+        require(all(resource(name).read_bytes()==data for name,data in existing.items()),'街景已在 Godot 保存，请重新打开街区总图')
         require(all(name in existing or not resource(name).exists() for name in writes),'新关卡路径已被占用')
         saved=[]
         try:
@@ -395,6 +396,16 @@ def street_graph(request):
             revision=street_graph_revision({**existing,**{name:resource(name).read_bytes() for name in writes}})
         return {**result,'revision':revision,'stations':native_street_scenes()}
 
+STREET_IMAGE_TYPES = {'.png': 'image/png', '.svg': 'image/svg+xml'}
+
+def preview_image(path):
+    file = resource(path)
+    suffix = file.suffix.lower()
+    require(file.is_file() and suffix in STREET_IMAGE_TYPES, '请选择工程内的 PNG 或 SVG 贴图')
+    if suffix == '.svg':
+        require(file.is_relative_to((GAME/'assets').resolve()), 'SVG 贴图须位于项目 assets 目录')
+    return file, STREET_IMAGE_TYPES[suffix]
+
 def street_scene(station, changes=None, revision=None):
     path=resource(native_street_scenes().get(station,'res://'))
     require(path.is_file(),'请选择已开放的正式街景')
@@ -408,8 +419,7 @@ def street_scene(station, changes=None, revision=None):
             for change in changes:
                 require(isinstance(change,dict),'场景改动格式有误')
                 if change.get('field') in ('texture','station_picture') and change.get('value'):
-                    texture=resource(change['value'])
-                    require(texture.is_file() and texture.suffix.lower()=='.png','贴图须为项目内 PNG 文件')
+                    preview_image(change['value'])
             source=Path(folder)/'request.json'
             destination=Path(folder)/'street.tscn'
             source.write_text(json.dumps(changes,ensure_ascii=False),encoding='utf-8')
@@ -441,8 +451,8 @@ def godot_action(data):
         require(path is not None,'请选择已登记的正式街景')
         if action=='street-editor': args+=['--editor',path]
         else:
-            require(not station.startswith('res://'),'支路无出站口。请从相连的正式站点试玩。')
-            args+=['--script','res://scripts/content/preview_level.gd','--','--preview-station='+station]
+            target='--preview-street='+path if station.startswith('res://') else '--preview-station='+station
+            args+=['--script','res://scripts/content/preview_level.gd','--',target]
     log=ROOT/'test/results/logs/content-editor-godot.log'; log.parent.mkdir(parents=True,exist_ok=True)
     draft = None
     if action=='dialogue-preview':
@@ -473,7 +483,8 @@ LEGACY_DIALOGUE_SPEAKERS = {
     '你':'player', '小A':'small_a', '系统':'system', '？？？':'unknown',
     '{钼钼}':'momo', '心如止水':'still_water', '旁白':'narrator',
 }
-DEFAULT_DIALOGUE_PORTRAIT = 'res://assets/textures/ui_shop/mainchr.png'
+DEFAULT_DIALOGUE_PORTRAIT = 'res://assets/textures/characters/player_portrait.png'
+DEFAULT_NPC_PORTRAIT = 'res://assets/textures/characters/npc_placeholder.png'
 
 def upgrade_dialogue(data):
     characters = data.setdefault('characters', {})
@@ -488,7 +499,8 @@ def upgrade_dialogue(data):
                 if not character:
                     character = 'legacy_'+hashlib.sha256(speaker.encode()).hexdigest()[:12]
                 entry = {'name':speaker}
-                if character != 'narrator': entry['portrait'] = DEFAULT_DIALOGUE_PORTRAIT
+                if character not in ('narrator','system'):
+                    entry['portrait'] = DEFAULT_DIALOGUE_PORTRAIT if character == 'player' else DEFAULT_NPC_PORTRAIT
                 characters.setdefault(character,entry)
                 sentence = {'character':character,'text':text}
             settings = {**overrides.get(str(index),{}),**sentence.get('presentation',{})}
@@ -540,7 +552,9 @@ def validate_dialogue(data):
     layout = read(GAME/'content/dialogue_layout.json')
     limits = {'x':(0,1280-layout['width']), 'y':(42,720-layout['height']),
               'text_x':(0,layout['width']-140), 'text_y':(0,layout['height']-65),
-              'opacity':(0,1), 'portrait_x':(0,1280-layout['portrait_width'])}
+              'opacity':(0,1), 'portrait_x':(-4096,4096), 'portrait_y':(-4096,4096),
+              'npc_x':(-4096,4096), 'npc_y':(-4096,4096),
+              'portrait_scale':(0.1,3), 'npc_scale':(0.1,3)}
     def presentation(settings, label):
         require(isinstance(settings,dict),label+' 对白框布局无效')
         for mode,values in settings.items():
@@ -551,6 +565,8 @@ def validate_dialogue(data):
         require(re.fullmatch('[a-zA-Z0-9_-]{1,48}',key) and isinstance(node,dict), '节点编号只使用英文、数字、横线或下划线')
         rule(node,key)
         presentation(node.get('presentation',{}),key)
+        if 'partner' in node:
+            require(isinstance(node['partner'],str) and node['partner'] in cast and node['partner'] not in ('player','narrator','system'),key+' 对话对象无效')
         require(node.get('style') in ('radio','portrait','message'),key+' 演出类型无效')
         require(isinstance(node.get('title'),str) and node['title'].strip(),key+' 缺少标题')
         lines=node.get('lines')
@@ -597,18 +613,30 @@ class Handler(BaseHTTPRequestHandler):
             if route.path=='/api/map-layout':return self.respond(map_layout_document())
             if route.path=='/api/bridge':return self.respond(bridge_manifest())
             if route.path=='/api/settings':return self.respond({'settings':editor_settings(),'service':dict(SERVICE)})
-            if route.path=='/api/project': return self.respond({'enemies':catalog('enemies','enemies'),'items':catalog('items','items'),'art':art_sprites(),'station_map':station_map(),'settings':editor_settings(),'token':self.token,'stations':read(GAME/'content/stations.json'),'native_streets':native_street_scenes(),'characters':dialogue_document()['definition']['characters'],'categories':{'supplies':'生活补给','power':'电力用品','materials':'工业材料','documents':'文书旧物'}})
+            if route.path=='/api/project':
+                labels={}
+                streets=native_street_scenes(labels)
+                return self.respond({'enemies':catalog('enemies','enemies'),'items':catalog('items','items'),'art':art_sprites(),'station_map':station_map(),'settings':editor_settings(),'token':self.token,'stations':read(GAME/'content/stations.json'),'native_streets':streets,'street_labels':labels,'characters':dialogue_document()['definition']['characters'],'categories':{'supplies':'生活补给','power':'电力用品','materials':'工业材料','documents':'文书旧物'}})
             if route.path=='/api/street':
                 station=parse_qs(route.query).get('station',[''])[0]
                 return self.respond(street_scene(station))
             if route.path=='/api/street-graph': return self.respond(street_graph({'action':'list'}))
             if route.path=='/asset':
-                path=resource(parse_qs(route.query).get('path',[''])[0]); require(path.suffix.lower()=='.png','只能预览PNG'); data=path.read_bytes(); mime='image/png'
+                path,mime=preview_image(parse_qs(route.query).get('path',[''])[0])
+                data=path.read_bytes()
             else:
-                file={'/':'index.html','/dialogue.js':'dialogue.js','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/street_editor.js':'street_editor.js'}.get(route.path)
+                file={'/':'index.html','/dialogue.js':'dialogue.js','/editor.js':'editor.js','/style.css':'style.css','/enhancements.js':'enhancements.js','/catalogs.js':'catalogs.js','/network_editor.js':'network_editor.js','/geometry_editor.js':'geometry_editor.js','/save_sessions.js':'save_sessions.js','/street_editor.js':'street_editor.js','/street_graph.js':'street_graph.js'}.get(route.path)
                 if not file: return self.respond({'error':'未找到'},404)
                 path=WEB/file; data=path.read_bytes(); mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}[path.suffix]
-            self.send_response(200); self.send_header('Content-Type',mime); self.send_header('Content-Length',str(len(data))); self.end_headers(); self.wfile.write(data)
+            self.send_response(200)
+            self.send_header('Content-Type',mime)
+            self.send_header('Content-Length',str(len(data)))
+            if mime == 'image/svg+xml':
+                # Keep vector previews passive, even when opened as a document.
+                self.send_header('Content-Security-Policy',"sandbox; default-src 'none'; style-src 'unsafe-inline'")
+                self.send_header('X-Content-Type-Options','nosniff')
+            self.end_headers()
+            self.wfile.write(data)
         except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
             return
         except (ValueError,KeyError,TypeError,FileNotFoundError) as error: self.respond({'error':str(error)},400)

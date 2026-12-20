@@ -7,6 +7,7 @@ extends Node2D
 		radius = maxf(1, value)
 		queue_redraw()
 @export var require_interact := false
+@export var interaction_caption := "查看"
 
 func _ready() -> void:
 	if not Engine.is_editor_hint(): add_to_group("metro_story_zones")

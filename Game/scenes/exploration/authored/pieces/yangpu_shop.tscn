@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="piece"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shop_0.svg" id="shop"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shop_door.svg" id="door"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shop_room.svg" id="inside"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/interior_exit.tscn" id="exit"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="pickup"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="font"]
+
+[sub_resource type="RectangleShape2D" id="hit"]
+size = Vector2(112, 124)
+
+[node name="沿街商铺" type="Node2D"]
+script = ExtResource("piece")
+kind = 3
+title = "沿街商铺"
+interior_walk = Vector2(-316, 106)
+highlight_art = NodePath("Exterior/门")
+
+[node name="Exterior" type="Node2D" parent="."]
+
+[node name="外立面" type="Sprite2D" parent="Exterior"]
+texture = ExtResource("shop")
+centered = false
+position = Vector2(-352, -266)
+
+[node name="门" type="Sprite2D" parent="Exterior"]
+texture = ExtResource("door")
+centered = false
+position = Vector2(-62, -146)
+
+[node name="招牌" type="Label" parent="Exterior"]
+offset_left = -291.0
+offset_right = -26.0
+offset_top = -264.0
+offset_bottom = -198.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 33
+theme_override_colors/font_color = Color(0.945, 0.91, 0.808, 1)
+text = "五金  水电"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Interior" type="Node2D" parent="."]
+visible = false
+z_index = 1
+
+[node name="内侧" type="Sprite2D" parent="Interior"]
+texture = ExtResource("inside")
+centered = false
+position = Vector2(-352, -266)
+
+[node name="出口" parent="Interior" instance=ExtResource("exit")]
+position = Vector2(37, 0)
+
+[node name="货架拾取" parent="Interior" instance=ExtResource("pickup")]
+position = Vector2(-239, 0)
+stable_id = "shop_shelf"
+item_kind = "bolts"
+
+[node name="出口字" type="Label" parent="Interior"]
+offset_left = -15.0
+offset_right = 97.0
+offset_top = -255.0
+offset_bottom = -223.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 22
+text = "出  口"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Interaction" type="Area2D" parent="."]
+position = Vector2(0, -62)
+collision_layer = 0
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction"]
+shape = SubResource("hit")
+
+[node name="Arrival" type="Marker2D" parent="."]
+position = Vector2(-91, 0)
+
+[node name="Outside" type="Marker2D" parent="."]
+position = Vector2(-94, 0)

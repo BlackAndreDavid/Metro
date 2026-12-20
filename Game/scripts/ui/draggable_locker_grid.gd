@@ -170,8 +170,11 @@ func refresh() -> void:
 				alpha = 0.45
 		Helper.rarity_plate(card, Rect2(Vector2.ZERO, card.size), state.rarity_color(entry.kind), alpha)
 		if not item_hovered.has_connections(): card.tooltip_text = state.item_hint(entry.kind)
+		if entry.kind == "aaa" and not item_hovered.has_connections():
+			card.tooltip_text += " · %d%%" % entry.charge
 		if tex != null:
-			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), bool(entry.get("rotated", false)), bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
+			var turn: bool = state.Equipment.icon_rotated(container_name, entry.kind, entry.rotated)
+			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), turn, bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
 			sp.position += Vector2(10, 10)
 			card.add_child(sp)
 		_items_layer.add_child(card)
@@ -235,7 +238,11 @@ func _notification(what: int) -> void:
 
 
 func _cell_for(local: Vector2, data: Dictionary) -> Vector2i:
-	return Vector2i(((local + _scroll_offset) / cell_size).floor()) - Vector2i(data.get("grab_cell", Vector2i.ZERO))
+	var grab := Vector2i(data.get("grab_cell", Vector2i.ZERO))
+	if container_name == "pocket":
+		grab.y = 0
+		if state.picked(data.source,data.id).get("kind") == "wrench": grab.x = 0
+	return Vector2i(((local + _scroll_offset) / cell_size).floor()) - grab
 
 
 func _clear_target() -> void:
@@ -250,7 +257,11 @@ func _update_target() -> void:
 		_clear_target()
 		return
 	var origin := _cell_for(_pointer, data)
-	var candidate := {"kind": data.kind, "x": origin.x, "y": origin.y, "rotated": data.rotated, "mirrored": data.mirrored}
+	var candidate: Dictionary = state.drop_pose(data, container_name, origin)
+	# A successful drop refreshes both grids before Godot ends the native drag.
+	if candidate.is_empty():
+		_clear_target()
+		return
 	var cells: Array[Vector2i] = state.item_cells(candidate)
 	var valid: bool = state.can_place(data, container_name, origin)
 	if _target_cells == cells and valid == _target_valid: return

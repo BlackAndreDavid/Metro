@@ -25,6 +25,16 @@ func _snap(name: String) -> void:
 	root.get_texture().get_image().save_png(cap.path_join(name + ".png"))
 
 
+func press_b() -> void:
+	for down in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_B
+		key.physical_keycode = KEY_B
+		key.pressed = down
+		root.push_input(key, true)
+	await process_frame
+
+
 func run() -> void:
 	root.size = Vector2i(1280, 720)
 
@@ -150,7 +160,7 @@ func run() -> void:
 	await _snap("10_prepare_re")
 
 	# Live exploration HUD (real_scene_hud_fin.psd) + station confirm overlay (real_scene_confirm.psd)
-	home.state.station = "邮电新村"
+	home.state.station = "四平路"
 	home.loadout["inventory_tools"] = true
 	home.confirm_departure()
 	await process_frame
@@ -163,8 +173,34 @@ func run() -> void:
 	await _snap("13_exploration_hud")
 	var time_lbl := home.view.get_node("PsdHudOverlay/ViewportContainer/Viewport/Root3840/TimeLbl") as Label
 	check(time_lbl != null and time_lbl.text.begins_with("剩余时间：01:"), "exploration countdown preserves 1m30s (got %s)" % (time_lbl.text if time_lbl != null else "null"))
+	var hud = home.view.get_node("PsdHudOverlay")
+	var bag: Control = home.surface_pack
+	check(not home.view.has_node("PackAnchor") and not bag.is_visible_in_tree(), "single backpack starts collapsed")
+	var badge = hud.root3840.get_node("BagHint")
+	check(badge.is_visible_in_tree() and badge.get_node("Text").text == "背包【B】", "red bag shortcut while collapsed")
+	await press_b()
+	var to_screen: Transform2D = hud.vp_container.get_global_transform()
+	var pack: Rect2 = to_screen * bag.get_global_rect()
+	var grid = bag.get_node("BagGrid")
+	var row = bag.get_node("Equipment/WeaponsGrid")
+	var strip: Rect2 = to_screen * row.get_global_rect()
+	check(not badge.visible and row.is_visible_in_tree() and strip.position.y > pack.end.y
+		and home.view.get_global_rect().encloses(strip) and row.size == Vector2(6, 1) * row.cell_size, "equipment row fits below the expanded bag")
+	check(home.view.pack_open and home.surface_block.inspecting_pack and bag.is_visible_in_tree()
+		and pack.end.x <= 310 and pack.position.y > 360 and home.view.get_global_rect().encloses(pack),
+		"B opens the bottom-left backpack on screen")
+	check(grid.size == Vector2(home.state.grid_size("bag") * grid.cell_size) and bag.get_global_rect().encloses(grid.get_global_rect()),
+		"all equipped backpack cells fit in the HUD")
+	var motion := InputEventMouseMotion.new()
+	motion.position = to_screen * (grid.get_global_rect().end - Vector2(12, 12))
+	motion.global_position = motion.position
+	root.push_input(motion, true)
+	check(hud.vp.gui_get_hovered_control() == grid, "last backpack cell receives pointer input through the HUD")
+	await _snap("14_exploration_bag")
+	await press_b()
+	check(not home.view.pack_open and not bag.visible and badge.visible and not home.surface_block.inspecting_pack, "B closes the bag and restores movement")
 	if home.view.has_method("confirm_station"):
-		home.view.confirm_station("邮电新村", "确认从邮电新村返回车厢吗？", null)
+		home.view.confirm_station("四平路", "确认从四平路返回车厢吗？", null)
 		await process_frame
 		check(home.view.get_node_or_null("ConfirmExtractOverlay") != null, "confirm_station opens ConfirmExtractOverlay")
 		await _snap("11_confirm_extract")

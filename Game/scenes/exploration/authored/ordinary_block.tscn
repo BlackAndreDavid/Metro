@@ -1,0 +1,95 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="street"]
+[ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="lighting"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clouds.svg" id="clouds"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/distant_flats.svg" id="distant_flats"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/road.svg" id="road"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/kerb.svg" id="kerb"]
+
+[node name="Street" type="Node2D"]
+script = ExtResource("street")
+display_name = "普通街区"
+walk_range = Vector2(24, 4223)
+view_width = 1660.0
+camera_limits = Vector2(0, 4247)
+camera_center_y = 560.0
+
+[node name="Rear" type="Node2D" parent="."]
+
+[node name="天空底色" type="Polygon2D" parent="Rear"]
+polygon = PackedVector2Array(-1000, -200, 4300, -200, 4300, 874, -1000, 874)
+color = Color(0.7961, 0.8627, 0.8588, 1)
+
+[node name="云层1" type="Sprite2D" parent="Rear"]
+position = Vector2(-730, -37)
+texture = ExtResource("clouds")
+centered = false
+
+[node name="云层2" type="Sprite2D" parent="Rear"]
+position = Vector2(960, -37)
+texture = ExtResource("clouds")
+centered = false
+
+[node name="云层3" type="Sprite2D" parent="Rear"]
+position = Vector2(2650, -37)
+texture = ExtResource("clouds")
+centered = false
+
+[node name="远景楼群1" type="Sprite2D" parent="Rear"]
+position = Vector2(-490, 50)
+scale = Vector2(1.14, 1.14)
+texture = ExtResource("distant_flats")
+centered = false
+
+[node name="远景楼群2" type="Sprite2D" parent="Rear"]
+position = Vector2(2780, 50)
+scale = Vector2(1.14, 1.14)
+texture = ExtResource("distant_flats")
+centered = false
+
+[node name="Middle" type="Node2D" parent="."]
+z_index = 1
+
+[node name="街道路面1" type="Sprite2D" parent="Middle"]
+position = Vector2(0, 849)
+scale = Vector2(1.013, 1)
+texture = ExtResource("road")
+centered = false
+
+[node name="街道路面2" type="Sprite2D" parent="Middle"]
+position = Vector2(1415, 849)
+scale = Vector2(1.013, 1)
+texture = ExtResource("road")
+centered = false
+
+[node name="街道路面3" type="Sprite2D" parent="Middle"]
+position = Vector2(2830, 849)
+scale = Vector2(1.013, 1)
+texture = ExtResource("road")
+centered = false
+
+[node name="路基1" type="Sprite2D" parent="Middle"]
+position = Vector2(0, 968)
+texture = ExtResource("kerb")
+centered = false
+
+[node name="路基2" type="Sprite2D" parent="Middle"]
+position = Vector2(1426, 968)
+texture = ExtResource("kerb")
+centered = false
+
+[node name="路基3" type="Sprite2D" parent="Middle"]
+position = Vector2(2852, 968)
+texture = ExtResource("kerb")
+centered = false
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 4
+
+[node name="街景光照" type="Node2D" parent="."]
+z_index = 4
+script = ExtResource("lighting")
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(650, 874)

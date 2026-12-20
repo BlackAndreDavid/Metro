@@ -25,12 +25,14 @@ const BACK_ARROW = preload("res://assets/textures/authored/street/link_back.png"
 ## 朝向作为此部件的默认美术方向。游戏按两端小地图坐标确定实际方向。
 @export var link_art_direction := Vector2i.UP
 @export_node_path("Marker2D") var exit_landing: NodePath
-@export var station_name := "邮电新村"
+@export var station_name := ""
 @export_multiline var station_message := "从这里返回车厢？"
 @export var station_picture: Texture2D
 @export_node_path("Node2D") var garage_path: NodePath
 ## 拾取后放入背包的物品 ID，对应物品表 G 列。所有地面物品共用拾取光标。
 @export var item_kind := "water"
+## 只在对应的 pickup/物品ID 剧情可以播放时生成。
+@export var story_pickup := false
 @export_range(0.0, 1.0, 0.01) var spawn_chance := 1.0
 @export_range(1, 16) var loot_rolls := 1
 @export var loot_weights: Dictionary[String, float] = {}
@@ -97,14 +99,18 @@ func _validate_property(property: Dictionary) -> void:
 		if not ids.is_empty():
 			property.hint = PROPERTY_HINT_ENUM
 			property.hint_string = ",".join(ids)
-	if property.name == "station_name":
+	if property.name == "station_name" and kind == Kind.STATION:
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/network_map.json"))
 		if data is Dictionary and data.get("stations") is Dictionary:
 			property.hint = PROPERTY_HINT_ENUM
-			property.hint_string = ",".join(PackedStringArray(data.stations.keys()))
+			var stations := PackedStringArray(data.stations.keys())
+			for closed in preload("res://content/line_availability.tres").closed_stations:
+				stations.erase(closed)
+			property.hint_string = ",".join(stations)
 	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "link_prompt": [Kind.LINK], "link_art_direction": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
 		"station_name": [Kind.STATION], "station_message": [Kind.STATION], "station_picture": [Kind.STATION],
 		"garage_path": [Kind.GARAGE_ENTRY], "item_kind": [Kind.PICKUP], "spawn_chance": [Kind.PICKUP, Kind.CABINET],
+		"story_pickup": [Kind.PICKUP],
 		"loot_rolls": [Kind.PICKUP, Kind.CABINET], "loot_weights": [Kind.PICKUP, Kind.CABINET],
 		"enemy_id": [Kind.ENEMY], "initial_facing": [Kind.ENEMY], "character_id": [Kind.NPC],
 		"interior_walk": [Kind.BUILDING], "room_light": [Kind.BUILDING], "preview_interior": [Kind.BUILDING]}

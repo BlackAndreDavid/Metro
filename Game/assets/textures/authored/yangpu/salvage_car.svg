@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="334" height="128" viewBox="0 0 334 128">
+<path fill="#994f3c" d="M6 77l27 -16 48 -50h121l53 48 60 13 10 34 -316 8Z"/>
+<path fill="#2d4040" d="M46 58l40 -39h49v39ZM146 19h51l43 39h-94Z"/>
+<rect x="12" y="91" width="305" height="12" rx="0" fill="#824536"/>
+<rect x="120" y="65" width="14" height="4" rx="0" fill="#c3bdac"/>
+<path fill="none" stroke="#203034" stroke-width="3" d="M146 14l-1 80M44 58l14 -1 9 -17 8 9 14 -18 9 13 19 -2"/>
+<path fill="#784434" d="M214 74h3l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M262 70h19l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M118 68h16l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M233 73h4l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M191 63h12l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M211 72h12l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M250 71h16l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M181 84h16l-5 3h-4l-3 2h-4z"/>
+<path fill="#784434" d="M187 88h15l-5 3h-4l-3 2h-4z"/>
+<rect x="0" y="90" width="331" height="11" rx="0" fill="#536460"/>
+<circle cx="65" cy="99" r="28" fill="#203034"/>
+<circle cx="65" cy="99" r="16" fill="#858578"/>
+<circle cx="65" cy="99" r="8" fill="#536460"/>
+<circle cx="76" cy="99" r="2" fill="#2d4040"/>
+<circle cx="68.3953897883796" cy="109.46285468622055" r="2" fill="#2d4040"/>
+<circle cx="56.09612214818773" cy="105.45917635616237" r="2" fill="#2d4040"/>
+<circle cx="56.10785822343444" cy="92.52467648488066" r="2" fill="#2d4040"/>
+<circle cx="68.41437105454419" cy="88.54332412753025" r="2" fill="#2d4040"/>
+<circle cx="260" cy="99" r="28" fill="#203034"/>
+<circle cx="260" cy="99" r="16" fill="#858578"/>
+<circle cx="260" cy="99" r="8" fill="#536460"/>
+<circle cx="271" cy="99" r="2" fill="#2d4040"/>
+<circle cx="263.3953897883796" cy="109.46285468622055" r="2" fill="#2d4040"/>
+<circle cx="251.09612214818773" cy="105.45917635616237" r="2" fill="#2d4040"/>
+<circle cx="251.10785822343445" cy="92.52467648488066" r="2" fill="#2d4040"/>
+<circle cx="263.4143710545442" cy="88.54332412753025" r="2" fill="#2d4040"/>
+<rect x="285" y="73" width="31" height="12" rx="0" fill="#d4b777"/>
+</svg>

@@ -5,6 +5,7 @@ extends Resource
 @export var streets: Array[PackedScene] = []
 @export_tool_button("检查出口配对", "NodeWarning") var check_connections := validate_connections
 
+const Rail = preload("res://scripts/cabin_map.gd")
 const Street = preload("res://scripts/exploration/street_map.gd")
 const Piece = preload("res://scripts/exploration/street_piece.gd")
 
@@ -16,7 +17,7 @@ func station_scenes() -> Dictionary:
 		if room == null: continue
 		if room is Street:
 			for node in room.find_children("*", "Node2D", true, false):
-				if node is Piece and node.kind == Piece.Kind.STATION and not node.station_name.is_empty():
+				if node is Piece and node.kind == Piece.Kind.STATION and Rail.station_open(node.station_name):
 					# Match AuthoredSurface.setup: the last registered entrance wins (四平路).
 					scenes[node.station_name] = scene
 		room.free()

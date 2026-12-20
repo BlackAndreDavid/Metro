@@ -4,6 +4,7 @@ const View = preload("res://scripts/ui/dialogue_view.gd")
 const DATA = "res://content/dialogue.json"
 const PLAYER_LAYER = "ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer"
 const Flags = preload("res://scripts/dialogue/story_conditions.gd")
+const CHAT_SEQUENCE := ["H01", "H02", "H04", "H06"]
 var home
 var state
 var ui
@@ -22,7 +23,6 @@ var player
 var paused_view: Control
 var restore_mode := Node.PROCESS_MODE_INHERIT
 var choices: Array = []
-var zone = null
 var trace := ""
 var tutorial := false
 var log_open := false
@@ -68,7 +68,10 @@ func bind_state() -> void:
 	if book.nodes.has(p.get("node","")):
 		active_id = p.node
 		tutorial = p.get("lesson",false)
-		session.restoring = true
+		if active_id in CHAT_SEQUENCE:
+			_restore_chat_progress()
+		else:
+			session.restoring = true
 
 func start() -> void:
 	enabled = true
@@ -92,12 +95,15 @@ func matches(key: String) -> bool:
 		"fudan": return state.station == "复旦大学"
 		"fushun": return state.station == "抚顺路"
 		"at_tongji": return state.station == "同济大学"
-		"eligible": return is_instance_valid(home.surface_block) and home.surface_block.get("current_street") != null and home.surface_block.current_street.allow_momo_meeting
+		"eligible":
+			var surface = home.surface_block
+			return is_instance_valid(surface) and surface.get("active_garage") != null \
+				and surface.current_street.allow_momo_meeting and surface.active_garage.allow_momo_meeting
 		"room": return not state.first_free_placement("suit_cell","bag").is_empty()
 		"full": return not matches("room")
 		"food": return not carry("ration").is_empty()
 		"copper": return state.material_count("copper") > 0
-		"light": return state.carried_tools().light
+		"light": return not state.equipped_flashlight().is_empty()
 		"battery": return state.installed_charge > 0
 		"charged": return state.has_story("charged") or state.car_power >= state.CAR_CAPACITY
 		"moved","cell_used","pickup","shelter": return trip.get(key,false)
@@ -134,22 +140,27 @@ func choose_event(trigger: String) -> Dictionary:
 			best = rule
 	return best
 
+func can_play_surface_event(trigger: String) -> bool:
+	if not enabled or trigger in pending: return false
+	var rule := choose_event(trigger)
+	return not rule.is_empty() and rule.id != active_id
+
 func notify(kind: String) -> void:
 	if not enabled: return
 	if kind.begins_with("pickup/"):
 		trip.pickup = true
 		if kind=="pickup/suit_cell" and state.sheltered_ms>=0 and state.has_story("independent"): state.mark_story("cell")
-		if kind in ["pickup/money","pickup/banknote"]: pending.append("money")
 	if kind == "shelter":
 		trip.shelter = true
 		if state.has_story("independent"): state.mark_story("explored")
+		if matches("eligible"):
+			home.surface_block.set_garage_child_visible(not choose_event("character/momo").is_empty())
 	if kind in ["depart","timeout","return"]:
 		trip.clear()
 		elapsed = 0
 		seen_zones.clear()
 		early.clear()
 		if kind == "return": state.mark_story("returned")
-		zone = null
 		pending.clear()
 		cancel()
 	if kind not in pending: pending.append(kind)
@@ -170,7 +181,10 @@ func _process(delta: float) -> void:
 			player.hide()
 			spot.hide()
 	if not enabled and active_id.is_empty(): return
+	if current().has("contact") and not _chat_visible():
+		cancel()
 	if screen != last_page:
+		if last_page == "computer" and active_id.is_empty(): ui.reset()
 		if last_page == "trade": early.trade_closed = true
 		if last_page == "map": early.back_map = true
 		if screen == "trade": early.erase("trade_closed")
@@ -221,6 +235,11 @@ func _process(delta: float) -> void:
 			else:
 				ui.panel.box.size.x = ui.panel.authored.size.x
 				ui.panel.box.position = Vector2(276, 490)
+	elif screen == "computer" and state.has_story("online") and not state.has_story("chat_opened/xiao_a") and not state.has_story("appointment"):
+		var installed: Dictionary = book.nodes.G04
+		var in_list: bool = home.view.is_contact_open()
+		ui.guide("点击「小A」，开始聊天" if in_list else installed.get("guide", ""))
+		focus_target("ContactRow_0" if in_list else installed.get("focus", ""), cabin)
 	if log_open: show_debug()
 
 func selected_station(station: String) -> void:
@@ -234,7 +253,10 @@ func focus_target(key: String,cabin) -> void:
 	if key != "" and cabin:
 		target = cabin.get_node_or_null("ViewportContainer/Viewport/Root3840/CarriageWorld/HitsLayer/Hit_"+key)
 	elif key != "" and page() in ["gear","computer"]:
-		target = home.view.find_child(key,true,false)
+		if key == "BatteryGrid" and page() == "gear" and home.gear_page().has_method("battery_focus"):
+			target = home.gear_page().battery_focus()
+		else:
+			target = home.view.find_child(key,true,false)
 	var rect := Rect2()
 	if target and target.is_visible_in_tree():
 		rect = Rect2(target.get_global_rect().position / 3.0,target.size / 3.0)
@@ -262,14 +284,11 @@ func surface_tick(delta: float) -> void:
 	if p.get("organize",false) and state.sheltered_ms >= 0:
 		p.erase("organize")
 		show_current()
-	zone = null
 	for marker in get_tree().get_nodes_in_group("metro_story_zones"):
-		if not marker.is_visible_in_tree() or not surface.is_ancestor_of(marker): continue
-		if absf(x-marker.position.x)>marker.radius:
+		if marker.require_interact: continue
+		if surface.story_distance(marker) > marker.radius:
 			seen_zones.erase(marker)
-			continue
-		zone = marker
-		if not marker.require_interact and not seen_zones.has(marker):
+		elif not seen_zones.has(marker) and can_play_surface_event(marker.event_name):
 			seen_zones[marker] = true
 			notify(marker.event_name)
 
@@ -316,6 +335,11 @@ func goto_node(id: String) -> void:
 	if id=="B11": early.erase("trade_closed")
 	p.node = id
 	p.line = 0
+	if current().has("contact"):
+		p.line = clampi(int(p.get("chat/" + id, 1)) - 1, 0, current().lines.size() - 1)
+		if id == "H06":
+			state.mark_story("contact/xinru")
+			state.mark_story("chat_opened/xinru")
 	p.waiting = false
 	if not action(current().get("action",""),id): return
 	show_current()
@@ -330,6 +354,9 @@ func show_current() -> void:
 		return
 	var lines: Array = data.lines
 	var index := clampi(int(p.get("line",0)),0,lines.size()-1)
+	if data.has("contact") and page() == "computer":
+		_show_chat_line(data, index)
+		return
 	present_line(data, index)
 	if ui.blocking:
 		home.set_story_settings_hidden(true)
@@ -342,6 +369,26 @@ func show_current() -> void:
 			player.hide()
 			if is_instance_valid(spot): spot.hide()
 	else: release_view()
+
+# Keep the current partner on screen for the player's replies, including an opening question.
+func _partner_id(data: Dictionary, index: int) -> String:
+	for i in range(index, -1, -1):
+		var id := str(data.lines[i].get("character", "")) if data.lines[i] is Dictionary else ""
+		if id not in ["", "player", "narrator", "system"]:
+			return id
+	if data.has("partner"):
+		return data.partner
+	for i in range(index + 1, data.lines.size()):
+		var id := str(data.lines[i].get("character", "")) if data.lines[i] is Dictionary else ""
+		if id not in ["", "player", "narrator", "system"]:
+			return id
+	return ""
+
+func _resting_portrait(id: String) -> String:
+	var actor: Dictionary = book.characters.get(id, {})
+	var animation: Dictionary = actor.get("animations", {}).get(actor.get("default_animation", ""), {})
+	var frames: Array = animation.get("frames", [])
+	return frames[0] if not frames.is_empty() else actor.get("portrait", "")
 
 func present_line(data: Dictionary, index: int) -> void:
 	var sentence: Variant = data.lines[index]
@@ -361,6 +408,13 @@ func present_line(data: Dictionary, index: int) -> void:
 		var animations: Dictionary = character.get("animations", {})
 		var animation_name: String = entry.get("animation", character.get("default_animation", ""))
 		entry.character_animation = animations.get(animation_name, {})
+		if entry.style == "portrait":
+			var partner := _partner_id(data, index)
+			entry.player_texture = _resting_portrait("player")
+			entry.npc_texture = _resting_portrait(partner)
+			entry.npc_speaking = character_id == partner
+			if character_id == "system":
+				entry.show_portrait = entry.get("show_portrait", not partner.is_empty())
 		if not entry.has("show_portrait"):
 			entry.show_portrait = not str(entry.texture).is_empty() or not entry.character_animation.is_empty()
 	else:
@@ -383,12 +437,128 @@ func skip_portrait_lines() -> void:
 		show_current()
 	advance()
 
+# 旧存档的剧情字段只接受文本、布尔值和整数。按段保存已显示的行数，
+# 回看时用原剧情还原气泡，不重复执行充值、重发和委托。
+func _restore_chat_progress() -> void:
+	# 旧版 G04 直接进入消息演出，中途存档也应从联系人继续。
+	for id in CHAT_SEQUENCE:
+		if id == active_id:
+			p["chat/" + id] = int(p.get("line", 0)) + 1
+			break
+		p["chat/" + id] = book.nodes[id].lines.size()
+	state.mark_story("done/G04")
+	state.mark_story("chat_opened/xiao_a")
+	if active_id == "H06":
+		state.mark_story("contact/xinru")
+		state.mark_story("chat_opened/xinru")
+	cancel()
+
+func _chat_complete(cid: String) -> bool:
+	return state.has_story("appointment") or (cid == "xiao_a" and state.has_story("contact/xinru"))
+
+func get_chat_log(cid: String) -> Array:
+	var entries := []
+	var complete := _chat_complete(cid)
+	for id in CHAT_SEQUENCE:
+		var data: Dictionary = book.nodes.get(id, {})
+		if data.get("contact", "") != cid: continue
+		var count := int(p.get("chat/" + id, 0))
+		if complete: count = data.lines.size()
+		for i in mini(count, data.lines.size()):
+			entries.append(_chat_entry(id, data, i))
+	return entries
+
+func _chat_entry(node_id: String, data: Dictionary, line_index: int) -> Dictionary:
+	var line: Dictionary = data.lines[line_index]
+	var is_player: bool = line.character == "player"
+	var speaker: String = book.characters[line.character].name
+	var who := str(p["阿锈"]) if is_player and p.has("阿锈") else resolve(speaker)
+	var text := resolve(line.text)
+	var marked := bool(line.get("failed", false))
+	var resent: bool = marked and state.has_story("effect/H02/resend")
+	var rec := {
+		"node": node_id,
+		"line": line_index,
+		"who": who,
+		"text": text.trim_suffix("❗") if marked else text,
+		"failed": marked and not resent,
+		"resent": resent,
+	}
+	if line.has("card_name"):
+		rec.kind = "card"
+		rec.side = "sys"
+		rec.card_name = line.card_name
+	elif line.character == "system":
+		rec.kind = "sys"
+		rec.side = "sys"
+	else:
+		rec.kind = "msg"
+		rec.side = "self" if is_player else "other"
+	return rec
+
+func get_comm_balance() -> int:
+	return int(p.get("balance", 0))
+
+func get_added_contacts() -> Array[String]:
+	var out: Array[String] = []
+	if state.has_story("contact/xinru") or state.has_story("appointment"):
+		out.append("心如止水")
+	return out
+
+func open_chat_contact(cid: String) -> void:
+	if page() != "computer" or not state.has_story("online") or not available(): return
+	if cid not in ["xiao_a", "xinru"]: return
+	if cid == "xinru" and get_added_contacts().is_empty(): return
+	if not active_id.is_empty() and not current().has("contact"): return
+	if _chat_complete(cid):
+		cancel()
+		state.mark_story("chat_opened/" + cid)
+		home.view.sync_chat_view(cid, "done")
+		return
+	var records := get_chat_log(cid)
+	if records.is_empty():
+		var entry := choose_event("contact/" + cid)
+		if entry.is_empty(): return
+		state.mark_story("chat_opened/" + cid)
+		begin(entry)
+	else:
+		# H06 仍属于小A引出的同一条委托，续读时不再触发入口或重演推荐。
+		begin({"id": records[-1].node})
+		p.root = "H01"
+
+func _show_chat_line(data: Dictionary, index: int) -> void:
+	var key := "chat/" + active_id
+	p[key] = index + 1
+	var credit: bool = data.lines[index].get("action", "") == "credit"
+	var highlight: bool = credit and not state.has_story("effect/" + active_id + "/credit")
+	if credit: action("credit", active_id)
+	var mode := "stream"
+	var labels: Array[String] = []
+	choices = []
+	if index + 1 == data.lines.size() and data.has("choices"):
+		choices = data.choices.filter(func(opt): return reason(opt).is_empty())
+		for opt in choices: labels.append(str(opt.label))
+		mode = "resend" if active_id == "H02" else "add_contact"
+	home.view.sync_chat_view(data.contact, mode, labels, highlight)
+
+func _chat_visible() -> bool:
+	return page() == "computer" and is_instance_valid(home.view) and home.view.is_chat_open()
+
+func chat_action_resend() -> void:
+	if active_id == "H02" and _chat_visible() and get_comm_balance() >= 1:
+		select(0)
+
+func chat_action_add_contact(contact_name: String) -> void:
+	if active_id == "H04" and contact_name == "心如止水" and _chat_visible():
+		select(0)
+
 func resolve(text: String) -> String:
 	return text.replace("{钼钼}",p.get("钼钼","钼钼")).replace("{阿锈}",p.get("阿锈","阿锈")).replace("{站点}",state.station)
 
 func advance() -> void:
 	var data := current()
 	if data.is_empty() or p.get("waiting",false) or ui.controls.visible: return
+	if data.has("contact") and (not _chat_visible() or not choices.is_empty()): return
 	if int(p.line)+1 < data.lines.size():
 		p.line = int(p.line)+1
 		show_current()
@@ -401,7 +571,8 @@ func advance() -> void:
 	else: finish_node()
 
 func select(index: int) -> void:
-	if index < 0 or index >= choices.size() or not ui.controls.visible: return
+	if index < 0 or index >= choices.size(): return
+	if not ui.controls.visible and not (current().has("contact") and _chat_visible()): return
 	var opt: Dictionary = choices[index]
 	if not reason(opt).is_empty(): return
 	if not action(opt.get("action",""),active_id): return
@@ -428,11 +599,16 @@ func finish_node(target := "") -> void:
 	var id := str(p.get("root",active_id))
 	state.mark_story("done/"+id)
 	p["day/"+id] = state.day
+	if id == "D02" and is_instance_valid(home.surface_block):
+		home.surface_block.set_garage_child_visible(false)
+		home.surface_block.update_interaction_visuals()
 	var was_chat := id in ["E01","E02","E03"]
 	if was_chat: p.chat = (int(p.get("chat",0))+1) % 3
 	cancel()
 	if was_chat: resume_prior()
-	if id == "G04" and page()=="computer": home.view.setup(state)
+	if page() == "computer" and (id == "G04" or data.has("contact")):
+		home.view.refresh_story()
+		if data.has("contact"): home.view.sync_chat_view(data.contact, "done")
 
 func carry(kind: String) -> Dictionary:
 	for item in state.inventory + state.pocket:
@@ -524,11 +700,22 @@ func talk() -> bool:
 	return true
 
 func start_character_encounter(id: String) -> bool:
-	if ui.blocking or not active_id.is_empty() or not available():
+	if ui.blocking or not available():
 		return false
+	# The first solo radio line can still be playing when the player reaches the stool.
+	var interrupt_intro := id == "momo" and active_id == "D01"
+	if not active_id.is_empty() and not interrupt_intro: return false
 	var rule := choose_event("character/" + id)
 	if rule.is_empty():
 		return false
+	if id == "momo":
+		if not enabled or not is_instance_valid(home.surface_block): return false
+		var child = home.surface_block.interaction().get("piece")
+		if not child or child.character_id != id: return false
+		# Once conversation starts, the dialogue nameplate replaces the overhead label.
+		var tag = child.get_node_or_null("NameTag")
+		if tag: tag.hide()
+	if interrupt_intro: finish_node()
 	begin(rule)
 	return true
 
@@ -544,14 +731,14 @@ func handle(ev: InputEvent) -> bool:
 		if active_id.is_empty(): begin({"id":"A01"})
 		return true
 	if key == KEY_E and talk(): return true
-	if key == KEY_E and state.trip_active and is_instance_valid(zone) and zone.require_interact and not ui.blocking and not home.view.get("pack_open") and not choose_event(zone.event_name).is_empty():
-		notify(zone.event_name)
-		return true
 	if key == KEY_C and state.trip_active and not ui.blocking and available() and not home.view.get("pack_open"):
 		if trip.get("free_cell",false) or consume("suit_cell"):
 			trip.free_cell = false
 			refill()
 			return true
+	if current().has("contact") and _chat_visible() and key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+		advance()
+		return true
 	if not ui.panel: return false
 	if ui.controls.visible and is_instance_valid(ui.line_edit): return false
 	if key in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]:

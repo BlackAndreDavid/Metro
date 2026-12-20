@@ -276,6 +276,17 @@ theme_override_font_sizes/font_size = 10
 text = ""
 autowrap_mode = 3
 
+[node name="EmergencyButton" type="Button" parent="InfoPanel"]
+visible = false
+layout_mode = 0
+offset_left = 939.0
+offset_top = 570.0
+offset_right = 1193.0
+offset_bottom = 604.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "应急补电"
+
 [node name="MoveButton" type="TextureButton" parent="InfoPanel"]
 layout_mode = 0
 offset_left = 938.67

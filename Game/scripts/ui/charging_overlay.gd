@@ -16,12 +16,17 @@ var _layout: Dictionary = {}
 var _body: Control
 var _warn_badge: TextureRect
 var _warn_lbl: Label
+var _emergency := false
+var _destination := ""
+var _requested := 0.0
 
 
-func configure(owner_home: Control, is_battery: bool = false, message: String = "") -> void:
+func configure(owner_home: Control, is_battery: bool = false, message: String = "", destination: String = "") -> void:
 	home = owner_home
 	state = owner_home.state
 	battery_mode = is_battery
+	_destination = destination
+	_emergency = not destination.is_empty()
 	_layout = Helper.load_json(LAYOUT_PATH)
 	var r := build_viewport(true)
 
@@ -29,7 +34,7 @@ func configure(owner_home: Control, is_battery: bool = false, message: String = 
 	add_tex(r, "PanelBg", TEX_DIR + "panel_bg.png", pb)
 	var tb := Helper.rect_from(_layout.get("title_badge", [1566, 557, 428, 115]))
 	add_tex(r, "TitleBadge", TEX_DIR + "title_badge.png", tb)
-	add_lbl(r, "Title", "电池充电" if battery_mode else "车辆充电", tb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	add_lbl(r, "Title", "", tb, "Medium", 48.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
 
 	var cb := Helper.rect_from(_layout.get("close_btn", [2542, 583, 106, 63]))
 	add_tex(r, "CloseBg", TEX_DIR + "close_btn.png", cb)
@@ -64,10 +69,72 @@ func refresh(message: String = "") -> void:
 	_warn_badge.visible = false
 	_warn_lbl.visible = false
 
-	if battery_mode:
+	var title := root3840.get_node("Title") as Label
+	title.text = "应急补电" if _emergency else ("电池充电" if battery_mode else "车辆充电")
+	if _destination.is_empty():
+		_action("SwitchPower", "返回" if _emergency else "应急补电", Rect2(2204, 594, 284, 78), _switch_power)
+	if _emergency:
+		_render_emergency()
+	elif battery_mode:
 		_render_battery(message)
 	else:
 		_render_vehicle(message)
+
+func _action(id: String, caption: String, bounds: Rect2, callback: Callable, enabled := true) -> void:
+	var bg := add_tex(_body, id + "Bg", TEX_DIR + "action_btn.png", bounds)
+	bg.modulate.a = 1.0 if enabled else 0.45
+	add_lbl(_body, id + "Text", caption, bounds, "Medium", 36.0, 25, COLOR_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	if enabled:
+		Helper.make_invisible_btn(_body, id, bounds, callback)
+
+func _switch_power() -> void:
+	_emergency = not _emergency
+	var step: float = state.travel_cost_per_stop()
+	_requested = step - state.car_power if state.car_power < step else step
+	refresh()
+
+func _adjust_amount(delta: float) -> void:
+	_requested += delta
+	refresh()
+
+func _render_emergency() -> void:
+	var route := not _destination.is_empty()
+	var available: float = state.CAR_CAPACITY - state.car_power
+	if route: _requested = state.route_shortfall(_destination)
+	var quote: Dictionary = state.emergency_quote(_requested)
+	if quote.is_empty():
+		add_lbl(_body, "Full", "当前无需补电。", Rect2(1683, 770, 870, 56), "Medium", 40, 25, COLOR_INK)
+		return
+	_requested = quote.amount
+	var heading := "前往%s还需 %s 度" % [_destination, _energy(_requested)] if route else "车电 %s / %d 度" % [_energy(state.car_power), state.CAR_CAPACITY]
+	add_lbl(_body, "Remaining", heading, Rect2(1683, 696, 890, 55), "Medium", 40, 25, COLOR_INK)
+	var price := "双倍电价  ·  补 %s 度，支付 %s 度" % [_energy(_requested), _energy(quote.cost)]
+	add_lbl(_body, "Price", price, Rect2(1683, 784, 890, 52), "Medium", 40, 25, COLOR_INK)
+	var balance := "账户余额 %s 度" % _energy(state.account)
+	if quote.debt > 0: balance += "  ·  新增欠费 %s 度" % _energy(quote.debt)
+	add_lbl(_body, "Balance", balance, Rect2(1683, 866, 890, 52), "Medium", 36, 25, COLOR_INK)
+	var rects: Array = _layout.action_btns
+	if route:
+		_action("Cancel", "取消", Helper.rect_from(rects[0]), closed.emit)
+	else:
+		var less := minf(10.0, _requested - 1.0)
+		var more := minf(10.0, available - _requested)
+		_action("Less", "− %s 度" % _energy(less if less > 0 else 10.0), Helper.rect_from(rects[0]), _adjust_amount.bind(-less), less > 0)
+		_action("More", "＋ %s 度" % _energy(more if more > 0 else 10.0), Helper.rect_from(rects[1]), _adjust_amount.bind(more), more > 0)
+	_action("BuyPower", "确认补电", Helper.rect_from(rects[2]), _buy_power.bind(quote))
+
+func _buy_power(quote: Dictionary) -> void:
+	var amount: float = _requested if _destination.is_empty() else state.route_shortfall(_destination)
+	if not _emergency or state.emergency_quote(amount) != quote:
+		refresh()
+		return
+	var got: float = state.buy_emergency_power(amount)
+	if got <= 0: return
+	_emergency = false
+	if not _destination.is_empty():
+		closed.emit()
+	else:
+		refresh("已补入 %s 度，支付 %s 度。" % [_energy(got), _energy(quote.cost)])
 
 
 func _render_vehicle(message: String) -> void:

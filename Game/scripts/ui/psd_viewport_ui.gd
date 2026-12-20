@@ -71,3 +71,50 @@ func add_lbl(parent: Control, node_name: String, text_str: String, rect: Rect2, 
 	Helper.set_label(lbl, weight, size_px, tracking, color)
 	parent.add_child(lbl)
 	return lbl
+
+
+# These backing textures are larger than their cells. Apply the final size after ignoring the texture minimum.
+func add_slot_art(parent: Control, art_name: String, path: String, bounds: Rect2) -> void:
+	add_tex(parent, art_name, path, bounds).size = bounds.size
+
+# The two tool keys sit below their complete footprints. Guides never intercept a drop.
+func add_tool_keys(parent: Control, grid: Control) -> void:
+	var cell: float = grid.cell_size
+	var origin := grid.position
+	var key_h := clampf(cell * 0.38, 42, 56)
+	for slot in [["Flashlight",0,1,"手电","1"],["Wrench",1,3,"扳手","2"]]:
+		var box := Rect2(origin + Vector2(cell * slot[1], 0), Vector2(cell * slot[2], cell))
+		var guide := add_lbl(parent, slot[0]+"Hint", slot[3], box, "Medium", key_h * 0.72, 35, Color("fff0d8"), HORIZONTAL_ALIGNMENT_CENTER)
+		guide.add_theme_constant_override("outline_size",4)
+		guide.add_theme_color_override("font_outline_color", Color("392d47"))
+		var strip := ColorRect.new()
+		strip.name = slot[0]+"Strip"
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.color = Color("ed9d63")
+		strip.position = Vector2(box.position.x + 5, box.end.y + 2)
+		strip.size = Vector2(box.size.x - 10, 5)
+		parent.add_child(strip)
+		var key := Rect2(box.get_center().x-key_h*0.76, box.end.y+8, key_h*1.52, key_h)
+		add_slot_art(parent, slot[0]+"Badge", "res://assets/textures/ui_hud/key_badge.png", key)
+		add_lbl(parent, slot[0]+"Key", slot[4], key, "Bold", key_h*0.78, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+
+func refresh_tool_keys(parent: Control, state: RefCounted) -> void:
+	parent.get_node("FlashlightHint").visible = state.equipped_flashlight().is_empty()
+	parent.get_node("WrenchHint").visible = state.entry_at("pocket", Vector2i(1,0)).is_empty()
+
+# Slot coordinates refer to the cell itself. Reuse the backpack frame and title art on both pages.
+func make_battery_panel(parent: Control, origin: Vector2, pixels: int) -> Control:
+	var panel := Control.new()
+	panel.name = "BatteryPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.position = origin
+	panel.size = Vector2.ONE * pixels
+	panel.hide()
+	parent.add_child(panel)
+	var tag_width := maxf(158, pixels * 1.12)
+	var tag := Rect2((pixels - tag_width) / 2.0, -78, tag_width, 59)
+	var back := Rect2(-0.12 * pixels, -47, 1.24 * pixels, pixels * 1.12 + 47)
+	add_slot_art(panel, "Frame", "res://assets/textures/ui_hud/hud_bag_bg.png", back)
+	add_slot_art(panel, "Badge", "res://assets/textures/ui_hud/hud_bag_badge.png", tag)
+	add_lbl(panel, "Title", "电池", tag, "Medium", 36, 50, Color("eeeeee"), HORIZONTAL_ALIGNMENT_CENTER)
+	return panel

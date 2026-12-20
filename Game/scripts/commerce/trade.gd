@@ -113,7 +113,8 @@ func _ready() -> void:
 		if _animating:
 			return
 		if home != null and home.has_method("show_cabin"):
-			home.show_cabin("")
+			# Finish dispatching the click before removing this SubViewport.
+			home.call_deferred("show_cabin")
 	)
 
 	var da := r.get_node("DarkAngle") as TextureRect

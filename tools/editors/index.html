@@ -1,15 +1,49 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Metro 内容编辑器</title><link rel="stylesheet" href="/style.css">
 <header><strong>Metro · 内容编辑器</strong><button id="storyEditorBtn">主线对话</button><button id="charactersTab">角色</button><button id="networkTab">地图编辑</button><button id="levelTab">站点与关卡</button><button id="enemyTab">怪物</button><button id="itemTab">物品</button><button id="buildingTab">建筑</button><button id="settingsTab">总设置 / Godot</button><span id="dirty" aria-live="polite"></span><span id="status">正在读取项目…</span></header>
 
+<dialog id="streetGraphDialog" aria-labelledby="graphTitle">
+  <div class="graph-heading">
+    <h2 id="graphTitle">街区总图</h2><span id="graphStats"></span>
+    <button id="graphUndo" title="Ctrl+Z">撤销</button><button id="graphRedo" title="Ctrl+Y">重做</button>
+    <button id="graphSave" class="primary">保存总图</button><button id="graphClose">关闭</button>
+  </div>
+  <div class="graph-body">
+    <div class="graph-workspace">
+      <div class="graph-row">
+        <button id="graphArrange">摆放街区</button><button id="graphWire">连接两格</button>
+        <label><input type="checkbox" id="graphAuto" checked>新格就近连接</label>
+        <div class="graph-zoom"><button id="graphSmaller" title="缩小">−</button><button id="graphFit">全图</button><button id="graphBigger" title="放大">＋</button></div>
+      </div>
+      <svg id="graphBoard" aria-label="可拖动街区和编辑步行连接的网格"></svg>
+      <div id="graphHints"><span><b>站</b> 有站口</span><span>◇ 普通街区</span><span>滚轮缩放 · 右键拖动画布</span></div>
+    </div>
+    <div class="graph-sidebar">
+      <div id="graphInspector"></div>
+      <div id="graphStationForm">
+        <label>放置地铁站<select id="graphNewStation"></select></label>
+        <button id="graphCreate">把站口放在这格</button>
+      </div>
+      <div id="graphPairForm" class="graph-row"><select id="graphOtherStation" aria-label="选择要连接的街区"></select><button id="graphConnect">连接</button></div>
+      <div id="graphConnections"></div>
+    </div>
+  </div>
+  <div id="graphMessage" role="status"></div>
+</dialog>
 <main id="levelView" hidden>
   <div class="street-layout">
     <aside class="street-tree-panel">
-      <label>探索站点<select id="stations"></select></label>
+      <label>探索街区与站点<select id="stations"></select></label>
+      <details id="streetPickupTray" open>
+        <summary>可拾取物品 <small id="streetPickupCount"></small></summary>
+        <input type="search" id="streetPickupSearch" aria-label="搜索可拾取物品" placeholder="搜物品名、ID 或「预留」">
+        <div id="streetPickupList" aria-label="将物品拖到街景中"></div>
+        <div class="street-pickup-tip">拖到地图上，松手贴地</div>
+      </details>
       <label>搜索场景节点<input id="streetSearch" type="search" placeholder="例如 储物柜"></label>
       <nav id="streetTree" aria-label="正式街景场景树"></nav>
     </aside>
     <section class="street-workspace">
-      <div class="street-canvas-tools"><button id="streetFit">全景</button><label><input id="streetInterior" type="checkbox">建筑剖面</label><label><input id="streetArt" type="checkbox" checked>美术</label><label><input id="streetShapes" type="checkbox" checked>碰撞与交互</label><label><input id="streetMarkers" type="checkbox" checked>落点与路径</label></div>
+      <div class="street-canvas-tools"><button id="streetGraphTop" class="primary">街区总图</button><button id="streetFit">全景</button><button id="streetEntrance" title="按游戏镜头宽度查看站口或支路出生点">站口</button><label><input id="streetInterior" type="checkbox">建筑剖面</label><label><input id="streetArt" type="checkbox" checked>美术</label><label title="近似预览街景饱和度，试玩可查看完整打光"><input id="streetGrade" type="checkbox" checked>灰调预览</label><label><input id="streetShapes" type="checkbox" checked>碰撞与交互</label><label><input id="streetMarkers" type="checkbox" checked>落点与路径</label></div>
       <svg id="streetCanvas" aria-label="游戏街景 2D 编辑区域"></svg>
       <div class="street-insert">
         <label>部件<select id="streetPiece"></select></label>
@@ -18,14 +52,14 @@
         <button id="streetAdd" disabled>添加到所选组</button>
         <button id="streetRemove" disabled>删除所选部件</button>
       </div>
-      <p class="street-help">拖动节点或填坐标。滚轮缩放，中键或右键平移。添加部件前选中 Middle 或 Interior。</p>
+      <p class="street-help">左侧物品可直接拖入地图。勾选「建筑剖面」可放进室内。滚轮缩放，中键或右键平移。其他部件先选 Middle 或 Interior。</p>
     </section>
     <aside class="street-properties">
       <div class="street-actions">
         <button id="streetGodot" class="primary">打开 Godot 场景编辑</button>
         <button id="streetPlay">试玩本站</button>
         <button id="streetReload">重新读取场景</button>
-        <button id="streetGraph">新增关卡与站点连接</button>
+        <button id="streetGraph">街区总图与连接</button>
         <button id="saveLevel">保存场景</button>
         <p id="streetPath"></p>
       </div>
@@ -38,7 +72,7 @@
 <main id="catalogView" hidden><aside><h2 id="catalogHeading">内容目录</h2><div class="bar"><button id="newCatalog">＋ 新建</button><button id="archiveCatalog">－ 删除</button></div><label>显示已删除条目<input id="showArchived" type="checkbox"></label><div id="catalogCards" class="card-grid"></div></aside><section><div class="bar"><h2 id="catalogTitle">编辑</h2><button id="saveCatalog" class="primary">保存条目</button><button id="returnToLevel" hidden>返回关卡</button></div><div id="catalogForm" class="fields"></div><canvas id="catalogPreview" width="600" height="340"></canvas><div class="bar"><input id="contentUpload" type="file" accept="image/png"><button id="uploadContent">导入贴图</button><button id="clearBuildingTexture">移除建筑贴图</button></div><details><summary>临时素材库 · 点击选用</summary><div id="artChoices" class="card-grid"></div></details><section id="lootEditor" hidden><h3>物资生成点</h3><div class="bar"><button id="addLootPoint">＋ 生成点</button><button id="removeLootPoint">－ 生成点</button></div><div id="lootPointCards" class="object-palette"></div><div id="lootPointForm" class="fields"></div><h3>掉落权重 · 拖物品卡到预览添加到点位</h3><div id="lootChoices"></div><div id="lootItemCards" class="card-grid"></div></section></section></main>
 
 <main id="networkView" hidden>
-<aside><div class="bar"><button id="networkPresentationTab">正式地图</button><button id="networkTopologyTab">行车连接</button></div><button id="networkReload">重新读取</button><button id="networkSave">保存地图</button><p id="networkState" aria-live="polite"></p></aside>
+<aside><div class="bar"><button id="networkPresentationTab">正式地图</button><button id="networkTopologyTab">行车连接</button></div><button id="networkGraph" class="primary">街区总图 · 地表步行</button><button id="networkReload">重新读取</button><button id="networkSave">保存地图</button><p id="networkState" aria-live="polite"></p></aside>
 <section>
 <div id="mapPresentation">
  <div class="bar"><button id="mapFit">全景</button><label>正式图层<select id="mapLayer"></select></label><label>贴图片块<select id="mapTile"></select></label></div>
@@ -55,5 +89,9 @@
 </div>
 </section></main>
 <main id="storyEditor" aria-label="主线对话" hidden></main>
-<footer id="saveDock" aria-label="当前编辑项保存"><button id="saveAll" class="primary save-clean">✓ 已保存</button></footer>
-<script src="/editor.js"></script><script src="/enhancements.js"></script><script src="/catalogs.js"></script><script src="/geometry_editor.js"></script><script src="/network_editor.js"></script><script src="/street_editor.js"></script><script src="/save_sessions.js"></script><script src="/dialogue.js"></script></html>
+<footer id="saveDock" aria-label="当前编辑项">
+  <button id="undoEdit" disabled aria-keyshortcuts="Control+Z" title="撤销上一步 (Ctrl+Z)">撤销 <kbd>Ctrl+Z</kbd></button>
+  <button id="redoEdit" disabled aria-keyshortcuts="Control+Y Control+Shift+Z" title="重做上一步 (Ctrl+Y 或 Ctrl+Shift+Z)">重做 <kbd>Ctrl+Y</kbd></button>
+  <button id="saveAll" class="primary save-clean">✓ 已保存</button>
+</footer>
+<script src="/editor.js"></script><script src="/enhancements.js"></script><script src="/catalogs.js"></script><script src="/geometry_editor.js"></script><script src="/network_editor.js"></script><script src="/street_editor.js"></script><script src="/street_graph.js"></script><script src="/save_sessions.js"></script><script src="/dialogue.js"></script></html>

@@ -140,6 +140,8 @@ func _input(event: InputEvent) -> void:
 			else: problem = state.toggle_flashlight()
 			refresh_surface_light()
 			report(problem)
+	elif event.physical_keycode in [KEY_2, KEY_KP_2] and screen == "surface":
+		use_wrench()
 	elif event.keycode == KEY_ESCAPE and is_instance_valid(vehicle_panel):
 		close_vehicle()
 	elif event.keycode == KEY_ESCAPE and not selection.is_empty():
@@ -212,9 +214,11 @@ func begin_page(kind: String, scene: PackedScene = null) -> void:
 		remove_child(view)
 		view.queue_free()
 	home_backdrop = null
+	battery_slot_open = false
+	battery_panel = null
 	if kind != "surface":
 		surface_block = null
-		battery_slot_open = false
+		surface_pack = null
 		vehicle_panel = null
 	screen = kind
 	selection = {}
@@ -287,7 +291,7 @@ func enroll_course(level: int) -> void:
 	var problem := state.enroll_auto_repair(level)
 	var message := "已掌握汽修 %d 级。" % level
 	if level == 1:
-		message += " 培训点已发放扳手，可在出站时携带。"
+		message += " 带上扳手，靠近废车按 2 拆解。"
 	show_skills(message if problem.is_empty() else problem)
 
 func close_overlay_ui() -> void:
@@ -620,9 +624,17 @@ func show_news() -> void:
 
 func show_computer() -> void:
 	begin_page("computer", preload("res://scenes/ui/pasocol_desktop.tscn"))
-	view.setup(state)
+	view.setup(state, story)
 	view.open_map_requested.connect(show_map)
 	view.install_requested.connect(func(): story.notify("install"))
+	view.chat_contact_opened.connect(story.open_chat_contact)
+	view.chat_advance_requested.connect(story.advance)
+	view.chat_resend_requested.connect(story.chat_action_resend)
+	view.chat_add_contact_requested.connect(story.chat_action_add_contact)
+	view.chat_closed.connect(func():
+		if state.station == "抚顺路" and state.has_story("appointment") and not state.has_story("done/I01"):
+			show_cabin()
+	)
 	view.back_requested.connect(show_cabin)
 
 func show_map() -> void:
@@ -673,6 +685,9 @@ func click_cell(target: String, cell: Vector2i) -> void:
 		move_cargo(target, cell)
 		return
 	var entry := state.entry_at(target, cell)
+	if target == "pocket" and entry.get("kind") == "flashlight" and is_instance_valid(battery_panel):
+		toggle_battery_slot()
+		return
 	if not entry.is_empty():
 		select_cargo(target, entry.id)
 
@@ -740,7 +755,7 @@ func move_cargo(target: String, cell: Vector2i) -> void:
 		return
 	if check_trip_timeout():
 		return
-	var container_name: String = {"locker": "柜子", "preparation":"预备仓库", "bag": "背包", "battery": "手电筒","pocket":"口袋","active":"主动位","backpack":"背包装备位"}.get(target,target)
+	var container_name: String = {"locker": "柜子", "preparation":"预备仓库", "bag": "背包", "battery": "手电筒","pocket":"装备栏","active":"主动位","backpack":"背包装备位"}.get(target,target)
 	var message := "%s 已放入%s。" % [state.item_name(entry.kind), container_name]
 	if screen == "locker":
 		show_locker(message)
@@ -831,7 +846,7 @@ func close_vehicle() -> void:
 		surface_block.inspecting_vehicle = false
 
 func show_vehicle(vehicle_id: String) -> void:
-	if check_trip_timeout() or surface_block.nearby_vehicle() != vehicle_id:
+	if vehicle_id.is_empty() or check_trip_timeout() or surface_block.nearby_vehicle() != vehicle_id:
 		return
 	close_vehicle()
 	clear_selection()
@@ -842,8 +857,8 @@ func show_vehicle(vehicle_id: String) -> void:
 	put(view.interaction_panels, frame, Rect2(170, 278, 489, 298))
 	vehicle_panel = frame
 	label(frame, "废弃汽车", Rect2(19, 12, 230, 31), 22)
-	var equipped: bool = state.gear.wrench_equipped
-	var caption := "汽修 %d 级 · 扳手已装备" % state.auto_repair_level if equipped else "汽修 %d 级 · 需要装备扳手" % state.auto_repair_level
+	var equipped: bool = state.has_wrench()
+	var caption := "汽修 %d 级 · %s" % [state.auto_repair_level, "已携带扳手" if equipped else "未携带扳手，无法拆解"]
 	label(frame, caption, Rect2(20, 43, 350, 23), 15, MINT if equipped else AMBER)
 	var close_button := action(frame, "关闭", Rect2(406, 14, 64, 34), close_vehicle)
 	close_button.name = "Close"
@@ -852,7 +867,7 @@ func show_vehicle(vehicle_id: String) -> void:
 		for kind in course.parts:
 			var required := AutoRepair.required_level(kind)
 			var taken := state.vehicle_part_taken(vehicle_id, kind)
-			var caption_right := "已拆除" if taken else "需汽修 %d 级" % required if state.auto_repair_level < required else "拆下并收纳"
+			var caption_right := "已拆除" if taken else "缺少扳手" if not equipped else "需汽修 %d 级" % required if state.auto_repair_level < required else "拆下并收纳"
 			var dimensions := state.footprint(kind)
 			plate(frame, Rect2(19, y, 451, 39), Color("2e283e"), BORDER)
 			label(frame, "%s   %d×%d 格" % [state.item_name(kind), dimensions.x, dimensions.y], Rect2(29, y, 250, 39), 15, state.rarity_color(kind) if not taken else MUTED)
@@ -880,7 +895,7 @@ func update_surface_position() -> void:
 	if is_instance_valid(surface_location): surface_location.text = title
 	var target: Dictionary = surface_block.interaction()
 	var show_prompt: bool = not target.is_empty() and (target.get("kind") == "pickup" or not surface_block.has_visual_target(target))
-	surface_prompt.text = "[ E ]  " + target.caption if show_prompt else ""
+	surface_prompt.text = target.get("prompt", "[ E ]  " + target.caption) if show_prompt else ""
 	if not location.is_empty() and not state.flashlight_on and not surface_block.is_bright() and target.is_empty():
 		surface_prompt.text = "[ 1 ]  打开手电筒"
 	if selection.get("source") == "ground" and not surface_block.can_take(selection.id):
@@ -904,55 +919,46 @@ func extract_from_block(destination: String) -> void:
 		message = "已从%s站撤离 · 车厢接应耗电 %d 度" % [destination, cost]
 	show_cabin(message)
 
-func update_surface_pack(walking: bool) -> void:
-	if state.backpack_item.is_empty() and view.has_method("set_pack_open") and view.pack_open:view.set_pack_open(false)
-	if is_instance_valid(surface_pack) and surface_pack.is_inside_tree():
-		var bag_grids:=grids.filter(func(grid):return is_instance_valid(grid) and grid.container=="bag")
-		if (not state.backpack_item.is_empty())==not bag_grids.is_empty():
-			for grid in grids:
-				if is_instance_valid(grid):grid.size=Vector2(state.grid_size(grid.container)*grid.cell_size);grid.custom_minimum_size=grid.size;grid.queue_redraw()
-			if surface_pack.has_node("BackpackTitle"):surface_pack.get_node("BackpackTitle").text=cargo_title("bag")
-			if view.has_method("refresh_active"):view.refresh_active()
-			return
-	if is_instance_valid(surface_pack):
-		surface_pack.hide()
-		surface_pack.queue_free()
-	grids.clear()
-	if view.has_node("LoadoutBar"):grids.append_array(view.get_node("LoadoutBar").equipment_grids)
-	var parent: Control = view.get_node("PackAnchor") if view.has_node("PackAnchor") else view
-	var bounds := Rect2(Vector2.ZERO, parent.size) if parent != view else Rect2(836, 112, 404, 524)
-	var sidebar := plate(parent, bounds, DARK, BORDER)
-	surface_pack = sidebar
-	var bag_title:=label(sidebar, cargo_title("bag"), Rect2(24,17,354,33),22);bag_title.name="BackpackTitle"
-	if not state.backpack_item.is_empty():
-		var scroll:=ScrollContainer.new();scroll.name="StorageScroll";scroll.position=Vector2(24,60);scroll.size=Vector2(356,205);sidebar.add_child(scroll)
-		add_grid(scroll,"bag",Vector2.ZERO,48)
-		grids[-1].custom_minimum_size=grids[-1].size
-	else:label(sidebar,"未装备背包 · 仅可使用装备格",Rect2(24,60,354,60),17,MUTED)
-	if view.has_node("LoadoutBar") and is_instance_valid(view.get_node("LoadoutBar").battery_grid):grids.append(view.get_node("LoadoutBar").battery_grid)
-	plate(sidebar,Rect2(24,270,356,1),BORDER)
-	action(sidebar,"一键拾取附近",Rect2(24,280,168,34),quick_pickup_nearby).focus_mode=Control.FOCUS_NONE
-	action(sidebar,"一键整理背包",Rect2(202,280,178,34),sort_cargo.bind("bag")).focus_mode=Control.FOCUS_NONE
-	action(sidebar,"一键放置所选",Rect2(24,322,356,34),quick_place_selected).focus_mode=Control.FOCUS_NONE
-	wrapped(sidebar,"装备栏位于右下角，可拖拽调整物品。\n七号电池放入主动位后按空格更换。",Rect2(24,365,356,52),14,MUTED)
-	var instructions := "B 背包 · 空格 主动 · R 旋转 · F 镜像 · 1 照明" if walking else "点击拾取或拖入背包 · R 旋转 · F 镜像 · 1 照明"
-	label(sidebar, instructions, Rect2(24, 416, 356, 22), 14, MUTED)
-	refresh_equipment()
-	if view.has_method("refresh_active"): view.refresh_active()
+func update_surface_pack(_walking: bool) -> void:
+	if screen != "surface" or not is_instance_valid(view):
+		return
+	if state.backpack_item.is_empty() and view.pack_open:
+		view.set_pack_open(false)
+	if state.equipped_flashlight().is_empty(): close_battery_slot()
+	view.refresh_bag()
+	view.refresh_active()
 
 func toggle_battery_slot() -> void:
-	battery_slot_open = not battery_slot_open
-	battery_panel.visible = battery_slot_open
-	if not battery_slot_open and selection.get("source") == "battery":
-		clear_selection()
-
-func toggle_wrench() -> void:
-	if check_trip_timeout():
+	if not is_instance_valid(battery_panel) or state.equipped_flashlight().is_empty(): return
+	if battery_slot_open:
+		close_battery_slot()
 		return
-	state.toggle_wrench()
-	refresh_equipment()
+	battery_slot_open = true
+	battery_panel.show()
+
+func close_battery_slot() -> void:
+	battery_slot_open = false
+	if is_instance_valid(battery_panel): battery_panel.hide()
+	if selection.get("source") == "battery": clear_selection()
+
+func use_wrench() -> void:
+	if check_trip_timeout() or not is_instance_valid(surface_block) or get_viewport().gui_is_dragging(): return
 	if is_instance_valid(vehicle_panel):
-		show_vehicle(surface_block.nearby_vehicle())
+		close_vehicle()
+		return
+	if surface_block.interacting_npc or surface_block.inspecting_container: return
+	var problem := state.equip_wrench()
+	if not problem.is_empty():
+		report(problem)
+		return
+	clear_selection()
+	update_surface_pack(false)
+	var nearby: String = surface_block.nearby_vehicle()
+	if nearby.is_empty():
+		report("扳手已装备，靠近废车按 2 拆解。")
+		return
+	if view.pack_open: view.set_pack_open(false)
+	show_vehicle(nearby)
 
 func refresh_equipment() -> void:
 	if not is_instance_valid(flashlight_button):
@@ -1095,7 +1101,11 @@ func quick_place_selected()->void:
 	if selection.is_empty():report("先选中物品，再一键放置。也可 Shift+点击物品快速放置。");return
 	var source:String=selection.source
 	if source=="ground":pick_up_surface_item(int(selection.id));return
-	if screen=="surface" and source=="bag":equip_selected_active();return
+	if screen == "surface" and source == "bag":
+		# A Shift-click must never send a cell or lamp into the hidden active slot.
+		if state.picked(source,selection.id).get("kind") not in ["flashlight","aaa"]:
+			equip_selected_active()
+		return
 	var target := "bag"
 	if source == "bag":
 		target = "preparation" if screen == "gear" and gear_page() == view else "locker"

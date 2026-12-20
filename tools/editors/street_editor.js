@@ -15,12 +15,16 @@ const streetFields={
  camera_response:'镜头响应',rear_scroll:'背景滚动倍率',middle_scroll:'中景滚动倍率',front_scroll:'前景滚动倍率',
  rear_offset:'背景偏移',middle_offset:'中景偏移',front_offset:'前景偏移',
  interior_walk:'室内步行范围',room_light:'室内照明',
+ street_saturation:'街景饱和度（0–1）',
 };
 
+function streetLabel(station=S.station){
+ return station.startsWith('res://')?'街区 · '+(S.project.street_labels?.[station]||station.split('/').at(-1)):station;
+}
 function streetStations(){
  const list=$('stations');
  list.replaceChildren();
- for(const station of Object.keys(S.project.native_streets||{}))option(list,station,station.startsWith('res://')?'支路 · '+station.split('/').at(-1):station);
+ for(const station of Object.keys(S.project.native_streets||{}))option(list,station,streetLabel(station));
  if(![...list.options].some(entry=>entry.value===S.station))S.station=list.options[0]?.value||'';
  list.value=S.station;
 }
@@ -30,15 +34,21 @@ async function readStreet(station=S.station){
  S.station=station;
  $('stations').value=station;
  loadStreet(data);
- status('已读取 '+station+' 的游戏场景。');
+ status('已读取 '+streetLabel(station)+' 的游戏场景。');
 }
 function loadStreet(data,keepSelection=false){
+ cancelPickupDrag();
  StreetEditor.saved=clone(data);
  StreetEditor.document=data;
  StreetEditor.changes=[];
  if(!keepSelection||!data.nodes.some(node=>node.path===StreetEditor.selected))StreetEditor.selected='.';
  $('streetPath').textContent=data.scene;
- $('streetPlay').disabled=S.station.startsWith('res://');
+ const label=data.nodes.find(node=>node.path==='.')?.fields.display_name;
+ if(S.station.startsWith('res://')&&label&&S.project.street_labels?.[S.station]!==label){
+  S.project.street_labels??={};
+  S.project.street_labels[S.station]=label;streetStations();
+ }
+ $('streetPlay').textContent=S.station.startsWith('res://')?'试玩本街区':'试玩本站';
  $('streetPiece').replaceChildren();
  for(const piece of data.palette)option($('streetPiece'),piece,streetKinds[piece]);
  renderStreetTree();
@@ -46,6 +56,30 @@ function loadStreet(data,keepSelection=false){
  if(keepSelection)renderStreet();else resetStreetView();
 }
 function selectedStreetNode(){return StreetEditor.document?.nodes.find(node=>node.path===StreetEditor.selected)}
+// Field values are independent of the last save. Never copy artwork or camera state into history.
+function streetDraft(){
+ return {
+  fields:Object.fromEntries(StreetEditor.document.nodes.filter(node=>!node.pending).map(node=>[node.path,node.fields])),
+  pieces:StreetEditor.changes.filter(change=>change.op!=='set'),
+ };
+}
+function restoreStreetDraft(draft,selected){
+ // Recompute the pending patch against the latest Godot revision, even after Ctrl+S.
+ StreetEditor.document=clone(StreetEditor.saved);
+ StreetEditor.changes=[];
+ for(const node of StreetEditor.document.nodes){
+  const fields=draft.fields[node.path];
+  for(const [field,value] of Object.entries(fields)){
+   if(JSON.stringify(node.fields[field])===JSON.stringify(value))continue;
+   node.original??=clone(node.fields);
+   node.fields[field]=value;
+   StreetEditor.changes.push({op:'set',path:node.path,field,value});
+  }
+ }
+ StreetEditor.changes.push(...draft.pieces);
+ for(const change of draft.pieces)if(change.op==='add'&&change.fields)appendPickupNode(change);
+ selectStreetNode(streetDeleted(selected)?'.':selected);
+}
 function streetDeleted(path){return StreetEditor.changes.some(change=>change.op==='delete'&&(path===change.path||path.startsWith(change.path+'/')))}
 function streetNodeName(node){return node.title&&node.title!==node.name?node.name+' · '+node.title:node.name}
 const streetSections={objects:'物件与容器',art:'美术层',physics:'碰撞与交互层',markers:'落点与掉落路径'};
@@ -114,8 +148,11 @@ function selectStreetNode(path){
 }
 function setStreetField(node,field,value){
  node.fields[field]=value;
- StreetEditor.changes=StreetEditor.changes.filter(change=>!(change.op==='set'&&change.path===node.path&&change.field===field));
- if(JSON.stringify(node.original[field])!==JSON.stringify(value))StreetEditor.changes.push({op:'set',path:node.path,field,value});
+ // Pending pickups share their fields with the add operation. Their path doesn't exist on disk yet.
+ if(!node.pending){
+  StreetEditor.changes=StreetEditor.changes.filter(change=>!(change.op==='set'&&change.path===node.path&&change.field===field));
+  if(JSON.stringify(node.original[field])!==JSON.stringify(value))StreetEditor.changes.push({op:'set',path:node.path,field,value});
+ }
  renderStreet();
  dirty();
 }
@@ -142,8 +179,10 @@ function renderStreetFields(){
   let input;
   if(['enemy_id','character_id','item_kind'].includes(key)){
    input=document.createElement('select');
-   const entries=key==='enemy_id'?S.project.enemies:key==='character_id'?Object.entries(S.project.characters||{}).filter(([id])=>id!=='narrator').map(([id,role])=>({id,name:role.name})):S.project.items;
-   for(const entry of entries.filter(entry=>!entry.deleted))option(input,entry.id,entry.name);
+   for(const entry of streetChoices(key)){
+    if(key==='item_kind')option(input,pickupId(entry),pickupLabel(entry));
+    else option(input,entry.id,entry.name);
+   }
    if(![...input.options].some(entry=>entry.value===value))option(input,value,value);
    input.value=value;
   }else if(typeof value==='boolean'){
@@ -154,6 +193,7 @@ function renderStreetFields(){
   }else{
    input=document.createElement('input');input.type=typeof value==='number'?'number':'text';
    if(input.type==='number')input.step='any';
+   if(key==='street_saturation'){input.min=0;input.max=1;input.step=0.01}
    input.value=Array.isArray(value)?value.join(', '):value??'';
   }
   input.dataset.streetField=key;
@@ -166,6 +206,7 @@ function renderStreetFields(){
      if(parts.length!==2||parts.some(part=>part===''||!Number.isFinite(Number(part))))throw Error('请输入两个逗号分隔的数字。');
      next=parts.map(Number);
     }else if(typeof next==='number'&&!Number.isFinite(next))throw Error('请输入有效数字。');
+    if(key==='street_saturation'&&(next<0||next>1))throw Error('街景饱和度须在 0 到 1 之间。');
     setStreetField(node,key,next);
     input.removeAttribute('aria-invalid');
    }catch(error){input.setAttribute('aria-invalid','true');status(error.message,true)}
@@ -187,17 +228,53 @@ function streetArt(node,transform){
  const frameWidth=iw/columns,frameHeight=ih/rows;
  const viewport=[node.art.frame%columns*frameWidth,Math.floor(node.art.frame/columns)*frameHeight,frameWidth,frameHeight];
  const tile=svgElement('svg',{x:left,y:top,width:w,height:h,viewBox:viewport.join(' '),preserveAspectRatio:'none',overflow:'hidden'});
- tile.append(svgElement('image',{href:'/asset?path='+encodeURIComponent(node.fields.texture),width:iw,height:ih}));
+ const image=svgElement('image',{href:'/asset?path='+encodeURIComponent(node.fields.texture),width:iw,height:ih});
+ image.addEventListener('error',()=>{
+  if(!image.isConnected)return;
+  image.remove();
+  const missing=svgElement('rect',{x:0,y:0,width:iw,height:ih,fill:'#993b3818',stroke:'#ba3d33','stroke-width':2,'vector-effect':'non-scaling-stroke'});
+  const title=svgElement('title');
+  title.textContent='无法加载贴图 '+node.fields.texture;
+  missing.append(title);tile.append(missing);
+  status(title.textContent,true);
+ });
+ tile.append(image);
  const cx=left+w/2,cy=top+h/2;
  const flip=' translate('+cx+' '+cy+') scale('+(node.fields.flip_h?-1:1)+' '+(node.fields.flip_v?-1:1)+') translate('+(-cx)+' '+(-cy)+')';
- const group=svgElement('g',{transform:transform+flip,'data-node':node.path});
+ const group=svgElement('g',{transform:transform+flip,'data-node':node.path,opacity:node.art.opacity??1});
  group.append(tile);return group;
+}
+function streetSign(label,transform){
+ const [x,y,w,h]=label.rect,lines=label.text.split('\n'),lineHeight=label.size*1.35;
+ const ax=[0,0.5,1][label.align]??0,ay=[0,0.5,1][label.valign]??0;
+ const top=y+(h-lines.length*lineHeight)*ay;
+ const text=svgElement('text',{transform,fill:label.color,'font-size':label.size,'font-weight':700,
+  'text-anchor':['start','middle','end'][label.align]||'start','dominant-baseline':'central','pointer-events':'none'});
+ lines.forEach((line,i)=>{
+  const span=svgElement('tspan',{x:x+w*ax,y:top+(i+0.5)*lineHeight});
+  span.textContent=line;
+  text.append(span);
+ });
+ return text;
+}
+// Map the same five luminance stops as the Godot street shader, in sRGB.
+// The lighting pass only runs in the game. Keep handles outside this group.
+function streetToneFilter(tones,amount){
+ const filter=svgElement('filter',{id:'streetTone','color-interpolation-filters':'sRGB'});
+ const ramp=svgElement('feComponentTransfer');
+ for(const [channel,name] of ['R','G','B'].entries()){
+  ramp.append(svgElement('feFunc'+name,{type:'table',tableValues:tones.map(tone=>tone[channel]).join(' ')}));
+ }
+ filter.append(svgElement('feColorMatrix',{type:'saturate',values:0}),ramp,
+  svgElement('feComposite',{operator:'arithmetic',in2:'SourceGraphic',k2:1-amount,k3:amount}));
+ return filter;
 }
 function renderStreet(){
  const data=StreetEditor.document;if(!data)return;
- const view=StreetEditor.view||[0,0,4400,1700],states=new Map(),graphics=[],guides=[];
+ const view=StreetEditor.view||[0,0,4400,1700],states=new Map(),graphics=[],guides=[],pins=[];
  streetCanvas.setAttribute('viewBox',view.join(' '));
- for(const node of data.nodes){
+ const pinScale=1/(streetCanvas.getScreenCTM()?.a||1);
+ for(const [order,node] of data.nodes.entries()){
   const parent=states.get(node.parent);
   const matrix=(parent?.matrix||new DOMMatrix()).multiply(sceneTransform(node.fields));
   const z=(parent?.z||0)+node.fields.z_index;
@@ -206,8 +283,12 @@ function renderStreet(){
   states.set(node.path,{matrix,z,visible});
   if(!visible)continue;
   const transform='matrix('+[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].join(' ')+')';
-  if($('streetArt').checked&&node.polygon)graphics.push({z,element:svgElement('polygon',{points:node.polygon.map(p=>p.join(',')).join(' '),fill:node.color,transform,'pointer-events':'none'})});
-  if($('streetArt').checked&&node.art&&node.fields.texture)graphics.push({z,element:streetArt(node,transform)});
+  if($('streetArt').checked){
+   if(node.polygon)graphics.push({z,order,element:svgElement('polygon',{points:node.polygon.map(p=>p.join(',')).join(' '),fill:node.color,transform,'pointer-events':'none'})});
+   if(node.art&&node.art.opacity!==0&&node.fields.texture)graphics.push({z,order,element:streetArt(node,transform)});
+   // A shop sign can be a sibling following the facade, rather than a child of its sprite.
+   for(const label of node.labels||[])graphics.push({z:z+label.z,order:(label.after_node??order)+0.5,element:streetSign(label,transform)});
+  }
   if($('streetShapes').checked||node.path===StreetEditor.selected){
    if(node.bounds&&!node.fields.disabled){
     const [bx,by,bw,bh]=node.bounds,[w,h]=node.fields.shape_size||[bw,bh],x=bx+(bw-w)/2,y=by+(bh-h)/2;
@@ -216,18 +297,187 @@ function renderStreet(){
   }
   if($('streetMarkers').checked||node.path===StreetEditor.selected){
    if(node.curve)guides.push(svgElement('polyline',{points:node.curve.map(p=>p.join(',')).join(' '),transform,'data-node':node.path,class:'street-curve'}));
-   if(node.kind||node.type==='Marker2D'||node.path===StreetEditor.selected)guides.push(svgElement('circle',{cx:matrix.e,cy:matrix.f,r:view[2]*0.005,'data-node':node.path,class:node.path===StreetEditor.selected?'street-chosen':'street-marker'}));
+   if(node.kind==='PICKUP'&&$('streetArt').checked){
+    const pin=pickupPin(node,matrix,pinScale);
+    if(node.path===StreetEditor.selected)pins.push(pin);else pins.unshift(pin);
+   }else if(node.kind||node.type==='Marker2D'||node.path===StreetEditor.selected)guides.push(svgElement('circle',{cx:matrix.e,cy:matrix.f,r:view[2]*0.005,'data-node':node.path,class:node.path===StreetEditor.selected?'street-chosen':'street-marker'}));
   }
  }
  StreetEditor.matrices=states;
- streetCanvas.replaceChildren(...graphics.sort((a,b)=>a.z-b.z).map(entry=>entry.element),...guides);
+ const layer=svgElement('g',{'data-street-art':''});
+ const rig=data.nodes.find(node=>node.fields.street_saturation!==undefined);
+ const defs=svgElement('defs');
+ if(rig&&states.get(rig.path)?.visible&&$('streetGrade').checked){
+  const amount=rig.fields.street_saturation;
+  if(rig.street_tones){
+   defs.append(streetToneFilter(rig.street_tones,amount));
+   layer.setAttribute('filter','url(#streetTone)');
+  }else layer.style.filter='saturate('+amount+')';
+ }
+ layer.append(...graphics.sort((a,b)=>a.z-b.z||a.order-b.order).map(entry=>entry.element));
+ streetCanvas.replaceChildren(defs,layer,...guides,...pins);
 }
 function resetStreetView(){
  const f=StreetEditor.document?.nodes[0].fields;if(!f)return;
  StreetEditor.view=[f.camera_limits[0]-100,f.camera_center_y-f.view_width*0.42,f.camera_limits[1]-f.camera_limits[0]+200,Math.max(1250,f.floor_y+680)];
  renderStreet();
 }
+function streetEntranceView(){
+ const data=StreetEditor.document;if(!data)return;
+ const station=data.nodes.find(node=>node.kind==='STATION'&&node.title===S.station)
+  ||data.nodes.find(node=>node.kind==='STATION');
+ const path=station?station.path+'/Arrival':'Spawn';
+ const origin=StreetEditor.matrices.get(path)||StreetEditor.matrices.get(station?.path);
+ const f=data.nodes[0].fields,[left,right]=f.camera_limits,w=f.view_width,h=w*9/16;
+ const center=right-left<w?(left+right)/2:Math.max(left+w/2,Math.min(right-w/2,origin?.matrix.e??left));
+ StreetEditor.view=[center-w/2,f.camera_center_y-h/2,w,h];
+ renderStreet();
+}
 function streetPoint(event){return new DOMPoint(event.clientX,event.clientY).matrixTransform(streetCanvas.getScreenCTM().inverse())}
+function streetChoices(key){
+ if(key==='character_id')return Object.entries(S.project.characters||{}).filter(([id])=>id!=='narrator').map(([id,role])=>({id,name:role.name}));
+ // Fixed pickups and the inspector can use reserved items. Random loot checks enabled separately.
+ return (key==='enemy_id'?S.project.enemies:S.project.items).filter(entry=>!entry.deleted);
+}
+function pickupLabel(item){return item.enabled===false?item.name+'（预留）':item.name}
+function pickupId(item){return item.runtime_id||item.id}
+function pickupIcon(item){return item?.texture?'/asset?path='+encodeURIComponent(item.texture):''}
+function renderPickupList(){
+ const list=$('streetPickupList'),query=$('streetPickupSearch').value.trim().toLowerCase();
+ const scroll=list.scrollTop;
+ const entries=streetChoices('item_kind');
+ const matches=entries.filter(item=>[pickupLabel(item),item.id,item.runtime_id,...(item.aliases||[]),S.project.categories?.[item.category]].join(' ').toLowerCase().includes(query));
+ $('streetPickupCount').textContent=query?matches.length+' / '+entries.length:entries.length;
+ list.replaceChildren();
+ for(const item of matches){
+  const card=document.createElement('button'),name=document.createElement('span');
+  card.type='button';card.dataset.pickupId=pickupId(item);
+  card.title=pickupLabel(item)+' · '+item.id+'\n'+(item.enabled===false?'可手动放置，不参与随机掉落':'拖到地图上放置');
+  if(pickupIcon(item)){
+   const image=document.createElement('img');
+   image.alt='';image.draggable=false;image.src=pickupIcon(item);
+   image.onerror=()=>image.replaceWith(document.createElement('span'));
+   card.append(image);
+  }else card.append(document.createElement('span'));
+  name.textContent=item.name;card.append(name);
+  card.onpointerdown=event=>startPickupDrag(event,item,card);
+  list.append(card);
+ }
+ if(!matches.length){
+  const empty=document.createElement('div');
+  empty.className='empty';empty.textContent='没有匹配的物品';list.append(empty);
+ }
+ list.scrollTop=scroll;
+}
+$('streetPickupSearch').oninput=()=>{$('streetPickupList').scrollTop=0;renderPickupList()};
+
+function pickupPin(node,matrix,scale){
+ const id=node.fields.item_kind,chosen=node.path===StreetEditor.selected;
+ const item=S.project.items.find(entry=>pickupId(entry)===id||entry.id===id||entry.aliases?.includes(id));
+ const r=chosen?17:12,stroke=chosen?'#ffe6aa':'#ebc48f';
+ const group=svgElement('g',{'data-node':node.path,class:'pickup-pin',transform:'translate('+matrix.e+' '+matrix.f+') scale('+scale+')'});
+ const title=svgElement('title');title.textContent=(item?.name||id)+' · '+node.path;
+ group.append(title,svgElement('path',{d:'M -4 -7 L 0 0 L 4 -7 Z',fill:stroke}),
+  svgElement('rect',{x:-r,y:-2*r-6,width:2*r,height:2*r,rx:5,stroke,'stroke-width':chosen?2:1,fill:chosen?'#5c4539':'#282439'}));
+ if(pickupIcon(item))group.append(svgElement('image',{href:pickupIcon(item),x:2-r,y:-2*r-4,width:2*r-4,height:2*r-4,'pointer-events':'none'}));
+ else group.append(svgElement('circle',{cx:0,cy:-r-6,r:4,fill:stroke}));
+ return group;
+}
+
+// Resolve against the rendered transforms, including pan, zoom, the basement and cutaway rooms.
+function pickupTarget(event){
+ const el=document.elementFromPoint(event.clientX,event.clientY);
+ if(!streetCanvas.contains(el))return null;
+ const cursor=streetPoint(event),states=StreetEditor.matrices,nodes=StreetEditor.document.nodes;
+ let target=null;
+ for(const group of nodes){
+  if(!group.can_add||!states.get(group.path)?.visible)continue;
+  const parent=nodes.find(node=>node.path===group.parent);
+  const indoor=group.name==='Interior',room=states.get(parent.path).matrix;
+  const local=cursor.matrixTransform(room.inverse());
+  const [left,right]=indoor?parent.fields.interior_walk:parent.fields.walk_range;
+  const y=indoor?0:parent.fields.floor_y;
+  if(local.x<left||local.x>right)continue;
+  const ground=new DOMPoint(local.x,y).matrixTransform(room);
+  const distance=Math.abs(cursor.y-ground.y);
+  if(target&&(distance>target.distance+1||(!indoor&&distance>=target.distance-1)))continue;
+  const point=ground.matrixTransform(states.get(group.path).matrix.inverse());
+  const position=[point.x,point.y].map(v=>Math.round(v*10)/10);
+  if(!position.every(Number.isFinite))continue;
+  const label=indoor?(parent.title||parent.name)+'室内':parent.path==='.'?'街道':parent.name;
+  target={group,position,distance,label,anchor:ground.matrixTransform(streetCanvas.getScreenCTM())};
+ }
+ if(!target)return null;
+ const box=streetCanvas.getBoundingClientRect();
+ if(target.anchor.y<box.top||target.anchor.y>box.bottom)return null;
+ return target;
+}
+function appendPickupNode(change){
+ const node={path:change.path+'/'+change.name,parent:change.path,name:change.name,title:change.fields.title,
+  kind:'PICKUP',type:'Node2D',can_delete:true,pending:true,fields:change.fields};
+ StreetEditor.document.nodes.push(node);
+ return node;
+}
+function addPickup(item,target){
+ const data=StreetEditor.document,base=item.name.replace(/[.:@\/"%\\]/g,'').trim().slice(0,80)||'物品';
+ let name=base;
+ for(let i=2;data.nodes.some(n=>n.path===target.group.path+'/'+name);i++)name=base+i;
+ const fields={...clone(data.pickup_fields),position:target.position,item_kind:pickupId(item),spawn_chance:1};
+ const change={op:'add',path:target.group.path,piece:'pickup',name,fields};
+ StreetEditor.changes.push(change);
+ const node=appendPickupNode(change);
+ selectStreetNode(node.path);
+ document.querySelector('.street-properties').scrollTop=0;
+ dirty();
+ status('已放置 '+item.name+' · '+target.label+'，Ctrl+Z 撤销，Ctrl+S 保存。');
+}
+
+function startPickupDrag(event,item,card){
+ if(event.button!==0||!event.isPrimary||EditHistory.blocked()||!StreetEditor.document)return;
+ event.preventDefault();
+ card.focus({preventScroll:true});
+ EditSession.refresh();
+ const ghost=document.createElement('div'),caption=document.createElement('span');
+ ghost.className='pickup-ghost';ghost.hidden=true;
+ const icon=card.querySelector('img');if(icon)ghost.append(icon.cloneNode());
+ ghost.append(caption);document.body.append(ghost);
+ card.setPointerCapture(event.pointerId);
+ StreetEditor.drag={pickup:item,card,ghost,caption,id:event.pointerId};
+ card.classList.add('dragging');document.body.classList.add('placing-pickup');
+ EditHistory.buttons();
+}
+function cancelPickupDrag(){
+ const drag=StreetEditor.drag;
+ if(!drag?.pickup)return;
+ StreetEditor.drag=null;
+ drag.ghost.remove();drag.card.classList.remove('dragging');document.body.classList.remove('placing-pickup');
+ if(drag.card.hasPointerCapture(drag.id))drag.card.releasePointerCapture(drag.id);
+ EditHistory.buttons();
+}
+const pickupList=$('streetPickupList');
+pickupList.onpointermove=event=>{
+ const drag=StreetEditor.drag;
+ if(!drag?.pickup||drag.id!==event.pointerId)return;
+ const target=pickupTarget(event),ghost=drag.ghost;
+ drag.caption.textContent=drag.pickup.name+(target?' · '+target.label:'');
+ ghost.classList.toggle('snapped',!!target);
+ ghost.style.left=(target?target.anchor.x:event.clientX+12)+'px';
+ ghost.style.top=(target?target.anchor.y:event.clientY+12)+'px';
+ ghost.hidden=false;
+};
+pickupList.onpointerup=event=>{
+ const drag=StreetEditor.drag;
+ if(!drag?.pickup||drag.id!==event.pointerId)return;
+ const target=pickupTarget(event);
+ cancelPickupDrag();
+ if(target)addPickup(drag.pickup,target);
+ else if(streetCanvas.contains(document.elementFromPoint(event.clientX,event.clientY)))status('请放在可步行范围内，并让地面出现在画面里。',true);
+};
+pickupList.onpointercancel=pickupList.onlostpointercapture=cancelPickupDrag;
+window.addEventListener('blur',cancelPickupDrag);
+document.addEventListener('keydown',event=>{if(event.key==='Escape')cancelPickupDrag()});
+new ResizeObserver(()=>{if(streetCanvas.clientWidth&&StreetEditor.document)renderStreet()}).observe(streetCanvas);
+
 streetCanvas.addEventListener('wheel',event=>{
  if(!StreetEditor.view)return;
  event.preventDefault();
@@ -243,6 +493,7 @@ streetCanvas.onpointerdown=event=>{
  }else if(event.button===0){
   const path=event.target.closest('[data-node]')?.dataset.node;if(!path)return;
   selectStreetNode(path);
+  EditSession.refresh();
   const node=selectedStreetNode(),inverse=(StreetEditor.matrices.get(node.parent)?.matrix||new DOMMatrix()).inverse();
   StreetEditor.drag={node,inverse,start:streetPoint(event).matrixTransform(inverse),position:[...node.fields.position]};
  }else return;
@@ -261,12 +512,14 @@ streetCanvas.onpointermove=event=>{
   }
  }
 };
-streetCanvas.onpointerup=streetCanvas.onpointercancel=()=>{
- if(StreetEditor.drag?.moved)renderStreetFields();StreetEditor.drag=null;
+streetCanvas.onpointerup=streetCanvas.onpointercancel=streetCanvas.onlostpointercapture=()=>{
+ const moved=StreetEditor.drag?.moved;StreetEditor.drag=null;
+ if(moved){renderStreetFields();dirty()}
 };
-for(const id of ['streetInterior','streetArt','streetShapes','streetMarkers'])$(id).onchange=renderStreet;
+for(const id of ['streetInterior','streetArt','streetGrade','streetShapes','streetMarkers'])$(id).onchange=renderStreet;
 $('streetSearch').oninput=()=>renderStreetTree();
 $('streetFit').onclick=resetStreetView;
+$('streetEntrance').onclick=streetEntranceView;
 $('streetAdd').onclick=run(()=>{
  const node=selectedStreetNode();if(!node?.can_add)return;
  const floor=node.name==='Interior'?0:StreetEditor.document.nodes.find(entry=>entry.path===node.parent)?.fields.floor_y;
@@ -277,81 +530,18 @@ $('streetAdd').onclick=run(()=>{
 });
 $('streetRemove').onclick=run(()=>{
  const node=selectedStreetNode();if(!node?.can_delete)return;
- StreetEditor.changes.push({op:'delete',path:node.path});selectStreetNode(node.parent);dirty();
+ const pending=StreetEditor.document.nodes.filter(n=>n.pending&&(n===node||n.path.startsWith(node.path+'/')));
+ if(pending.length){
+  StreetEditor.document.nodes=StreetEditor.document.nodes.filter(n=>!pending.includes(n));
+  StreetEditor.changes=StreetEditor.changes.filter(change=>!pending.some(n=>n.fields===change.fields));
+ }
+ if(!node.pending)StreetEditor.changes.push({op:'delete',path:node.path});
+ selectStreetNode(node.parent);dirty();
 });
 $('streetGodot').onclick=run(()=>openStreetAction('street-editor'));
 $('streetPlay').onclick=run(()=>openStreetAction('preview'));
 async function openStreetAction(action){
  if(EditSession.hasChanges()&&!await EditSession.ask())return;
  await api('/api/godot',{action,station:S.station});
- status(action==='preview'?'正在试玩 '+S.station:'正在 Godot 打开 '+S.station);
+ status((action==='preview'?'正在试玩 ':'正在 Godot 打开 ')+streetLabel());
 }
-
-const streetGraphDialog=document.createElement('dialog');
-streetGraphDialog.id='streetGraphDialog';
-streetGraphDialog.innerHTML='<h2>关卡与站点连接</h2><div class="bar"><label>新关卡站点<select id="graphNewStation"></select></label><button id="graphCreate">新增关卡</button></div><div class="bar"><label>连接本站<select id="graphOtherStation"></select></label><button id="graphConnect">生成双向连接</button></div><p id="graphMessage" role="status"></p><div id="graphConnections"></div><button id="graphClose">关闭</button>';
-document.body.append(streetGraphDialog);
-let streetGraphData;
-
-function renderStreetGraph(data){
- streetGraphData=data;
- S.project.native_streets=data.stations;
- streetStations();
- const fresh=$('graphNewStation'),other=$('graphOtherStation');
- fresh.replaceChildren();other.replaceChildren();
- for(const station of S.project.stations){
-  if(!Object.hasOwn(data.stations,station))option(fresh,station,station);
-  else if(station!==S.station)option(other,station,station);
- }
- $('graphCreate').disabled=!fresh.options.length;
- $('graphConnect').disabled=!other.options.length||!S.station;
- const list=$('graphConnections');list.replaceChildren();
- for(const connection of data.connections.filter(entry=>entry.ends.some(end=>end.station===S.station))){
-  const section=document.createElement('fieldset'),title=document.createElement('legend');
-  title.textContent=connection.ends.map(end=>end.station).join(' ↔ ');
-  section.append(title);
-  if(connection.ends.length!==2){section.append('连接不完整，请在 Godot 检查这条连接。');list.append(section);continue}
-  const fields=[];
-  for(const endpoint of connection.ends){
-   const x=document.createElement('input'),prompt=document.createElement('input');
-   x.type='number';x.step='any';x.value=endpoint.x;prompt.value=endpoint.prompt;prompt.maxLength=200;prompt.placeholder='前往目标站';
-   for(const [title,input] of [[endpoint.station+' · 箭头 X',x],[endpoint.station+' · 交互提示',prompt]]){
-    const label=document.createElement('label');
-    label.textContent=title;label.append(input);section.append(label);
-   }
-   fields.push([endpoint.station,x,prompt]);
-  }
-  section.append(button('保存两端',()=>graphChange({action:'edit',id:connection.id,ends:Object.fromEntries(fields.map(([station,x,prompt])=>[station,{x:x.valueAsNumber,prompt:prompt.value}]))})));
-  section.append(button('移除双向连接',async()=>{
-   if(confirm('移除两站之间的这条步行连接？'))await graphChange({action:'remove',id:connection.id});
-  }));
-  list.append(section);
- }
-}
-
-async function graphChange(request){
- for(const control of streetGraphDialog.querySelectorAll('button'))control.disabled=true;
- const message=$('graphMessage');
- message.textContent='正在保存…';
- try{
-  const result=await api('/api/street-graph',{...request,revision:streetGraphData.revision});
-  S.project.native_streets=result.stations;
-  await readStreet(request.action==='create'?request.station:S.station);
-  EditSession.enter('level/'+S.station);
-  message.textContent='已保存。';
- }catch(error){message.textContent=error.message}
- finally{
-  $('graphClose').disabled=false;
-  try{renderStreetGraph(await api('/api/street-graph'))}
-  catch(error){message.textContent=error.message}
- }
-}
-$('streetGraph').onclick=run(async()=>{
- if(EditSession.hasChanges()&&!await EditSession.ask())return;
- $('graphMessage').textContent='';
- renderStreetGraph(await api('/api/street-graph'));
- streetGraphDialog.showModal();
-});
-$('graphCreate').onclick=run(()=>graphChange({action:'create',station:$('graphNewStation').value,near:S.station}));
-$('graphConnect').onclick=run(()=>graphChange({action:'connect',from:S.station,to:$('graphOtherStation').value}));
-$('graphClose').onclick=()=>streetGraphDialog.close();

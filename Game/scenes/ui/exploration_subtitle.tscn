@@ -1,39 +1,42 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dvrt21qpfcdqr"]
 
-[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="1"]
-[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="2"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_shop/namebox_shop.png" id="3"]
-[ext_resource type="Script" path="res://scripts/ui/dialogue_caption.gd" id="4"]
+[ext_resource type="FontFile" uid="uid://dfjgvg70bbq68" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="1"]
+[ext_resource type="FontFile" uid="uid://prosufg3dbuc" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="2"]
+[ext_resource type="Texture2D" uid="uid://ikj8nf0o463m" path="res://assets/textures/ui_shop/namebox_shop.png" id="3"]
+[ext_resource type="Script" uid="uid://36qm4rd7rct4" path="res://scripts/ui/dialogue_caption.gd" id="4"]
 
-[node name="ExplorationSubtitle" type="Control"]
+[node name="ExplorationSubtitle" type="Control" unique_id=1120627661]
 z_index = 20
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4")
 
-[node name="Caption" type="Control" parent="."]
-layout_mode = 0
+[node name="Caption" type="Control" parent="." unique_id=1780916470]
+anchors_preset = 0
 offset_left = 514.0
 offset_top = 262.0
 offset_right = 1244.0
 offset_bottom = 430.0
 mouse_filter = 2
 
-[node name="Glass" type="Polygon2D" parent="Caption"]
-polygon = PackedVector2Array(0,0,730,0,730,152,714,168,0,168)
+[node name="Glass" type="Polygon2D" parent="Caption" unique_id=1890530643]
 color = Color(0.126, 0.119, 0.208, 0.94)
+polygon = PackedVector2Array(0, 0, 730, 0, 730, 152, 714, 168, 0, 168)
 
-[node name="Accent" type="ColorRect" parent="Caption"]
+[node name="Accent" type="ColorRect" parent="Caption" unique_id=1180888138]
 layout_mode = 1
+anchors_preset = 9
 anchor_bottom = 1.0
 offset_right = 5.0
 mouse_filter = 2
 color = Color(1, 0.84, 0.52, 1)
 
-[node name="NamePlate" type="TextureRect" parent="Caption"]
+[node name="NamePlate" type="TextureRect" parent="Caption" unique_id=550403061]
 layout_mode = 0
 offset_left = 9.0
 offset_top = -49.0
@@ -43,11 +46,13 @@ mouse_filter = 2
 texture = ExtResource("3")
 expand_mode = 1
 
-[node name="Speaker" type="Label" parent="Caption/NamePlate"]
+[node name="Speaker" type="Label" parent="Caption/NamePlate" unique_id=2141154219]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.52, 1)
 theme_override_fonts/font = ExtResource("2")
 theme_override_font_sizes/font_size = 26
@@ -55,22 +60,24 @@ text = "小A"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Words" type="Label" parent="Caption"]
+[node name="Words" type="Label" parent="Caption" unique_id=103349683]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 48.0
-offset_right = -72.0
 offset_top = 12.0
+offset_right = -72.0
 offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_fonts/font = ExtResource("1")
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 24
 text = "看见你了！往前走两步试试。"
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Continue" type="Polygon2D" parent="Caption"]
-position = Vector2(690, 87)
+[node name="Continue" type="Polygon2D" parent="Caption" unique_id=578625822]
+position = Vector2(690, 87.36)
 color = Color(0.85, 0.72, 0.44, 1)
 polygon = PackedVector2Array(-10, -6, 10, -6, 0, 8)

@@ -11,21 +11,25 @@ const LAYOUT_PATH := "res://content/hud_psd_layout.json"
 
 var _time_lbl: Label
 var _stamina_fill: ColorRect
-var _bag_items_layer: Control
-var _bag_cell_size := 131
+var _gear: Control
+var _equipment_grid: BagGrid
+var _battery_grid: BagGrid
 var _state: RefCounted
-var _last_bag_sig := ""
-var _on_bag_toggle: Callable
+var _bag: Control
+var _background: TextureRect
+var _bag_frame: Rect2
+var _grid_offset: Vector2
+var _nominal_cell: int
+var _grid: BagGrid
 var _on_pause: Callable
 
 func set_pause_visible(shown: bool) -> void:
 	for item in ["PauseIcon", "PauseKeyBg", "PauseKeyLbl", "PauseBtn"]:
 		find_child(item, true, false).visible = shown
 
-func configure(state: RefCounted, on_bag_toggle: Callable, on_pause: Callable) -> void:
+func configure(home: Control, on_bag_toggle: Callable, on_pause: Callable) -> void:
 	add_to_group("item_sheet_views")
-	_state = state
-	_on_bag_toggle = on_bag_toggle
+	_state = home.state
 	_on_pause = on_pause
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -73,43 +77,70 @@ func configure(state: RefCounted, on_bag_toggle: Callable, on_pause: Callable) -
 			_on_pause.call()
 	)
 
-	# Bottom-left bag preview widget (5x3 cells matching real_scene_hud_fin.psd)
-	var br := Helper.rect_from(layout.get("hud_bag_bg", [162, 1531, 699, 477]))
-	add_tex(r, "BagBg", TEX_DIR + "hud_bag_bg.png", br)
-	var bbadge := Helper.rect_from(layout.get("hud_bag_badge", [411, 1501, 199, 74]))
-	add_tex(r, "BagBadge", TEX_DIR + "hud_bag_badge.png", bbadge)
-	add_lbl(r, "BagTitle", "背包", bbadge, "Medium", 36.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	var bkey := Helper.rect_from(layout.get("hud_bag_key_badge", [564, 1544, 93, 49]))
-	add_tex(r, "BagKeyBg", TEX_DIR + "key_badge.png", bkey)
-	add_lbl(r, "BagKeyLbl", "B", bkey, "Medium", 24.0, 100, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	var frame := Helper.rect_from(layout.hud_bag_bg)
+	var hint := Control.new()
+	hint.name = "BagHint"
+	hint.position = Vector2(frame.position.x, frame.end.y - 94)
+	hint.size = Vector2(342, 94)
+	r.add_child(hint)
+	var hint_area := Rect2(Vector2.ZERO, hint.size)
+	add_slot_art(hint, "RedBadge", "res://assets/textures/ui_prepare/drag_hint_badge.png", hint_area)
+	add_lbl(hint, "Text", "背包【B】", hint_area, "Medium", 46, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(hint, "OpenBag", hint_area, on_bag_toggle)
 
-	var origin: Array = layout.get("hud_bag_grid_origin", [182, 1593])
-	_bag_cell_size = int(layout.get("hud_bag_cell_size", 131))
-	var cell_tex := load(TEX_DIR + "hud_bag_cell.png") as Texture2D
-	for y in range(3):
-		for x in range(5):
-			var c := TextureRect.new()
-			c.texture = cell_tex
-			c.position = Vector2(float(origin[0]) + x * _bag_cell_size, float(origin[1]) + y * _bag_cell_size)
-			c.size = Vector2(_bag_cell_size, _bag_cell_size)
-			c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			c.stretch_mode = TextureRect.STRETCH_SCALE
-			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			r.add_child(c)
+	# Bag and equipment use the same inventory as departure preparation.
+	_bag = Control.new()
+	_bag.name = "Bag"
+	_bag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bag.hide()
+	r.add_child(_bag)
+	home.surface_pack = _bag
+	_bag.visibility_changed.connect(func(): hint.visible = not _bag.visible)
+	_bag_frame = frame
+	_nominal_cell = int(layout.hud_bag_cell_size)
+	var origin: Array = layout.hud_bag_grid_origin
+	_grid_offset = Vector2(origin[0], origin[1]) - _bag_frame.position
+	_background = add_tex(_bag, "BagBg", TEX_DIR + "hud_bag_bg.png", Rect2(Vector2.ZERO, _bag_frame.size))
+	var badge := Helper.rect_from(layout.hud_bag_badge)
+	badge.position -= _bag_frame.position
+	add_tex(_bag, "BagBadge", TEX_DIR + "hud_bag_badge.png", badge)
+	add_lbl(_bag, "BagTitle", "背包", badge, "Medium", 36.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	var key := Helper.rect_from(layout.hud_bag_key_badge)
+	key.position -= _bag_frame.position
+	add_tex(_bag, "BagKeyBg", TEX_DIR + "key_badge.png", key)
+	add_lbl(_bag, "BagKeyLbl", "B", key, "Medium", 24.0, 100, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(_bag, "HudBagBtn", badge.merge(key), on_bag_toggle)
 
-	_bag_items_layer = Control.new()
-	_bag_items_layer.name = "BagItems"
-	_bag_items_layer.position = Vector2(float(origin[0]), float(origin[1]))
-	_bag_items_layer.size = Vector2(5 * _bag_cell_size, 3 * _bag_cell_size)
-	_bag_items_layer.clip_contents = true
-	_bag_items_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.add_child(_bag_items_layer)
+	_grid = _new_grid(home, _bag, "BagGrid", "bag", _nominal_cell)
+	_gear = Control.new()
+	_gear.name = "Equipment"
+	_gear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bag.add_child(_gear)
+	var cols: int = _state.grid_size("pocket").x
+	var cell := floori((_bag_frame.size.x - _grid_offset.x * 2) / cols)
+	_gear.size = Vector2(_bag_frame.size.x, _bag_frame.size.y - 3 * _nominal_cell + cell + 50)
+	add_slot_art(_gear, "EquipmentBg", TEX_DIR + "hud_bag_bg.png", Rect2(Vector2.ZERO, _gear.size))
+	add_tex(_gear, "Badge", TEX_DIR + "hud_bag_badge.png", badge)
+	add_lbl(_gear, "Title", "装备", badge, "Medium", 36.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	_equipment_grid = _new_grid(home, _gear, "WeaponsGrid", "pocket", cell)
+	_equipment_grid.position = _grid_offset
+	add_tool_keys(_gear, _equipment_grid)
+	# Tuck the cell above the interaction prompt, outside both sets of draggable items.
+	home.battery_panel = make_battery_panel(_gear, Vector2(_gear.size.x + 52, -cell - 16), cell)
+	_battery_grid = _new_grid(home, home.battery_panel, "BatteryGrid", "battery", cell)
 
-	Helper.make_invisible_btn(r, "HudBagBtn", br, func():
-		if _on_bag_toggle.is_valid():
-			_on_bag_toggle.call()
-	)
-	refresh_bag_preview()
+func _new_grid(home: Control, parent: Control, grid_name: String, target: String, pixels: int) -> BagGrid:
+	var grid := BagGrid.new()
+	grid.items = Control.new()
+	grid.items.name = target.capitalize() + "Items"
+	grid.items.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grid.items.clip_contents = true
+	parent.add_child(grid.items)
+	grid.name = grid_name
+	grid.setup(home, target, pixels)
+	parent.add_child(grid)
+	home.grids.append(grid)
+	return grid
 
 
 func update_countdown(remaining_ms: int, total_ms: int) -> void:
@@ -138,31 +169,83 @@ func update_stamina(value: float, _running: bool, slowed: float, exhausted: bool
 
 
 func refresh_item_sheet() -> void:
-	_last_bag_sig = ""
-	refresh_bag_preview()
+	refresh_bag()
 
-func refresh_bag_preview() -> void:
-	if _state == null or _bag_items_layer == null:
+func refresh_bag() -> void:
+	if not _bag.visible:
 		return
-	var entries: Array = _state.entries("bag")
-	var sig := str(entries.size()) + ":"
-	for e in entries:
-		sig += "%d@%d,%d;" % [int(e.id), int(e.x), int(e.y)]
-	if sig == _last_bag_sig:
+	var dims: Vector2i = _state.grid_size("bag")
+	if dims.x <= 0 or dims.y <= 0:
 		return
-	_last_bag_sig = sig
-	for ch in _bag_items_layer.get_children():
-		_bag_items_layer.remove_child(ch)
-		ch.queue_free()
-	for entry in entries:
+	# The PSD frame is authored for three rows. Keep the bottom edge and fit the equipped bag.
+	var padding := _bag_frame.size.y - 3 * _nominal_cell
+	var bag_bottom := _bag_frame.end.y - _gear.size.y - 52
+	var available := Vector2(_bag_frame.size.x - 2 * _grid_offset.x, bag_bottom - padding - 384.0)
+	var pixels := mini(_nominal_cell, floori(minf(available.x / dims.x, available.y / dims.y)))
+	_grid.cell_size = pixels
+	_grid.size = Vector2(dims * pixels)
+	_grid.position = _grid_offset
+	_bag.size = Vector2(_bag_frame.size.x, padding + _grid.size.y)
+	_bag.position = Vector2(_bag_frame.position.x, bag_bottom - _bag.size.y)
+	_gear.position = Vector2(0, _bag.size.y + 52)
+	_background.size = _bag.size
+	_refresh_grid(_grid)
+	_refresh_grid(_equipment_grid)
+	refresh_tool_keys(_gear, _state)
+	_refresh_grid(_battery_grid)
+
+func _refresh_grid(grid: BagGrid) -> void:
+	var dims: Vector2i = _state.grid_size(grid.container)
+	var pixels := grid.cell_size
+	grid.items.position = grid.position
+	grid.items.size = grid.size
+	for child in grid.items.get_children():
+		grid.items.remove_child(child)
+		child.queue_free()
+	var cell_tex := load(TEX_DIR + "hud_bag_cell.png") as Texture2D
+	for y in dims.y:
+		for x in dims.x:
+			var cell := TextureRect.new()
+			cell.texture = cell_tex
+			cell.position = Vector2(x, y) * pixels
+			cell.size = Vector2.ONE * pixels
+			cell.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			grid.items.add_child(cell)
+	for entry in _state.entries(grid.container):
 		var box: Rect2i = _state.item_rect(entry)
-		if box.position.x >= 5 or box.position.y >= 3:
-			continue
-		var tex: Texture2D = _state.ITEM_DEFINITIONS[entry.kind].texture if _state.ITEM_DEFINITIONS.has(entry.kind) else null
-		if tex == null:
-			continue
-		var card_sz := Vector2(box.size * _bag_cell_size)
-		Helper.rarity_plate(_bag_items_layer, Rect2(Vector2(box.position * _bag_cell_size), card_sz), _state.rarity_color(entry.kind))
-		var sp := Helper.make_outlined_sprite(tex, card_sz - Vector2(14, 14), bool(entry.get("rotated", false)), bool(entry.get("mirrored", false)), Color.WHITE, 2.5, 1.0)
-		sp.position += Vector2(box.position * _bag_cell_size) + Vector2(7, 7)
-		_bag_items_layer.add_child(sp)
+		var tex: Texture2D = _state.ITEM_DEFINITIONS[entry.kind].texture
+		var rect := Rect2(box.position * pixels, box.size * pixels)
+		Helper.rarity_plate(grid.items, rect, _state.rarity_color(entry.kind))
+		if tex:
+			var turn: bool = _state.Equipment.icon_rotated(grid.container, entry.kind, entry.rotated)
+			var sp := Helper.make_outlined_sprite(tex, rect.size - Vector2(14, 14), turn, entry.get("mirrored", false), Color.WHITE, 2.5)
+			sp.position += rect.position + Vector2(7, 7)
+			grid.items.add_child(sp)
+	grid.queue_redraw()
+
+# Keep the normal cargo interactions, using the PSD art beneath this input layer.
+class BagGrid extends "res://scripts/cargo_grid.gd":
+	var items: Control
+	var _pointer := Vector2.ZERO
+
+	func _input(event: InputEvent) -> void:
+		if event is InputEventMouse and is_visible_in_tree():
+			# Forwarded mouse events already use the HUD viewport's 3840×2160 coordinates.
+			_pointer = event.position
+
+	func _pointer_in_grid() -> Vector2:
+		return get_global_transform_with_canvas().affine_inverse() * _pointer
+
+	func _draw() -> void:
+		drawn_textures.clear()
+		if host.selection.is_empty():
+			return
+		if is_instance_valid(_carried):
+			_carried.queue_redraw()
+		if host.selection.source == container:
+			var selected: Dictionary = host.state.picked(container, host.selection.id)
+			if not selected.is_empty():
+				for cell in host.state.item_cells(selected):
+					draw_rect(Rect2(cell * cell_size, Vector2.ONE * cell_size).grow(-3), Color.WHITE, false, 5)
+		_draw_placement(host.state.grid_size(container))

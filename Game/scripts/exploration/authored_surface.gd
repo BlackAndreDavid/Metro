@@ -17,6 +17,7 @@ var garage_entries: Dictionary = {}
 var room_keys: Dictionary = {}
 var loot_slots: Dictionary = {}
 var loot_pieces: Array[Piece] = []
+var story_available: Callable
 var current_street: Street
 var inside: Piece
 var active_garage: Street
@@ -27,7 +28,9 @@ var camera_x := 0.0
 var camera_y := 0.0
 var camera_width := 1.0
 var room_pieces: Dictionary = {}
+var station_cells: Dictionary = {}
 var outlined_pieces: Array[Piece] = []
+const StreetLighting = preload("res://scripts/exploration/street_lighting.gd")
 const OUTDOOR_BRIGHTNESS := 0.75
 var outdoor_colors: Dictionary[CanvasItem, Color] = {}
 var warnings: PackedStringArray = []
@@ -110,8 +113,9 @@ func register_street(scene: PackedScene) -> void:
 	street.hide()
 	register_area(street, id)
 	for piece: Piece in room_pieces[street]:
-		if piece.kind == Piece.Kind.STATION and Rail.STATIONS.has(piece.station_name):
+		if piece.kind == Piece.Kind.STATION:
 			station_nodes[piece.station_name] = piece
+			station_cells[street.minimap_cell] = true
 		if piece.kind == Piece.Kind.LINK:
 			if piece.pair_id.is_empty():
 				warnings.append("切换点缺少编号：" + piece.label_text())
@@ -139,6 +143,8 @@ func register_area(room: Street, key: String) -> void:
 		match piece.kind:
 			Piece.Kind.PICKUP:
 				var available: bool = state.station_roll(id, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
+				if piece.story_pickup:
+					available = available and story_available.is_valid() and story_available.call("pickup/" + piece.item_kind)
 				loot_slots[piece] = LOOT.size()
 				add_loot(piece, {"id": id}, piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
 			Piece.Kind.CABINET:
@@ -152,6 +158,14 @@ func register_area(room: Street, key: String) -> void:
 					add_loot(piece, point, LootTable.roll(state, point, state.station, index))
 			Piece.Kind.ENEMY:
 				register_enemy(room, piece, id)
+			Piece.Kind.NPC:
+				if piece.character_id == "momo": piece.hide()
+
+func set_garage_child_visible(shown: bool) -> void:
+	if active_garage == null: return
+	for piece: Piece in room_pieces[active_garage]:
+		if piece.kind == Piece.Kind.NPC and piece.character_id == "momo":
+			piece.visible = shown
 
 func add_loot(piece: Piece, point: Dictionary, item: String) -> void:
 	loot_pieces.append(piece)
@@ -199,6 +213,7 @@ func find_pieces(node: Node, found: Array[Piece]) -> void:
 	for child in node.get_children():
 		if child is Street: continue
 		if child is Piece:
+			if child.kind == Piece.Kind.STATION and not Rail.station_open(child.station_name): continue
 			found.append(child)
 		find_pieces(child, found)
 
@@ -384,7 +399,7 @@ func set_parallax_layer(area: Street, layer_name: String, x: float, scroll: floa
 	if layer != null:
 		layer.position = offset + Vector2((x - area.camera_limits.x) * (1.0 - scroll), 0.0)
 
-func belongs_here(piece: Piece) -> bool:
+func belongs_here(piece: Node) -> bool:
 	if inside != null:
 		return inside.get_node("Interior").is_ancestor_of(piece)
 	var area := active_area()
@@ -429,7 +444,7 @@ func refresh_outlines() -> void:
 				Piece.Kind.INTERIOR_EXIT:
 					if inside == null: continue
 				Piece.Kind.NPC:
-					if not characters.has(piece.character_id): continue
+					if piece.character_id == "momo" or not characters.has(piece.character_id): continue
 				Piece.Kind.STATION, Piece.Kind.BUILDING, Piece.Kind.VEHICLE, Piece.Kind.CABINET: pass
 				_: continue
 			current.append(piece)
@@ -438,6 +453,11 @@ func refresh_outlines() -> void:
 		if not current.has(piece):
 			piece.set_interaction_highlighted(false)
 	outlined_pieces = current
+
+func story_distance(marker: Node2D) -> float:
+	if not is_instance_valid(current_street) or not marker.is_visible_in_tree() or not belongs_here(marker):
+		return INF
+	return absf(player_x - current_street.to_local(marker.global_position).x)
 
 func interaction() -> Dictionary:
 	if interactions_blocked(): return {}
@@ -461,7 +481,9 @@ func interaction() -> Dictionary:
 			Piece.Kind.CABINET: caption = "打开 " + caption
 			Piece.Kind.NPC:
 				if not characters.has(piece.character_id): continue
-				caption = "交谈 · " + str(characters[piece.character_id].name)
+				# The child already has a separate name tag above her head.
+				if piece.character_id != "momo":
+					caption = "交谈 · " + str(characters[piece.character_id].name)
 			Piece.Kind.GARAGE_ENTRY:
 				if not garage_entries.has(piece): caption = "地库入口尚未连接"
 			Piece.Kind.GARAGE_EXIT, Piece.Kind.INTERIOR_EXIT: pass
@@ -470,11 +492,24 @@ func interaction() -> Dictionary:
 		if proximity < distance:
 			distance = proximity
 			result = {"piece": piece, "caption": caption}
+			if piece.kind == Piece.Kind.NPC and piece.character_id == "momo":
+				result.prompt = "[E] " + caption
+	if result.is_empty() and story_available.is_valid():
+		for marker in get_tree().get_nodes_in_group("metro_story_zones"):
+			if not marker.require_interact: continue
+			var proximity := story_distance(marker)
+			if proximity <= marker.radius and proximity < distance and story_available.call(marker.event_name):
+				distance = proximity
+				result = {"story_event": marker.event_name, "caption": marker.interaction_caption}
 	return result
 
 func interact() -> void:
 	var selected := interaction()
 	if selected.is_empty(): return
+	if selected.has("story_event"):
+		state.story_event.emit(selected.story_event)
+		moved.emit()
+		return
 	var piece: Piece = selected.piece
 	match piece.kind:
 		Piece.Kind.LINK:
@@ -511,6 +546,7 @@ func interact() -> void:
 				var exit_marker := piece.get_node_or_null(piece.exit_landing) as Marker2D
 				if exit_marker != null and current_street.is_ancestor_of(exit_marker):
 					landing = current_street.to_local(exit_marker.global_position)
+				set_garage_child_visible(false)
 				active_garage = null
 				entered_garage = null
 				state.leave_trip_shelter()
@@ -538,6 +574,9 @@ func is_bright() -> bool:
 
 func update_lighting() -> void:
 	if not is_instance_valid(shade): return
+	var rig := current_street.get_node_or_null("街景光照") as StreetLighting
+	if rig != null:
+		rig.update_exploration(state.weather(), world_hero, inside, active_garage)
 	shade.visible = not is_bright()
 	if not shade.visible: return
 	shade.size = size
@@ -545,7 +584,7 @@ func update_lighting() -> void:
 	lighting.set_shader_parameter("lamp_position", world.position + (world_hero.position + Vector2(16.0 * facing, -72.0)) * world.scale)
 	lighting.set_shader_parameter("facing", facing)
 	lighting.set_shader_parameter("lamp_on", state.flashlight_on)
-	lighting.set_shader_parameter("ambient_light", 0.42)
+	lighting.set_shader_parameter("ambient_light", 0.67 if rig != null and active_garage != null else 0.42)
 
 func update_interaction_visuals() -> void:
 	refresh_scene()
@@ -560,8 +599,7 @@ func minimap_window() -> Dictionary:
 	var cells := {}
 	for point in map_positions:
 		var local: Vector2i = point - center
-		if absi(local.x) <= 1 and absi(local.y) <= 1:
-			cells[local] = {"current": local == Vector2i.ZERO}
+		cells[local] = {"current": local == Vector2i.ZERO, "visited": visited.has(point), "station": station_cells.has(point)}
 	var links := []
 	for pair in passages.values():
 		if pair.size() != 2 or destination(pair[0][1]).is_empty() or destination(pair[1][1]).is_empty(): continue

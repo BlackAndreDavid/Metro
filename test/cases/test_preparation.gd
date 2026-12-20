@@ -23,19 +23,86 @@ func cargo_grid(home: Control,container: String)->Control:
 	return null
 func cargo_point(grid: Control,entry: Dictionary)->Vector2:
 	return grid.global_position+(Vector2(entry.x,entry.y)+Vector2(.5,.5))*grid.cell_size
+func check_tool_slots()->void:
+	var s:=State.new()
+	var tool:Dictionary=s.locker.filter(func(e):return e.kind=="wrench")[0]
+	var lamp:Dictionary=s.locker.filter(func(e):return e.kind=="flashlight")[0]
+	var w:={"source":"locker","id":tool.id,"rotated":false}
+	var f:={"source":"locker","id":lamp.id,"rotated":false}
+	check(s.footprint("wrench")==Vector2i(1,3) and s.footprint("flashlight")==Vector2i.ONE,"tool footprints")
+	check(not s.place(w,"pocket",Vector2i.ZERO) and not s.place(f,"pocket",Vector2i(1,0)),"sockets reject each other's tools")
+	check(not s.can_place({"source":"bag","id":s.inventory[0].id},"pocket",Vector2i(3,0)),"loose cargo cannot steal a socket")
+	check(s.add_supply("water","pocket") and s.entry_at("pocket",Vector2i(4,0)).kind=="water","two spare cells still accept cargo")
+	s.auto_repair_level=3
+	s.depart({"heavy":false,"crowbar":false,"wrench":true},0)
+	s.gear.wrench_equipped=true
+	check(not s.salvage_vehicle_part("test","bolts").is_empty() and not s.vehicle_part_taken("test","bolts"),"locker wrench and stale gear flags never unlock salvage")
+	s.end_trip()
+	s.auto_repair_level=0
+	check(s.auto_place(w,"bag").is_empty(),"take physical wrench")
+	s.depart({"heavy":false,"inventory_tools":true},0)
+	check(not s.salvage_vehicle_part("test","bolts").is_empty(),"wrench does not bypass training")
+	s.auto_repair_level=1
+	check(s.salvage_vehicle_part("test","bolts").is_empty() and s.supply_count("bolts")==1,"trained player can use a wrench in bag")
+	check(not s.salvage_vehicle_part("test","bolts").is_empty() and not s.salvage_vehicle_part("test","engine").is_empty(),"duplicate and advanced parts remain locked")
+	check(s.equip_wrench().is_empty() and s.item_rect(s.find_entry("pocket",tool.id))==Rect2i(1,0,3,1),"shortcut equips horizontally")
+	check(s.salvage_vehicle_part("test","tire").is_empty(),"slotted wrench permits trained salvage")
+	s.end_trip()
+	var old:=State.new().save_data().duplicate(true)
+	old.version=22
+	old.pocket=[{"kind":"flashlight","x":4,"y":0,"rotated":true,"cell_charge":37},{"kind":"wrench","x":2,"y":0,"rotated":true},{"kind":"water","x":0,"y":0,"rotated":true}]
+	old.locker=[{"kind":"steel_plate","x":9,"y":1,"rotated":false},{"kind":"aaa","x":8,"y":1,"rotated":false,"charge":88}]
+	old.preparation=[{"kind":"large_backpack","x":0,"y":0,"rotated":false},{"kind":"wrench","x":0,"y":2,"rotated":false}]
+	check(s.load_data(old,Rail.STATIONS.keys()),"old adjacent footprints migrate")
+	check(s.installed_charge==37 and s.equipped_flashlight().x==0 and s.entry_at("pocket",Vector2i(3,0)).get("kind")=="wrench","lamp charge and new slots survive migration")
+	check(s.supply_count("wrench")==2 and s.supply_count("steel_plate")==1 and s.supply_count("large_backpack")==1 and s.supply_count("water")==2,"no old tools, cargo or packs lost")
+	check(s.load_data(s.save_data().duplicate(true),Rail.STATIONS.keys()) and s.installed_charge==37 and s.supply_count("wrench")==2,"repeated load is stable")
+	old.pocket=[]
+	old.active_item={"kind":"wrench","x":0,"y":0,"rotated":false}
+	check(s.load_data(old,Rail.STATIONS.keys()) and s.active_item.is_empty() and s.has_wrench(),"legacy active wrench moves to its socket")
+	old.active_item={"kind":"large_backpack","x":0,"y":0,"rotated":false}
+	check(s.load_data(old,Rail.STATIONS.keys()) and s.active_item.is_empty() and s.supply_count("large_backpack")==2,"oversize old active backpack moves to storage")
+	check(s.load_data(s.save_data().duplicate(true),Rail.STATIONS.keys()) and s.supply_count("large_backpack")==2,"migrated active backpack survives a second load")
+
 func run()->void:
+	check_tool_slots()
 	var state:=State.new()
-	check(state.grid_size("preparation")==State.PREPARATION and state.preparation.size()==4,"fixed warehouse contains four physical starter tools")
-	check(not state.carried_tools().light and not state.carried_tools().wide,"stored tools grant no carried capability")
-	var lamp:Dictionary=state.preparation.filter(func(e):return e.kind=="flashlight")[0]
-	check(state.auto_place({"source":"preparation","id":lamp.id,"rotated":false},"bag").is_empty() and state.carried_tools().light,"warehouse to bag grants flashlight capability")
-	check(state.equip_active(lamp.id).is_empty() and state.carried_tools().light,"active tool no longer takes bag cells and remains carried")
-	check(state.depart({"heavy":false,"inventory_tools":true},0).is_empty() and state.gear.light and not state.gear.crowbar,"departure capabilities come only from carried items")
-	check(state.use_active().is_empty() and state.flashlight_on and not state.active_item.is_empty(),"Space uses flashlight without consuming tool")
+	check(state.grid_size("preparation")==State.PREPARATION and state.preparation.size()==2 and state.supply_count("flashlight")==1 and state.locker.any(func(e):return e.kind=="wrench"),"both starter tools in the shared locker")
+	var lamp: Dictionary = state.locker.filter(func(e):return e.kind=="flashlight")[0]
+	var aaa: Dictionary = state.entry_at("bag",Vector2i.ZERO)
+	check(state.installed_charge == state.NO_CELL and not state.carried_tools().light,"new lamp has no installed battery")
+	check(state.auto_place({"source":"locker","id":lamp.id},"bag").is_empty() and not state.carried_tools().light,"bag alone does not enable the lamp")
+	check(not state.place({"source":"bag","id":aaa.id,"rotated":false},"battery",Vector2i.ZERO),"no installation without equipped lamp")
+	check(state.place({"source":"bag","id":lamp.id,"rotated":false},"pocket",Vector2i.ZERO) and state.equipped_flashlight().id == lamp.id,"lamp goes in first socket")
+	check(state.depart({"heavy":false,"inventory_tools":true},0).is_empty() and state.gear.light and not state.gear.crowbar,"loadout uses equipped lamp")
+	check(not state.toggle_flashlight().is_empty() and not state.flashlight_on,"empty lamp stays off")
+	check(state.place({"source":"bag","id":aaa.id,"rotated":false},"battery",Vector2i.ZERO) and state.find_entry("bag",aaa.id).is_empty(),"install consumes exactly one loose battery")
+	check(state.toggle_flashlight().is_empty() and state.flashlight_on,"physical charged battery enables lamp")
+	state.tick_flashlight(1.0)
+	var remaining: int = state.installed_charge
+	check(remaining > 0 and remaining < 100, "light drains its installed cell")
+	check(state.auto_place({"source":"pocket","id":lamp.id},"bag").is_empty() and not state.flashlight_on and state.installed_charge == state.NO_CELL, "unequipping interrupts light")
+	check(state.auto_place({"source":"bag","id":lamp.id},"pocket").is_empty() and state.installed_charge == remaining,"re-equipped lamp keeps its charge")
+	var loaded_lamp := State.new()
+	check(loaded_lamp.load_data(state.save_data().duplicate(true),Rail.STATIONS.keys()) and loaded_lamp.installed_charge == remaining,"per-lamp charge and position survive save")
+	loaded_lamp.add_supply("aaa","locker")
+	var spare: Dictionary = loaded_lamp.locker.filter(func(e):return e.kind=="aaa")[0]
+	check(loaded_lamp.place({"source":"locker","id":spare.id,"rotated":false},"battery",Vector2i.ZERO) and spare.charge == remaining and loaded_lamp.installed_charge==100,"swap returns old cell to the exact source position")
+	check(loaded_lamp.place({"source":"battery","id":State.NO_CELL,"rotated":false},"locker",Vector2i(5,2)) and loaded_lamp.installed_charge==State.NO_CELL and loaded_lamp.entry_at("locker",Vector2i(5,2)).charge==100,"removing battery into locker is lossless")
+	var old := State.new().save_data().duplicate(true)
+	old.version = 21
+	old.installed_charge = 46
+	var old_lamp: Dictionary = old.locker.filter(func(e):return e.kind=="flashlight")[0]
+	old.locker.erase(old_lamp)
+	old_lamp.x=0
+	old_lamp.y=4
+	old.preparation.append(old_lamp)
+	check(loaded_lamp.load_data(old,Rail.STATIONS.keys()) and loaded_lamp.locker.any(func(e):return e.kind=="flashlight") and loaded_lamp.locker.any(func(e):return e.kind=="aaa" and e.charge==46),"v21 preparation lamp and separate charge are accessible in the locker")
+	check(loaded_lamp.load_data(loaded_lamp.save_data().duplicate(true),Rail.STATIONS.keys()) and loaded_lamp.supply_count("aaa")==2 and loaded_lamp.supply_count("flashlight")==1,"no duplication after migration")
 	var warehouse: Array=state.preparation.duplicate(true)
 	check(not state.place({"source":"preparation","id":warehouse[0].id,"rotated":false},"bag",Vector2i.ZERO),"base warehouse inaccessible while exploring")
 	state.fail_trip()
-	check(state.preparation==warehouse and state.active_item.is_empty(),"timeout loses carried tools but preserves stored tools")
+	check(state.preparation==warehouse and state.pocket.is_empty(),"timeout loses carried tools but preserves stored tools")
 	state=State.new();state.inventory.clear()
 	var pack:Dictionary=state.preparation.filter(func(e):return e.kind=="large_backpack")[0]
 	check(state.place({"source":"preparation","id":pack.id,"rotated":false},"backpack",Vector2i.ZERO) and state.bag_size()==Vector2i(6,5),"equipped large backpack expands storage")
@@ -55,54 +122,56 @@ func run()->void:
 	check(legacy.bag_size()==Vector2i(5,4) and legacy.depart({"heavy":false,"inventory_tools":true},0).is_empty(),"departure reflows legacy out-of-bounds positions into the equipped backpack")
 	var saved:=state.save_data().duplicate(true)
 	var loaded:=State.new()
-	check(loaded.load_data(saved,Rail.STATIONS.keys()) and loaded.preparation.size()==4,"warehouse persists in v17 saves")
+	check(loaded.load_data(saved,Rail.STATIONS.keys()) and loaded.preparation.size()==2,"warehouse persists across saves")
 	saved.version=16;saved.erase("preparation")
-	check(loaded.load_data(saved,Rail.STATIONS.keys()) and loaded.preparation.size()==4,"v16 migrates existing cargo plus new starter warehouse")
+	check(loaded.load_data(saved,Rail.STATIONS.keys()) and loaded.preparation.size()==2,"v16 migrates existing cargo plus new starter warehouse")
 	check(loaded.depart({"heavy":false,"inventory_tools":true},0).is_empty() and not loaded.gear.light,"may deliberately depart without a flashlight")
 	check(not loaded.toggle_flashlight().is_empty(),"missing physical flashlight cannot light")
 	loaded.end_trip();saved=loaded.save_data().duplicate(true)
 	saved.preparation[0].x=100
 	var fixed:=Repair.repair(saved,Rail.STATIONS.keys())
-	check(not fixed.has("error") and loaded.load_data(fixed.data,Rail.STATIONS.keys()) and loaded.preparation.size()==4,"save repair preserves and repacks preparation storage")
+	check(not fixed.has("error") and loaded.load_data(fixed.data,Rail.STATIONS.keys()) and loaded.preparation.size()==2,"save repair preserves and repacks preparation storage")
 	# This fixture exercises the legacy preparation warehouse and equipment slots.
 	# test_cabin_transfer covers the PSD page with the shared locker.
 	var home=load("res://scenes/game/home.tscn").instantiate()
 	home.use_authored_cabin = false
+	var stored:Dictionary=home.state.locker.filter(func(e):return e.kind=="wrench")[0]
+	home.state.auto_place({"source":"locker","id":stored.id},"preparation")
 	root.add_child(home);await process_frame
 	home.show_cabin();home.use_hotspot("gear");await process_frame
 	check(home.screen=="gear", "only the door action opens departure")
 	home.view.set_bag_open(true);await process_frame
 	var targets:Array=[]
 	for grid in home.grids:targets.append(grid.container)
-	check("preparation" in targets and "bag" in targets and "battery" not in targets and is_instance_valid(home.view.equipment.active),"preparation uses shared grids and equipment instead of a standalone battery slot")
+	check("preparation" in targets and "bag" in targets and "battery" in targets and not home.battery_panel.visible and is_instance_valid(home.view.equipment.active),"battery slot is hidden until the lamp opens")
 	var bag: Control
 	for grid in home.grids:
 		if grid.container=="bag":bag=grid
-	var tool:Dictionary=home.state.preparation.filter(func(e):return e.kind=="flashlight")[0]
-	var spot:Dictionary=home.state.first_free_placement("flashlight","bag")
+	var tool:Dictionary=home.state.preparation.filter(func(e):return e.kind=="wrench")[0]
+	var spot:Dictionary=home.state.first_free_placement("wrench","bag")
 	home.select_cargo("preparation",tool.id);home.selection.rotated=spot.rotated
 	home.pointer_position=bag.get_global_transform_with_canvas()*(Vector2(spot.cell)*bag.cell_size+Vector2(5,5))
 	bag._drop_data(Vector2.ZERO,home.selection)
-	check(home.screen=="gear" and home.state.carried_tools().light and home.selection.is_empty(),"dropping a warehouse tool into bag stays in preparation UI and refreshes capability")
+	check(home.screen=="gear" and home.state.carried_tools().wrench and home.selection.is_empty(),"dropping a warehouse tool into bag stays in preparation UI and refreshes capability")
 	var page: Control=home.view
-	var native_tool: Dictionary=home.state.inventory.filter(func(e):return e.kind=="flashlight")[0]
-	var target: Dictionary=home.state.first_free_placement("flashlight","preparation")
+	var native_tool: Dictionary=home.state.inventory.filter(func(e):return e.kind=="wrench")[0]
+	var target: Dictionary=home.state.first_free_placement("wrench","preparation")
 	var prep_grid: Control=cargo_grid(home,"preparation");bag=cargo_grid(home,"bag")
 	await drag(cargo_point(bag,native_tool),prep_grid.global_position+(Vector2(target.cell)+Vector2(.5,.5))*prep_grid.cell_size)
 	check(home.state.find_entry("preparation",native_tool.id).size()>0 and home.view==page and home.selection.is_empty(),"real bag-to-preparation drag refreshes in place")
 	var stored_tool: Dictionary=home.state.find_entry("preparation",native_tool.id)
-	target=home.state.first_free_placement("flashlight","bag")
+	target=home.state.first_free_placement("wrench","bag")
 	await drag(cargo_point(prep_grid,stored_tool),bag.global_position+(Vector2(target.cell)+Vector2(.5,.5))*bag.cell_size)
-	check(home.state.carried_tools().light and home.view==page and home.selection.is_empty(),"real preparation-to-bag drag refreshes in place")
+	check(home.state.carried_tools().wrench and home.view==page and home.selection.is_empty(),"real preparation-to-bag drag refreshes in place")
 	native_tool=home.state.find_entry("bag",native_tool.id)
-	await drag(cargo_point(bag,native_tool),home.view.equipment.active.get_global_rect().get_center())
-	check(home.state.active_item.get("id")==native_tool.id and home.state.carried_tools().light and home.state.find_entry("bag",native_tool.id).is_empty(),"equipment drag keeps a flashlight carried outside inventory space")
-	target=home.state.first_free_placement("flashlight","preparation")
-	await drag(home.view.equipment.active.get_global_rect().get_center(),prep_grid.global_position+(Vector2(target.cell)+Vector2(.5,.5))*prep_grid.cell_size)
-	check(home.state.active_item.is_empty() and not home.state.carried_tools().light and home.state.find_entry("preparation",native_tool.id).size()>0,"equipment can be dragged back to preparation storage")
+	var socket:Vector2=home.view.equipment.pocket.global_position+Vector2(2.5,.5)*home.view.CELL_PIXELS
+	await drag(cargo_point(bag,native_tool),socket)
+	check(home.state.find_entry("pocket",native_tool.id).size()>0 and home.state.carried_tools().wrench and home.state.find_entry("bag",native_tool.id).is_empty(),"equipment drag keeps a wrench carried outside inventory space")
+	await drag(socket-Vector2(home.view.CELL_PIXELS,0),prep_grid.global_position+Vector2(4.5,2.5)*prep_grid.cell_size)
+	check(home.state.pocket.is_empty() and not home.state.carried_tools().wrench and home.state.find_entry("preparation",native_tool.id).size()>0,"equipment can be dragged back to preparation storage")
 	stored_tool=home.state.find_entry("preparation",native_tool.id)
-	await drag(cargo_point(prep_grid,stored_tool),home.view.equipment.active.get_global_rect().get_center())
-	check(home.state.active_item.get("id")==native_tool.id and home.state.find_entry("preparation",native_tool.id).is_empty(),"equipment accepts direct warehouse-to-slot dragging")
+	await drag(cargo_point(prep_grid,stored_tool),socket)
+	check(home.state.find_entry("pocket",native_tool.id).size()>0 and home.state.find_entry("preparation",native_tool.id).is_empty(),"equipment accepts direct warehouse-to-slot dragging")
 	var before_pixels: PackedByteArray
 	if DisplayServer.get_name()!="headless":
 		await process_frame

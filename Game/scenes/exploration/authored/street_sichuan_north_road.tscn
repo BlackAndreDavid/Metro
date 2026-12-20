@@ -17,12 +17,13 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="r14"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/divider.tscn" id="r15"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="r16"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_right.tscn" id="walk_right"]
 
 [node name="SichuanNorthRoadStreet" type="Node2D" unique_id=1074195218]
 script = ExtResource("r1")
 display_name = "四川北路站"
 street_id = "street_sichuan_north_road"
-minimap_cell = Vector2i(0, 4)
+minimap_cell = Vector2i(0, 1)
 walk_range = Vector2(24, 4223)
 view_width = 1660.0
 camera_limits = Vector2(0, 4247)
@@ -149,6 +150,28 @@ position = Vector2(1547, 902)
 
 [node name="Spawn" type="Marker2D" parent="." unique_id=1718096536]
 position = Vector2(650, 874)
+
+[node name="前往邮电新村" parent="Middle" instance=ExtResource("r13")]
+position = Vector2(2140, 874)
+title = "前往邮电新村"
+pair_id = "walk_a_sc"
+other_street_id = "uid://b3hmrq1u2a2r0"
+
+[node name="Arrival" parent="Middle/前往邮电新村" index="2"]
+position = Vector2(-36, 0)
+
+[node name="前往四平路" parent="Middle" instance=ExtResource("walk_right")]
+position = Vector2(3650, 874)
+title = "前往四平路"
+pair_id = "walk_sc_sp"
+other_street_id = "street_siping_road"
+
+[node name="Arrival" parent="Middle/前往四平路" index="2"]
+position = Vector2(-36, 0)
+
+[editable path="Middle/前往邮电新村"]
+
+[editable path="Middle/前往四平路"]
 
 [editable path="Middle/地库"]
 [editable path="Middle/地库/Middle/汽车"]

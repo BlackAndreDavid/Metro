@@ -93,9 +93,15 @@ func _grabbed_cell() -> Vector2i:
 			if host.selection.rotated:grabbed=Vector2i(dimensions.y-1-grabbed.y,grabbed.x)
 	return grabbed
 
+func _pointer_in_grid() -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * Vector2(host.pointer_position)
+
 func drag_cell() -> Vector2i:
-	var local := get_global_transform_with_canvas().affine_inverse() * Vector2(host.pointer_position)
-	return cell_at(local) - _grabbed_cell()
+	var grabbed := _grabbed_cell()
+	if container == "pocket":
+		grabbed.y = 0
+		if host.state.picked(host.selection.source,host.selection.id).get("kind") == "wrench": grabbed.x = 0
+	return cell_at(_pointer_in_grid()) - grabbed
 
 func _draw_carried() -> void:
 	if not is_instance_valid(_carried) or host.selection.is_empty(): return
@@ -112,7 +118,8 @@ func _draw_icon(canvas: Control, kind: String, orientation: Dictionary, frame: R
 	if texture == null: return
 	drawn_textures.append(texture)
 	var binding: Dictionary = definition.texture_binding
-	var transform := _orientation(orientation)
+	var turn: bool = host.state.Equipment.icon_rotated(container, kind, orientation.rotated)
+	var transform := _orientation({"rotated":turn, "mirrored":orientation.get("mirrored",false)})
 	transform.origin = frame.get_center()
 	var pixels: Vector2
 	if not binding.is_empty():
@@ -123,7 +130,7 @@ func _draw_icon(canvas: Control, kind: String, orientation: Dictionary, frame: R
 	else:
 		var area := (frame.grow(-3).size - Vector2(12, 24)).max(Vector2(8, 8))
 		var raw := texture.get_size()
-		var oriented := Vector2(raw.y, raw.x) if orientation.rotated else raw
+		var oriented := Vector2(raw.y, raw.x) if turn else raw
 		pixels = raw * minf(area.x / oriented.x, area.y / oriented.y)
 		transform.origin.y -= 6
 	canvas.draw_set_transform_matrix(transform)
@@ -182,9 +189,12 @@ func _draw() -> void:
 			draw_string(host.font, rect.position+Vector2(rect.size.x-30,13), "%d%%" % entry.charge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint)
 		elif box.size.y >= 2:
 			draw_string(host.font, rect.position+Vector2(rect.size.x-27,13), "%d×%d" % [box.size.x, box.size.y], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tint)
+	_draw_placement(bounds)
+
+func _draw_placement(bounds: Vector2i) -> void:
 	if host.selection.is_empty(): return
 	if get_viewport().gui_is_dragging():
-		var local := get_global_transform_with_canvas().affine_inverse() * Vector2(host.pointer_position)
+		var local := _pointer_in_grid()
 		if not Rect2(Vector2.ZERO, size).has_point(local): return
 		hover_cell = drag_cell()
 	elif not Rect2i(Vector2i.ZERO, bounds).has_point(hover_cell):
@@ -194,7 +204,7 @@ func _draw() -> void:
 		return
 	var valid: bool = host.state.can_place(host.selection,container,hover_cell)
 	var color := Color("91ddc0") if valid else Color("ff9a8d")
-	var candidate := {"kind":selected.kind,"x":hover_cell.x,"y":hover_cell.y,"rotated":host.selection.rotated,"mirrored":host.selection.get("mirrored",false)}
+	var candidate: Dictionary = host.state.drop_pose(host.selection, container, hover_cell)
 	for cell in host.state.item_cells(candidate):
 		if Rect2i(Vector2i.ZERO,bounds).has_point(cell):
 			var ghost := Rect2(cell*cell_size,Vector2.ONE*cell_size).grow(-2)

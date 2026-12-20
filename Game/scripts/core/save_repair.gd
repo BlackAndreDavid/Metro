@@ -40,6 +40,11 @@ static func repair(raw: Dictionary, stations: Array) -> Dictionary:
 		var placed:=false
 		for name in ([preferred] if preferred=="preparation" or preferred.begins_with("furniture:") else [preferred,"locker" if preferred=="bag" else "bag"]):
 			var bounds:Vector2i=validator.grid_size(name)
+			if name=="pocket" and int(raw.version)>=23:
+				var slots := validator.Equipment.pack_pocket(validator,packed[name]+[item])
+				if not slots.is_empty():packed[name]=slots.entries;placed=true;break
+				continue
+			if name == "pocket" and int(raw.version) < 22: bounds = Vector2i(2,2)
 			if name==preferred and validator.fits_item(packed[name],bounds,item.kind,Vector2i(item.x,item.y),item.rotated,item.mirrored):
 				packed[name].append(item);placed=true;break
 			var trial: Array=packed[name].duplicate(true);trial.append(item)

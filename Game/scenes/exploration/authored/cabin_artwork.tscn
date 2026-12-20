@@ -84,11 +84,11 @@ mouse_filter = 2
 [node name="PlayerLayer" type="Node2D" parent="ViewportContainer/Viewport/Root3840/CarriageWorld"]
 
 [node name="Momo" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer" instance=ExtResource("momo")]
-position = Vector2(3060, 1718)
+position = Vector2(2594, 1460)
 
 [node name="Player" parent="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer" instance=ExtResource("8")]
 position = Vector2(2102, 1718)
-scale = Vector2(2.4, 2.4)
+scale = Vector2(2.84, 2.84)
 walk_speed = 432.0
 walk_limits = Vector2(280, 4440)
 animation_speed = 1.5
@@ -143,7 +143,7 @@ mouse_filter = 2
 theme_override_colors/font_color = Color(0.945098, 0.352941, 0.141176, 1)
 theme_override_colors/font_outline_color = Color(0.945098, 0.352941, 0.141176, 0.9)
 theme_override_constants/outline_size = 6
-text = "当前位于： 邮电新村"
+text = "当前位于： 四平路"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -154,7 +154,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.968627, 0.576471, 0.117647, 1)
-text = "当前位于： 邮电新村"
+text = "当前位于： 四平路"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -250,4 +250,5 @@ offset_bottom = 2160.0
 mouse_filter = 2
 texture = ExtResource("6")
 
+[editable path="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer/Momo"]
 [editable path="ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer/Player"]

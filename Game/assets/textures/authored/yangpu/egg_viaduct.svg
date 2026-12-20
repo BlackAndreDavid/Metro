@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="480" viewBox="0 0 1050 480">
+<rect x="0" y="141" width="1050" height="86" rx="0" fill="#7d8881"/>
+<rect x="82" y="203" width="54" height="280" rx="0" fill="#848980"/>
+<rect x="462" y="203" width="54" height="280" rx="0" fill="#848980"/>
+<rect x="842" y="203" width="54" height="280" rx="0" fill="#848980"/>
+<path fill="#779191" d="M3 143Q407 -161 904 143Z"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M23 144l182 -12"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M88 144l158 -35"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M153 144l134 -58"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M218 144l110 -81"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M283 144l86 -104"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M348 144l62 -127"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M413 144l38 -131"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M478 144l14 -131"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M543 144l-10 -127"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M608 144l-34 -104"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M673 144l-58 -81"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M738 144l-82 -58"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M803 144l-106 -35"/>
+<path fill="none" stroke="#bdc3b1" stroke-width="5" d="M868 144l-130 -12"/>
+<path fill="none" stroke="#c8c2aa" stroke-width="8" d="M3 143Q407 -161 904 143M0 141H1050"/>
+<path fill="#747f77" d="M0 149H916Q489 373 0 149Z"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M0 145Q400 293 921 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M102 145Q414 287 872 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M204 145Q428 281 823 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M306 145Q442 275 774 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M408 145Q456 269 725 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M510 145Q470 263 676 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M612 145Q484 257 627 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M714 145Q498 251 578 145"/>
+<path fill="none" stroke="#b1aea0" stroke-width="4" d="M816 145Q512 245 529 145"/>
+</svg>
