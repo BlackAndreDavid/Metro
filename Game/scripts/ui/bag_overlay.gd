@@ -21,7 +21,7 @@ func configure(owner_home: Control) -> void:
 	state = owner_home.state
 	var r := build_viewport(true)
 	_build_panels(r)
-	_hover_cap = add_lbl(r, "HoverCaption", "", Rect2(0, 0, 1120, 110), "Medium", 37, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_hover_cap = add_lbl(r, "HoverCaption", "", Rect2(0, 0, 1120, 110), "Medium", 42, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	_hover_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color("191d29ed")
@@ -83,6 +83,8 @@ func _on_item_hover(entry: Dictionary, card: Rect2, entered: bool, grid: Control
 	_hover_cap.visible = entered
 	if entered:
 		_hover_cap.text = state.item_hint(str(entry.kind))
+		var charge := int(entry.get("charge", entry.get("cell_charge", -1)))
+		if charge >= 0: _hover_cap.text += " · %d%%" % charge
 		_hover_cap.size = Vector2(1100, 200)
 		_hover_cap.size.y = maxf(200, _hover_cap.get_minimum_size().y)
 		var origin: Vector2 = grid.position + card.position - grid.get_scroll_offset()
@@ -95,7 +97,7 @@ func _on_item_hover(entry: Dictionary, card: Rect2, entered: bool, grid: Control
 func _on_item_drop(payload: Dictionary, target: String, cell: Vector2i) -> void:
 	if state.place(payload, target, cell):
 		refresh()
-		SoundEvents.play("item_place_ui")
+		SoundEvents.play("battery_swap" if target == "battery" or payload.source == "battery" else "item_place_ui")
 	else:
 		SoundEvents.play("ui_error")
 

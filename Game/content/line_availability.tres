@@ -1,7 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=3]
+[gd_resource type="Resource" format=3 uid="uid://bieoxjcrso15l"]
 
-[ext_resource type="Script" path="res://scripts/map/line_availability.gd" id="1"]
+[ext_resource type="Script" uid="uid://c2nlhbjry32sn" path="res://scripts/map/line_availability.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-disconnected_lines = PackedInt32Array()
+closed_stations = PackedStringArray("四川北路", "邮电新村")

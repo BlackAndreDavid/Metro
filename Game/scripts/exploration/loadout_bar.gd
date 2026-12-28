@@ -5,7 +5,7 @@ var active: Control
 var suit: Label
 var backpack: Control
 var pocket: Control
-var battery_grid: Control # Legacy callers tolerate this empty reference.
+var battery_grid: Control
 var preparation_mode := false
 var equipment_grids: Array = []
 
@@ -20,8 +20,25 @@ func configure(controller: Control,preparing: bool = false,preparation_cell_size
 	suit=Label.new();suit.custom_minimum_size=Vector2(90,60);suit.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;suit.vertical_alignment=VERTICAL_ALIGNMENT_CENTER;suit.tooltip_text="头盔随所租防护服自动变化。";helmet.add_child(suit)
 	if preparing:row.add_child(positions)
 	backpack=make_position(positions,"backpack","背包",preparation_cell_size if preparing else 20)
-	pocket=make_position(positions,"pocket","口袋",preparation_cell_size if preparing else 26)
+	pocket=make_position(positions,"pocket","手电  ·  扳手  ·  口袋",preparation_cell_size if preparing else 26)
+	if preparing:
+		var keys := Control.new()
+		keys.custom_minimum_size = Vector2(pocket.size.x, 20)
+		pocket.get_parent().add_child(keys)
+		for spec in [["1",0,1],["2",1,3]]:
+			var key := Label.new()
+			key.text = spec[0]
+			key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			key.position.x = spec[1] * preparation_cell_size
+			key.size = Vector2(spec[2] * preparation_cell_size,20)
+			key.add_theme_font_size_override("font_size",14)
+			keys.add_child(key)
 	active=make_position(positions,"active","主动 [空格]",preparation_cell_size if preparing else 26)
+	if preparing:
+		# The legacy multi-car page uses the same physical one-cell slot.
+		battery_grid = make_position(row,"battery","电池",preparation_cell_size)
+		home.battery_panel = battery_grid.get_parent()
+		home.battery_panel.hide()
 	refresh()
 
 func make_position(parent: Control,container: String,title: String,pixels: int) -> Control:
@@ -36,6 +53,7 @@ func make_position(parent: Control,container: String,title: String,pixels: int) 
 
 func refresh() -> void:
 	if home==null:return
+	if preparation_mode and home.state.equipped_flashlight().is_empty(): home.close_battery_slot()
 	home.state.sync_carried_tools()
 	var heavy: bool=home.loadout.get("heavy",false) if preparation_mode else home.state.gear.get("heavy",false)
 	suit.text="加强型\n防护头盔" if heavy else "普通型\n防护头盔"

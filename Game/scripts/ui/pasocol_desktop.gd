@@ -9,6 +9,7 @@ const Rail = preload("res://scripts/cabin_map.gd")
 const MINIMAP_META_PATH := "res://content/pasocol_minimap_meta.json"
 const Motion = preload("res://scripts/ui/ui_motion.gd")
 const JuicyFX = preload("res://scripts/ui/juicy_button_fx.gd")
+const State = preload("res://scripts/cabin_state.gd")
 const ChatView = preload("res://scripts/ui/pasocol_chat_view.gd")
 
 signal open_map_requested
@@ -137,22 +138,25 @@ func _ready() -> void:
 func setup(cabin_state: RefCounted, story_director: Node = null) -> void:
 	if state != null and state.quest_progress_changed.is_connected(_build_todos):
 		state.quest_progress_changed.disconnect(_build_todos)
-	state = cabin_state
-	if story_director != null:
+	if story_director != null or state != cabin_state:
 		_story_ref = story_director
+	state = cabin_state
 	state.quest_progress_changed.connect(_build_todos)
 	if not is_node_ready():
 		await ready
+	refresh_story()
+	_build_mini_map()
+
+
+func refresh_story() -> void:
 	_build_todos()
 	if state.has_story("module"):
 		$DesktopViewportContainer/DesktopViewport/Root3840/ContactIconLabel.text = "联系人" if state.has_story("online") else "安装通讯模块"
 	_build_contacts()
-	_update_contact_icon_dot()
-	_build_mini_map()
 
 
 func is_chat_open() -> bool:
-	return _chat_view != null and _chat_view.visible
+	return is_contact_open() and _chat_view != null and _chat_view.visible
 
 
 func _set_list_visible(show_list: bool) -> void:
@@ -213,10 +217,7 @@ func sync_chat_view(contact_id: String, waiting_action: String, choice_labels: A
 	_chat_view.set_conversation(contact_id, entries, balance, waiting_action, can_resend, added, choice_labels)
 	if highlight_balance:
 		_chat_view.update_balance(balance, true)
-	_build_contacts()
-	_update_contact_icon_dot()
-	# Keep list hidden if actively in chat
-	_set_list_visible(false)
+	_contact_dot.hide()
 
 
 func is_todo_open() -> bool:
@@ -349,7 +350,7 @@ func _style_back_button(btn: Button) -> void:
 
 
 func _build_todos() -> void:
-	var station_name := str(state.station) if state != null else "邮电新村"
+	var station_name := str(state.station) if state != null else State.START_STATION
 	var trips := int(state.successful_trips) if state != null else 0
 	var car_power := float(state.car_power) if state != null else 100.0
 	var car_cap := 500
@@ -363,7 +364,7 @@ func _build_todos() -> void:
 		},
 		{
 			"title": "前往周边站点探索",
-			"sub": "打开线路图前往四平路、江浦路等站（已出站 %d 次）" % trips,
+			"sub": "从本站车门出发，或在导航中查看周边站点（已出站 %d 次）" % trips,
 			"done": trips > 0,
 		},
 		{
@@ -390,21 +391,22 @@ func _render_todos() -> void:
 	var tex_checked := load("res://assets/textures/ui_pasocol/checkbox_checked.png") as Texture2D
 	var tex_unchecked := load("res://assets/textures/ui_pasocol/checkbox_unchecked.png") as Texture2D
 
+	var y := 120.0
 	for i in range(_todo_items.size()):
 		var item: Dictionary = _todo_items[i]
-		var y := 120.0 + float(i) * 100.0
 
 		var title_lbl := Label.new()
 		title_lbl.position = Vector2(32, y)
 		title_lbl.size = Vector2(640, 42)
 		title_lbl.text = str(item.title)
 		title_lbl.add_theme_font_override("font", _f_med_100_36)
+		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title_lbl.add_theme_font_size_override("font_size", 36)
 		title_lbl.add_theme_color_override("font_color", COLOR_INK)
 		_todo_rows_box.add_child(title_lbl)
 
 		var sub_lbl := Label.new()
-		sub_lbl.position = Vector2(34, y + 48.0)
+		sub_lbl.position = Vector2(34, y + maxf(48.0, title_lbl.get_minimum_size().y + 4.0))
 		sub_lbl.size = Vector2(656, 36)
 		sub_lbl.text = str(item.sub)
 		sub_lbl.add_theme_font_override("font", _f_reg_50)
@@ -423,6 +425,7 @@ func _render_todos() -> void:
 		cb_btn.disabled = state.has_story("independent")
 		cb_btn.pressed.connect(_on_toggle_todo_item.bind(i))
 		_todo_rows_box.add_child(cb_btn)
+		y = sub_lbl.position.y + 52.0
 
 
 func _quest_label(parent: Control, value: String, px: int, color: Color, weight: String) -> Label:
@@ -475,6 +478,8 @@ func _render_quests() -> void:
 			var prefix := str(row.tag)+"  " if row.tag in ["1.1","1.2"] else ""
 			_quest_label(text,prefix+str(row.title),34,COLOR_INK,"Medium")
 			var sub := "已完成" if finished else str(row.progress_text)
+			if not finished and not str(row.get("reward", "")).is_empty():
+				sub += "　奖励：" + str(row.reward)
 			_quest_label(text,sub,27,Color("645a70"),"Regular")
 			var check := TextureRect.new()
 			check.name = "Status"
@@ -525,7 +530,7 @@ func _build_contacts() -> void:
 		if not a_logs.is_empty():
 			var last_a: Dictionary = a_logs[-1]
 			a_snippet = str(last_a.get("text", "有事留言")).left(18)
-		var a_unread: bool = not state.has_story("chat_opened/xiao_a")
+		var a_unread: bool = a_logs.is_empty() and not state.has_story("chat_opened/xiao_a")
 		_contacts = [{
 			"id": "xiao_a",
 			"name": "小A",
@@ -542,7 +547,7 @@ func _build_contacts() -> void:
 				x_snippet = str(last_x.get("text", "抚顺路站见")).left(18)
 			elif state.has_story("appointment"):
 				x_snippet = "抚顺路站见"
-			var x_unread: bool = not state.has_story("chat_opened/xinru")
+			var x_unread: bool = x_logs.is_empty() and not state.has_story("chat_opened/xinru")
 			_contacts.append({
 				"id": "xinru",
 				"name": "心如止水",
@@ -562,10 +567,7 @@ func _render_contacts() -> void:
 		rows_container.remove_child(child)
 		child.queue_free()
 
-	var unread_cnt := 0
-	for c in _contacts:
-		if bool(c.unread):
-			unread_cnt += 1
+	var unread_cnt := _count_unread()
 
 	_unread_label.text = "有 %d 条消息未读" % unread_cnt
 	_unread_dot.visible = unread_cnt > 0
@@ -660,7 +662,7 @@ func _on_select_contact(index: int) -> void:
 
 
 func _build_mini_map() -> void:
-	var station_name := str(state.station) if state != null else "邮电新村"
+	var station_name := str(state.station) if state != null else State.START_STATION
 	_mini_map_header.text = "当前位于：%s" % station_name
 
 	for child in _mini_map_world.get_children():

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="221" height="82" viewBox="0 0 221 82">
+<g transform="translate(0 8) scale(1)">
+<circle cx="20" cy="53" r="18" fill="#2d4040"/>
+<circle cx="68" cy="53" r="18" fill="#2d4040"/>
+<circle cx="20" cy="53" r="14" fill="#899380"/>
+<circle cx="68" cy="53" r="14" fill="#899380"/>
+<path fill="none" stroke="#b3813c" stroke-width="4" d="M20 53l6 -25 16 24 25 -1 -8 -24 -33 1 -1 -8h-8M45 51L58 16h12"/>
+<rect x="14" y="16" width="16" height="5" rx="0" fill="#2d4040"/>
+</g>
+<g transform="translate(65 8) scale(1)">
+<circle cx="20" cy="53" r="18" fill="#2d4040"/>
+<circle cx="68" cy="53" r="18" fill="#2d4040"/>
+<circle cx="20" cy="53" r="14" fill="#899380"/>
+<circle cx="68" cy="53" r="14" fill="#899380"/>
+<path fill="none" stroke="#a5533d" stroke-width="4" d="M20 53l6 -25 16 24 25 -1 -8 -24 -33 1 -1 -8h-8M45 51L58 16h12"/>
+<rect x="14" y="16" width="16" height="5" rx="0" fill="#2d4040"/>
+</g>
+<g transform="translate(130 8) scale(1)">
+<circle cx="20" cy="53" r="18" fill="#2d4040"/>
+<circle cx="68" cy="53" r="18" fill="#2d4040"/>
+<circle cx="20" cy="53" r="14" fill="#899380"/>
+<circle cx="68" cy="53" r="14" fill="#899380"/>
+<path fill="none" stroke="#b3813c" stroke-width="4" d="M20 53l6 -25 16 24 25 -1 -8 -24 -33 1 -1 -8h-8M45 51L58 16h12"/>
+<rect x="14" y="16" width="16" height="5" rx="0" fill="#2d4040"/>
+</g>
+</svg>

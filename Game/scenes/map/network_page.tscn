@@ -182,7 +182,7 @@ layout_mode = 0
 offset_left = 2720.0
 offset_top = 446.0
 offset_right = 3668.0
-offset_bottom = 798.0
+offset_bottom = 785.0
 horizontal_scroll_mode = 0
 
 [node name="DemandList" type="VBoxContainer" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel/DemandScroll"]
@@ -208,7 +208,7 @@ layout_mode = 0
 offset_left = 2720.0
 offset_top = 928.0
 offset_right = 3668.0
-offset_bottom = 1266.0
+offset_bottom = 1267.0
 horizontal_scroll_mode = 0
 
 [node name="StockList" type="VBoxContainer" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel/StockScroll"]
@@ -303,6 +303,17 @@ theme_override_constants/line_spacing = 11
 theme_override_font_sizes/font_size = 36
 text = ""
 autowrap_mode = 3
+
+[node name="EmergencyButton" type="Button" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
+visible = false
+layout_mode = 0
+offset_left = 2817.0
+offset_top = 1710.0
+offset_right = 3579.0
+offset_bottom = 1812.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "应急补电"
 
 [node name="MoveButton" type="TextureButton" parent="InfoPanelViewportContainer/InfoPanelViewport/InfoPanel"]
 layout_mode = 0

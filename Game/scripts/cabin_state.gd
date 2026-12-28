@@ -6,7 +6,7 @@ const Markets = preload("res://scripts/cabin_markets.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
 const SaveSummary = preload("res://scripts/core/save_summary.gd")
-const START_STATION := "邮电新村"
+const START_STATION := "四平路"
 const SMALL := Vector2i(5, 4)
 const LARGE := Vector2i(6, 5)
 const LOCKER := Vector2i(12, 7)
@@ -30,7 +30,7 @@ const RARITY := {
 const RARITY_NAMES := ["普通", "少见", "稀有", "珍稀"]
 const RARITY_COLORS := [Color("60cf98"), Color("f3ce57"), Color("ff914c"), Color("fa5864")]
 const EPOCH := "2026-07-11T00:00:00"
-const CABIN_SAVE_VERSION := 21
+const CABIN_SAVE_VERSION := 23
 const ItemCatalog = preload("res://scripts/items/item_catalog.gd")
 static var ITEM_DEFINITIONS: Dictionary = {}
 const MAX_CARRIAGES := 3
@@ -40,6 +40,7 @@ const EXTRA_DAILY_COST := 2.0
 
 const CAR_CAPACITY := 500.0
 const CAR_START_POWER := 100.0
+const HEAVY_DEPOSIT := 200
 const ACCOUNT_START_POWER := 100.0
 const STATION_CHARGE_CAP := 200
 const TRAVEL_COST_PER_STOP := 30
@@ -50,10 +51,24 @@ const FLASHLIGHT_DRAIN_PER_SECOND := 5.0
 const NO_CELL := -1
 const TRIP_LIMIT_SECONDS := 90
 const BLACKOUT_INTERVAL := 5
+const EMERGENCY_RATE := 2.0
+const REPAIR_BULLETIN := "十号线、八号线与十八号线，部分路段积水堵塞，正在抢修中。"
+const MAIL_BULLETIN := "民生简讯｜本市与东北地区部分安置区恢复民用邮件往来，首批开放地区名单详见各站通信所公告。"
+const MAIL_DAYS := 3
+# 每天抽取一项。播报和实际交易共用同一涨跌幅。
+const MARKET_EVENTS := [
+	{"kind": "copper", "percent": 10, "cause": "排水泵站加紧抢修"},
+	{"kind": "meds", "percent": 10, "cause": "江浦路医疗站增补储备"},
+	{"kind": "circuit", "percent": 10, "cause": "南线通信设备集中检修"},
+	{"kind": "steel_plate", "percent": -10, "cause": "国权路站回收了一批废旧车厢"},
+	{"kind": "book", "percent": -10, "cause": "复旦大学站开放旧书库"},
+	{"kind": "tire", "percent": 10, "cause": "地面运输队集中换胎"},
+]
 
 var carriage_count := 1
 var station := START_STATION
 const PREPARATION := Vector2i(8, 6)
+const EQUIPMENT_ROW := Vector2i(6, 1)
 const TOOL_CAPABILITIES := {"flashlight":"light", "crowbar":"crowbar", "wrench":"wrench", "large_backpack":"wide"}
 var preparation: Array[Dictionary] = []
 var storage_sizes: Dictionary = {}
@@ -92,7 +107,14 @@ func story_pause(frozen: bool) -> void:
 	elif not frozen and story_clock_ms >= 0:
 		if trip_active: trip_deadline_ms += now - story_clock_ms
 		story_clock_ms = -1
-var installed_charge := FULL_CHARGE
+# Charge belongs to the lamp. Storing it or equipping another one must not transfer the cell.
+var installed_charge: int:
+	get:
+		return int(equipped_flashlight().get("cell_charge", NO_CELL))
+	set(value):
+		var lamp := equipped_flashlight()
+		if not lamp.is_empty():
+			lamp.cell_charge = value
 var flashlight_on := false
 var flashlight_drain := 0.0
 var trip_deadline_ms := 0
@@ -117,7 +139,6 @@ func _init() -> void:
 	backpack_item={"id":0,"kind":"small_backpack","x":0,"y":0,"rotated":false,"mirrored":false}
 	account = ACCOUNT_START_POWER
 	give_starter_supplies()
-	add_supply("computer", "locker")
 	give_preparation_tools()
 	backpack_item.id=next_id;next_id+=1
 
@@ -130,13 +151,44 @@ func date_text(extra_days: int = 0) -> String:
 func weather() -> String:
 	return ["阴", "小雨", "雾", "晴"][(day - 1) % 4]
 
-func news() -> String:
-	var text := super.news().replace("收购价", "今日报价")
+func market_event() -> Dictionary:
+	return MARKET_EVENTS[station_roll("", "daily_market", MARKET_EVENTS.size() - 1)]
+
+func market_multiplier(kind: String) -> float:
+	var event := market_event()
+	return 1.0 + float(event.percent) / 100.0 if event.kind == kind else 1.0
+
+func news_charger() -> String:
+	# 只播报当前试玩区能到达的常规充电站。
+	var stations := Markets.CHARGERS.filter(func(place): return Markets.STATION_OVERRIDES.has(place))
+	if stations.is_empty(): stations = Markets.CHARGERS
+	return stations[station_roll("", "daily_charger", stations.size() - 1)]
+
+func power_news() -> String:
 	if is_blackout():
-		return text + "\n今日全线停电，充电站暂停，满电七号电池涨价 50%。"
+		return "今日全线停电，充电站暂停，满电七号电池涨价 50%。"
 	if is_blackout(1):
-		return text + "\n明日计划停电，可提前充满备用电池。"
-	return text
+		return "明日计划停电，可提前充满备用电池。"
+	var location := news_charger()
+	var station_name := location if location.ends_with("站") else location + "站"
+	var supply := daily_charger_supply(location)
+	if supply == 0:
+		return "%s今日无可用充电配额。" % station_name
+	var status := "供电平稳"
+	if supply < TRAVEL_COST_PER_STOP * 2:
+		status = "供电紧张"
+	elif supply >= STATION_CHARGE_CAP * 0.75:
+		status = "供电充足"
+	return "%s%s，今日充电配额 %d 度。" % [station_name, status, supply]
+
+func news() -> String:
+	var event := market_event()
+	var change := "上涨" if event.percent > 0 else "下跌"
+	var quote := "%s，%s报价%s%d%%。" % [event.cause, item_name(event.kind), change, absi(event.percent)]
+	var lines := PackedStringArray([quote, power_news(), REPAIR_BULLETIN])
+	if day <= MAIL_DAYS:
+		lines.append(MAIL_BULLETIN)
+	return "\n".join(lines)
 
 func is_blackout(extra_days: int = 0) -> bool:
 	return (day + extra_days) % BLACKOUT_INTERVAL == 0
@@ -146,19 +198,21 @@ func tutorial_charge(location: String) -> bool:
 
 func has_charger(location: String) -> bool:
 	if tutorial_charge(location): return true
-	return location in Markets.CHARGERS
+	return location in Markets.CHARGERS and Rail.station_open(location)
 
 func station_roll(location: String, purpose: String, maximum: int) -> int:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([world_seed, day, location, purpose])
 	return rng.randi_range(0, maximum)
 
+func daily_charger_supply(location: String) -> int:
+	return station_roll(location, "charger", roundi(STATION_CHARGE_CAP / 10.0)) * 10
+
 func charger_stock(location: String) -> float:
 	if tutorial_charge(location): return STATION_CHARGE_CAP
 	if is_blackout() or not has_charger(location):
 		return 0.0
-	var daily_supply := station_roll(location, "charger", roundi(STATION_CHARGE_CAP / 10.0)) * 10
-	return maxf(0.0, daily_supply - float(charger_used.get(location, 0.0)))
+	return maxf(0.0, daily_charger_supply(location) - float(charger_used.get(location, 0.0)))
 
 func car_charge_limit() -> float:
 	return minf(charger_stock(station), CAR_CAPACITY - car_power)
@@ -176,13 +230,35 @@ func charge_car(requested: float) -> float:
 	charger_used[station] = float(charger_used.get(station, 0.0)) + amount
 	return amount
 
+# 电贩子按实际补入的车电收费，不占充电站配额。
+func emergency_quote(requested: float) -> Dictionary:
+	if trip_active or not game_over_reason.is_empty() or not is_finite(requested) or requested <= 0:
+		return {}
+	var amount := minf(snappedf(requested, 0.1), CAR_CAPACITY - car_power)
+	if amount < 0.05: return {}
+	var cost := snappedf(amount * EMERGENCY_RATE, 0.1)
+	return {"amount": amount, "cost": cost, "debt": credit_shortfall(cost)}
+
+func route_shortfall(destination: String) -> float:
+	if not tutorial_allows_travel(destination): return 0.0
+	var cost := extraction_cost(destination)
+	if cost <= 0 or cost > CAR_CAPACITY: return 0.0
+	return maxf(0.0, cost - car_power)
+
+func buy_emergency_power(requested: float) -> float:
+	var quote := emergency_quote(requested)
+	if quote.is_empty(): return 0.0
+	spend_or_owe(quote.cost)
+	car_power = minf(CAR_CAPACITY, car_power + quote.amount)
+	return quote.amount
+
 func tutorial_allows_travel(destination: String) -> bool:
 	if not story.get("enabled", false) or has_story("independent"):
 		return true
 	return story.get("node", "") == "B10" and destination == AutoRepair.STATION and station != destination
 
 func travel_to(destination: String, steps: int) -> bool:
-	if not tutorial_allows_travel(destination):
+	if not Rail.station_open(destination) or not tutorial_allows_travel(destination):
 		return false
 	var cost := steps * travel_cost_per_stop()
 	if trip_active or not game_over_reason.is_empty() or destination == station or cost <= 0 or car_power < cost:
@@ -256,7 +332,8 @@ func entries(container: String) -> Array[Dictionary]:
 	return locker if container == "locker" else inventory
 
 func grid_size(container: String) -> Vector2i:
-	if container in ["pocket","active"]:return Vector2i(2,2)
+	if container == "pocket": return EQUIPMENT_ROW
+	if container == "active": return Vector2i(2, 2)
 	if container=="backpack":return Vector2i(3,4)
 	if container == "battery":
 		return Vector2i.ONE
@@ -328,6 +405,29 @@ func picked(container: String, id: int) -> Dictionary:
 		return {} if kind.is_empty() else {"kind": kind, "rotated": false}
 	return find_entry(container, id)
 
+func equipped_flashlight() -> Dictionary:
+	for item in pocket:
+		if item.kind == "flashlight": return item
+	return {}
+
+# Use the same orientation for drop previews, validation and placement in the single-row strip.
+func drop_pose(selection: Dictionary, target: String, cell: Vector2i) -> Dictionary:
+	var kind: String = picked(selection.source, selection.id).get("kind", "")
+	if kind.is_empty(): return {}
+	var rotated: bool = selection.get("rotated", false)
+	if target == "pocket" and kind == "flashlight":
+		rotated = false
+	elif target == "pocket" and kind == "wrench":
+		rotated = true
+		if cell.x >= Equipment.WRENCH_X and cell.x < Equipment.SPARE_X: cell.x = Equipment.WRENCH_X
+	elif target == "pocket" and EQUIPMENT_ROW.x > cell.x and cell.x >= 0:
+		var shape := footprint(kind, rotated)
+		if shape.y > 1 and shape.x == 1:
+			rotated = not rotated
+			shape = footprint(kind, rotated)
+		cell.x = mini(cell.x, EQUIPMENT_ROW.x - shape.x)
+	return {"kind":kind, "x":cell.x, "y":cell.y, "rotated":rotated, "mirrored":selection.get("mirrored",false)}
+
 func can_place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if not valid_container(target) or not valid_container(selection.get("source",""),true) or trip_active and (is_base_container(target) or is_base_container(selection.source)):
 		return false
@@ -342,11 +442,13 @@ func can_place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if source=="backpack" and not inventory.is_empty():return false
 	if source=="backpack" and target=="bag":return false
 	if target == "battery":
-		return source == "bag" and entry.kind == "aaa" and cell == Vector2i.ZERO
-	if source == "battery" and target != "bag":
+		return not equipped_flashlight().is_empty() and source in ["bag","locker","pocket","preparation"] and entry.kind == "aaa" and cell == Vector2i.ZERO
+	if source == "battery" and target not in ["bag","locker","pocket","preparation"]:
 		return false
-
-	return fits_item(entries(target),grid_size(target),entry.kind,cell,selection.rotated,selection.get("mirrored",entry.get("mirrored",false)),id if source==target else -1)
+	var pose := drop_pose(selection, target, cell)
+	if target == "pocket" and not Equipment.pocket_slot(entry.kind, Vector2i(pose.x,pose.y), pose.rotated):
+		return false
+	return fits_item(entries(target),grid_size(target),entry.kind,Vector2i(pose.x,pose.y),pose.rotated,pose.mirrored,id if source==target else -1)
 
 func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if not can_place(selection, target, cell):
@@ -356,16 +458,18 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	var id: int = selection.id
 	var entry := picked(source, id)
 	if target == "battery":
-		install_battery(entry)
+		install_battery(entry, source)
 		return true
 	if source == "battery":
 		var spare := make_entry("aaa", cell, selection.rotated)
 		spare.mirrored=selection.get("mirrored",false)
 		spare.charge = installed_charge
-		inventory.append(spare)
+		entries(target).append(spare)
 		installed_charge = NO_CELL
 		flashlight_on = false
+		flashlight_drain = 0.0
 		return true
+	var pose := drop_pose(selection, target, cell)
 	if source == "ground":
 		var key := collection_key(id)
 		if not collected.has(key):
@@ -379,9 +483,9 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		else: entries(source).erase(entry)
 	if source != target:
 		entries(target).append(entry)
-	entry.x = cell.x
-	entry.y = cell.y
-	entry.rotated = selection.rotated
+	entry.x = pose.x
+	entry.y = pose.y
+	entry.rotated = pose.rotated
 	entry.mirrored = selection.get("mirrored",entry.get("mirrored",false))
 	if source in ["backpack","pocket","active","bag","preparation"] or target in ["backpack","pocket","active","bag","preparation"]: sync_carried_tools()
 	elif trip_active and gear.get("inventory_tools",false): sync_carried_tools()
@@ -414,9 +518,14 @@ func enroll_auto_repair(level: int) -> String:
 	quest_progress_changed.emit()
 	return ""
 
-func toggle_wrench() -> void:
-	if trip_active and gear.get("wrench", false):
-		gear.wrench_equipped = not gear.wrench_equipped
+func has_wrench() -> bool:
+	return cargo_has_tool(pocket, "wrench") or cargo_has_tool(inventory, "wrench")
+
+func equip_wrench() -> String:
+	if cargo_has_tool(pocket, "wrench"): return ""
+	for item in inventory:
+		if item.kind == "wrench": return auto_place({"source":"bag", "id":item.id}, "pocket")
+	return "未携带扳手。"
 
 func vehicle_part_taken(vehicle_id: String, kind: String) -> bool:
 	return kind in collected.get("vehicle/" + vehicle_id, [])
@@ -424,8 +533,8 @@ func vehicle_part_taken(vehicle_id: String, kind: String) -> bool:
 func salvage_vehicle_part(vehicle_id: String, kind: String) -> String:
 	if not trip_active or remaining_ms() == 0:
 		return "外出时间已用完。"
-	if not gear.get("wrench_equipped", false):
-		return "需要装备扳手。"
+	if not has_wrench():
+		return "需要随身携带扳手。"
 	var level := AutoRepair.required_level(kind)
 	if level == 0 or auto_repair_level < level:
 		return "尚未掌握这项拆解。"
@@ -509,6 +618,10 @@ func purchase(kind: String) -> String:
 	record_trade("stock", kind)
 	return ""
 
+func trade_item(id: int, container: String = "locker") -> Dictionary:
+	var entry := find_entry(container, id)
+	return find_entry("bag", id) if container == "locker" and entry.is_empty() else entry
+
 func preview_container_trade(buy_kinds: Array, sell_ids: Array, container: String = "locker") -> Dictionary:
 	var result := {
 		"buy_total": 0.0,
@@ -529,16 +642,15 @@ func preview_container_trade(buy_kinds: Array, sell_ids: Array, container: Strin
 	var sell_counts := {}
 	var seen_sell := {}
 	var sell_total := 0.0
-	var sell_entries: Array[Dictionary] = []
 	for raw_id in sell_ids:
 		var id := int(raw_id)
 		if seen_sell.has(id):
 			result.problem = "卖出盘存在重复物品。"
 			return result
 		seen_sell[id] = true
-		var entry := find_entry(container, id)
+		var entry := trade_item(id, container)
 		if entry.is_empty():
-			result.problem = "储物柜中找不到待出售物品。"
+			result.problem = "找不到待出售的物品。"
 			return result
 		var offer := market_offer("demand", entry.kind, station, int(entry.get("charge", FULL_CHARGE)))
 		if offer.is_empty():
@@ -549,8 +661,7 @@ func preview_container_trade(buy_kinds: Array, sell_ids: Array, container: Strin
 			result.problem = "本站今日%s收购额度已满。" % item_name(entry.kind)
 			return result
 		sell_total += float(offer.price)
-		sell_entries.append(entry)
-		result.sell_items.append({"id": id, "kind": entry.kind, "price": float(offer.price)})
+		result.sell_items.append({"source": "bag" if entry in inventory else container, "id": id, "kind": entry.kind, "price": float(offer.price)})
 
 	var buy_counts := {}
 	var buy_total := 0.0
@@ -597,9 +708,9 @@ func commit_container_trade(buy_kinds: Array, sell_ids: Array, container: String
 		return quote
 	var old_debt := debt
 	for item in quote.sell_items:
-		var entry := find_entry(container, int(item.id))
+		var entry := find_entry(item.source, int(item.id))
 		if not entry.is_empty():
-			entries(container).erase(entry)
+			entries(item.source).erase(entry)
 			record_trade("demand", entry.kind)
 	for item in quote.buy_items:
 		add_supply(str(item.kind), container)
@@ -617,10 +728,12 @@ func commit_container_trade(buy_kinds: Array, sell_ids: Array, container: String
 		added_debt = snappedf(debt - before_buy_debt, 0.1)
 	quote.repaid = snappedf(repaid, 0.1)
 	quote.added_debt = added_debt
+	sync_carried_tools()
 	quote.old_debt = old_debt
 	return quote
 
 func first_free_placement(kind: String, container: String, mirrored:bool=false) -> Dictionary:
+	if container == "pocket": return Equipment.pocket_space(self,pocket,ItemCatalog.runtime_id(kind),mirrored)
 	return Storage.first_free(ITEM_DEFINITIONS,entries(container),grid_size(container),ItemCatalog.runtime_id(kind),mirrored)
 
 func add_supply(kind: String, container: String) -> bool:
@@ -673,26 +786,28 @@ func spare_battery() -> Dictionary:
 	return best
 
 func replace_battery() -> String:
+	if equipped_flashlight().is_empty(): return "请先装备手电筒。"
 	var entry := spare_battery()
 	if entry.is_empty():
 		return "背包里没有电量更高的可用七号电池。"
 	install_battery(entry)
 	return ""
 
-func install_battery(entry: Dictionary) -> void:
+func install_battery(entry: Dictionary, source: String = "bag") -> void:
+	if equipped_flashlight().is_empty() or entry.get("kind") != "aaa" or entry not in entries(source): return
 	var replacement: int = entry.charge
 	if installed_charge == NO_CELL:
-		inventory.erase(entry)
+		entries(source).erase(entry)
 	else:
 		entry.charge = installed_charge
 	installed_charge = replacement
-	if installed_charge == 0:
-		flashlight_on = false
+	flashlight_drain = 0.0
+	if installed_charge <= 0: flashlight_on = false
 
 func toggle_flashlight() -> String:
 	if not trip_active or remaining_ms() == 0:
 		return "外出时间已用完。"
-	if gear.get("inventory_tools",false) and not carried_tools().light:return "没有携带手电筒。"
+	if equipped_flashlight().is_empty(): return "请先将手电筒放入装备栏。"
 	if installed_charge <= 0:
 		return "手电筒没有电，请装入有电的七号电池。"
 	flashlight_on = not flashlight_on
@@ -700,6 +815,9 @@ func toggle_flashlight() -> String:
 
 func tick_flashlight(delta: float) -> void:
 	if not trip_active or not flashlight_on:
+		return
+	if installed_charge <= 0:
+		flashlight_on = false
 		return
 	flashlight_drain += delta * FLASHLIGHT_DRAIN_PER_SECOND
 	var spent := mini(floori(flashlight_drain + 0.000001), installed_charge)
@@ -714,22 +832,39 @@ func battery_fill_cost(charge_level: int) -> float:
 		return 0.0
 	return ceilf((FULL_CHARGE - charge_level) * BATTERY_FILL_COST / FULL_CHARGE)
 
+func rechargeable_cells() -> Array[Dictionary]:
+	var cells: Array[Dictionary] = []
+	if installed_charge != NO_CELL:
+		cells.append({"title": "手电筒电池", "id": NO_CELL, "charge": installed_charge})
+	for source in ["bag", "locker", "pocket"]:
+		var number := 0
+		for entry in entries(source):
+			var lamp: bool = entry.kind == "flashlight"
+			if lamp and (source == "pocket" or entry.get("cell_charge", NO_CELL) == NO_CELL): continue
+			if not lamp and entry.kind != "aaa": continue
+			number += 1
+			var location: String = {"bag":"背包", "locker":"储物柜", "pocket":"装备"}[source]
+			var title := "%s · %s %d" % [location, "手电筒" if lamp else "七号电池", number]
+			cells.append({"title":title, "id":entry.id, "charge":entry.cell_charge if lamp else entry.charge, "source":source})
+	return cells
+
 func recharge_battery(id: int) -> String:
 	if trip_active or not game_over_reason.is_empty():
 		return "返回车厢后可给电池充电。"
-	var entry := find_entry("bag", id) if id != NO_CELL else {}
-	var charge_level := installed_charge if id == NO_CELL else int(entry.get("charge", NO_CELL))
-	var cost := battery_fill_cost(charge_level)
-	if cost <= 0.0:
-		return "这节电池无需充电。"
-	if car_power < cost:
-		return "车内储电不足。"
-	car_power -= cost
-	if id == NO_CELL:
-		installed_charge = FULL_CHARGE
-	else:
-		entry.charge = FULL_CHARGE
-	return ""
+	for cell in rechargeable_cells():
+		if id != cell.id: continue
+		var cost := battery_fill_cost(cell.charge)
+		if cost <= 0.0: return "这节电池无需充电。"
+		if car_power < cost: return "车内储电不足。"
+		car_power -= cost
+		if id == NO_CELL:
+			installed_charge = FULL_CHARGE
+			flashlight_drain = 0.0
+		else:
+			var entry := find_entry(cell.source, id)
+			entry["charge" if entry.kind == "aaa" else "cell_charge"] = FULL_CHARGE
+		return ""
+	return "未找到电池。"
 
 func next_day() -> void:
 	super.next_day()
@@ -761,23 +896,34 @@ func leave_trip_shelter() -> void:
 func suit_rent(heavy: bool) -> int:
 	return 50 if heavy else 30
 
+const HIGH_RADIATION_NOTICE := "高辐射区需要高级防护服。"
+
+func radiation_blocked(location: String, heavy: bool) -> bool:
+	return not heavy and Rail.STATIONS.has(location) and Rail.station_info(location).radiation >= 3
+
 func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> String:
 	if trip_active or not game_over_reason.is_empty():
 		return "已经出发。"
 	loadout = loadout.duplicate(true)
-	if loadout.get("inventory_tools",false):loadout.merge(carried_tools(),true)
-	if not loadout.get("inventory_tools",false) and (not loadout.get("light", false) or installed_charge <= 0):
-		return "出站必须带手电筒并装入有电的七号电池。"
-	if radiation >= 3 and not loadout.heavy:
-		return "高辐射区需要加强防护服。"
+	if loadout.get("inventory_tools",false):
+		loadout.merge(carried_tools(),true)
+	else:
+		loadout.light = not equipped_flashlight().is_empty()
+	var heavy := bool(loadout.get("heavy", false))
+	if (radiation >= 3 and not heavy) or radiation_blocked(station, heavy) or radiation_blocked(loot_station, heavy):
+		return HIGH_RADIATION_NOTICE
 	var packed:=Equipment.pack(self,inventory,bag_size())
 	if packed.is_empty():return "已装备背包无法容纳这些物品，请先转移到仓库或口袋。"
+	var deposit := HEAVY_DEPOSIT if loadout.get("heavy", false) else 0
+	if account < deposit: return "高级防护服押金需要账户余额 %d 度。" % deposit
 	inventory.assign(packed.entries)
 	loadout.wide=bag_size()==LARGE
+	account -= deposit
+	loadout.deposit = deposit
 	spend_or_owe(suit_rent(bool(loadout.get("heavy", false))))
 	gear = loadout.duplicate()
-	gear.wrench = auto_repair_level > 0 and loadout.get("wrench", false)
-	gear.wrench_equipped = gear.wrench
+	gear.wrench = has_wrench()
+	gear.wrench_equipped = cargo_has_tool(pocket, "wrench")
 	trip_loot_station = station if loot_station.is_empty() else loot_station
 	var loot_radiation: int = radiation if loot_station.is_empty() else Rail.station_info(loot_station).radiation
 	trip_loot = roll_loot(loot_radiation, gear.crowbar, trip_loot_station)
@@ -791,7 +937,9 @@ func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> S
 	trip_deadline_ms = Time.get_ticks_msec() + trip_limit() * 1000
 	return ""
 
-func end_trip() -> void:
+func end_trip(return_suit := true) -> void:
+	if trip_active and return_suit:
+		account = snappedf(account + int(gear.get("deposit", 0)), 0.1)
 	story_clock_ms = -1
 	trip_active = false
 	flashlight_on = false
@@ -805,16 +953,15 @@ func end_trip() -> void:
 func fail_trip() -> int:
 	if not trip_active:
 		return 0
-	var fee := 500 if gear.heavy else 300
-	spend_or_owe(fee)
+	var deposit := int(gear.get("deposit", 0))
 	inventory.clear()
 	if not story.get("enabled", false): pocket.clear()
 	backpack_item.clear()
 	active_item.clear()
 	installed_charge = NO_CELL
 	flashlight_drain = 0.0
-	end_trip()
-	return fee
+	end_trip(false)
+	return deposit
 
 func survival_after_day() -> Dictionary:
 	var overdue_days := days_in_debt + 1 if debt > 0.0 else 0
@@ -885,7 +1032,6 @@ func write_save(path: String, data: Dictionary) -> Error:
 	return err
 
 func restore_vitals(data: Dictionary) -> void:
-	installed_charge = int(data.get("installed_charge", FULL_CHARGE))
 	debt = float(data.get("debt", 0.0))
 	days_in_debt = int(data.get("days_in_debt", 0))
 	days_without_water = 0
@@ -918,7 +1064,8 @@ func valid_car_state(data: Dictionary) -> bool:
 		return false
 	for location in used:
 		var amount: Variant = used[location]
-		if not has_charger(location) or not (amount is float or amount is int):
+		# 同济的教学配额用完后仍要能读回当日的用量记录。
+		if (location != AutoRepair.STATION and location not in Markets.CHARGERS) or not (amount is float or amount is int):
 			return false
 		if not is_finite(amount) or amount < 0 or amount > STATION_CHARGE_CAP:
 			return false
@@ -979,16 +1126,19 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	if version>=20:
 		if not data.get("backpack_item") is Dictionary:return false
 		if not data.backpack_item.is_empty():
-			var checked:=read_cargo([data.backpack_item],Vector2i(3,4))
+			var checked:=read_cargo([data.backpack_item],Vector2i(3,4), version < 23)
 			if checked.is_empty() or not Equipment.is_storage(checked.entries[0].kind,ITEM_DEFINITIONS):return false
 			loaded_backpack=checked.entries[0]
-		loaded_pocket=read_cargo(data.get("pocket"),Vector2i(2,2))
+		loaded_pocket = read_cargo(data.get("pocket"), EQUIPMENT_ROW if version >= 22 else Vector2i(2,2), version < 23)
 		if loaded_pocket.is_empty():return false
-	var loaded_bag := read_cargo(data.get("bag"), Equipment.capacity(loaded_backpack,ITEM_DEFINITIONS) if version>=20 else LARGE if data.wide else SMALL)
-	var loaded_locker := read_cargo(data.get("locker"),Vector2i(loaded_sizes.locker[0],loaded_sizes.locker[1]) if loaded_sizes.has("locker") else LOCKER)
+		if version >= 23:
+			for item in loaded_pocket.entries:
+				if not Equipment.pocket_slot(item.kind, Vector2i(item.x,item.y), item.rotated): return false
+	var loaded_bag := read_cargo(data.get("bag"), Equipment.capacity(loaded_backpack,ITEM_DEFINITIONS) if version>=20 else LARGE if data.wide else SMALL, version < 23)
+	var loaded_locker := read_cargo(data.get("locker"),Vector2i(loaded_sizes.locker[0],loaded_sizes.locker[1]) if loaded_sizes.has("locker") else LOCKER, version < 23)
 	if loaded_bag.is_empty() or loaded_locker.is_empty():
 		return false
-	var loaded_preparation := read_cargo(data.get("preparation"),Vector2i(loaded_sizes.preparation[0],loaded_sizes.preparation[1]) if loaded_sizes.has("preparation") else PREPARATION) if version >= 17 else {"entries":[]}
+	var loaded_preparation := read_cargo(data.get("preparation"),Vector2i(loaded_sizes.preparation[0],loaded_sizes.preparation[1]) if loaded_sizes.has("preparation") else PREPARATION, version < 23) if version >= 17 else {"entries":[]}
 	if loaded_preparation.is_empty():return false
 	if version>=19:
 		if not data.get("technologies",{}) is Dictionary:return false
@@ -1001,7 +1151,7 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 		if not raw_active.is_empty():
 			if not ITEM_DEFINITIONS.has(raw_active.get("kind")) or not raw_active.get("rotated") is bool: return false
 			var active_bounds := Vector2i(2,2) if version>=20 else footprint(raw_active.kind,raw_active.rotated)
-			var active_check := read_cargo([raw_active],active_bounds)
+			var active_check := read_cargo([raw_active],active_bounds, version < 23)
 			if active_check.is_empty() or active_check.entries.size() != 1: return false
 			loaded_active = active_check.entries[0]
 	inventory.assign(loaded_bag.entries)
@@ -1011,8 +1161,14 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	preparation.assign(loaded_preparation.entries)
 	storage_sizes=loaded_sizes
 	technologies=data.get("technologies",{}).duplicate()
-	if not restore_legacy_storage(data.get("furniture_storage",{})):return false
 	active_item = loaded_active
+	if version < 23 and not _resize_old_tools(int(version)): return false
+	if not restore_legacy_storage(data.get("furniture_storage",{})):return false
+	# The cabin computer is a fixed terminal, not portable loot.
+	for cargo in [locker, inventory, preparation, pocket]:
+		for i in range(cargo.size() - 1, -1, -1):
+			if cargo[i].kind == "computer": cargo.remove_at(i)
+	if active_item.get("kind") == "computer": active_item.clear()
 	# Reissue runtime IDs across both grids after validating the saved placements.
 	next_id = 1
 	for entry in inventory+pocket+all_base_cargo()+([active_item] if not active_item.is_empty() else [])+([backpack_item] if not backpack_item.is_empty() else []):
@@ -1042,7 +1198,8 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	if version < 17: give_preparation_tools()
 	carriage_count = int(data.carriage_count) if version >= 4 else 1
 	base_name = str(data.get("base_name", "未命名基地"))
-	station = data.station
+	# 旧档停在封闭区间时免费回到起点，已用充电配额等历史数据仍可读取。
+	station = START_STATION if data.station in Rail.LINE_AVAILABILITY.closed_stations else data.station
 	wide_bag = data.wide
 	account = balance
 	day = int(data.day)
@@ -1055,7 +1212,7 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 		car_power = CAR_START_POWER
 		world_seed = hash([station, day, account]) & 0xffffffff
 		charger_used.clear()
-	end_trip()
+	end_trip(false)
 	collected.clear()
 	market_usage.clear()
 	story = progress.duplicate(true)
@@ -1064,13 +1221,25 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	restore_vitals({} if needs_upgrade else data)
 	if needs_upgrade:
 		give_starter_supplies()
+	if version < 22 and not _migrate_equipment(int(data.get("installed_charge", NO_CELL))): return false
 	sync_carried_tools()
 	return true
 
 func valid_index(value: Variant, minimum: int, maximum: int) -> bool:
 	return (value is float or value is int) and is_finite(value) and value == floor(value) and value >= minimum and value <= maximum
 
-func read_cargo(raw: Variant, bounds: Vector2i) -> Dictionary:
+func read_cargo(raw: Variant, bounds: Vector2i, legacy_sizes := false) -> Dictionary:
+	var result := _decode_cargo(raw, bounds, ITEM_DEFINITIONS)
+	if not result.is_empty() or not legacy_sizes: return result
+	# Check old coordinates against the former footprints before relocating larger items.
+	var former := ITEM_DEFINITIONS.duplicate()
+	for kind in ["wrench", "steel_plate", "large_backpack"]:
+		var old_item := preload("res://scripts/items/item_definition.gd").new()
+		old_item.inventory_size = {"wrench":Vector2i(1,2), "steel_plate":Vector2i(3,1), "large_backpack":Vector2i(2,2)}[kind]
+		former[kind] = old_item
+	return _decode_cargo(raw, bounds, former)
+
+func _decode_cargo(raw: Variant, bounds: Vector2i, definitions: Dictionary) -> Dictionary:
 	if not raw is Array:
 		return {}
 	var cargo: Array[Dictionary] = []
@@ -1081,13 +1250,17 @@ func read_cargo(raw: Variant, bounds: Vector2i) -> Dictionary:
 			return {}
 		if not entry.get("mirrored",false) is bool:return {}
 		var cell := Vector2i(int(entry.x), int(entry.y))
-		if not fits_item(cargo,bounds,entry.kind,cell,entry.rotated,entry.get("mirrored",false)):
+		if not Storage.fits(definitions,cargo,bounds,Rect2i(),-1,Storage.cells(definitions,entry)):
 			return {}
 		var restored := {"id": 0, "kind": ItemCatalog.runtime_id(entry.kind), "x": cell.x, "y": cell.y, "rotated": entry.rotated,"mirrored":entry.get("mirrored",false)}
 		if ItemCatalog.runtime_id(entry.kind) == "aaa":
 			if not valid_index(entry.get("charge"), 0, FULL_CHARGE):
 				return {}
 			restored.charge = int(entry.charge)
+		if restored.kind == "flashlight":
+			var cell_charge: Variant = entry.get("cell_charge", NO_CELL)
+			if not valid_index(cell_charge, NO_CELL, FULL_CHARGE): return {}
+			restored.cell_charge = int(cell_charge)
 		cargo.append(restored)
 	return {"entries": cargo}
 
@@ -1160,16 +1333,11 @@ func unequip_active() -> String:
 func use_active() -> String:
 	if active_item.is_empty(): return "主动位为空，可在背包中装备道具。"
 	if not game_over_reason.is_empty(): return "当前无法使用主动道具。"
-	if active_item.kind=="aaa":
-		var incoming: int=active_item.charge
-		if installed_charge==NO_CELL:active_item={}
-		else:active_item.charge=installed_charge
-		installed_charge=incoming;flashlight_on=false
-		return ""
+	if active_item.kind == "aaa":
+		return "点开装备栏里的手电筒，将七号电池拖入电池槽。"
 	var capability: String = TOOL_CAPABILITIES.get(active_item.kind,"")
 	if capability == "light":return toggle_flashlight()
-	if capability == "wrench":
-		toggle_wrench();return ""
+	if capability == "wrench": return equip_wrench()
 	if Equipment.is_storage(active_item.kind,ITEM_DEFINITIONS):return "请将储物类物品拖入背包位置装备后再使用储物空间。"
 	if capability=="crowbar":return "该工具在携带时自动生效。"
 	var action: String = ItemCatalog.definition(active_item.kind).get("active_use",{}).get("action","none")
@@ -1194,15 +1362,83 @@ func auto_place(selection:Dictionary,target:String)->String:
 func sort_container(container:String)->String:
 	if not valid_container(container) or container in ["battery","active"] or (trip_active and (is_base_container(container) or remaining_ms()==0)):return "当前不能整理该容器。"
 	var original: Array[Dictionary]=entries(container)
-	var result:=Storage.pack(ITEM_DEFINITIONS,original,grid_size(container),false)
+	var result:=Equipment.pack_pocket(self,original) if container=="pocket" else Storage.pack(ITEM_DEFINITIONS,original,grid_size(container),false)
 	if result.is_empty():return "暂时无法整理为更紧凑布局，原摆放已保留。"
 	original.assign(result.entries)
 	return ""
 
 
+# Fixed sockets replace the free-form equipment row. Never discard displaced cargo.
+func _resize_old_tools(version: int) -> bool:
+	if not backpack_item.is_empty() and not item_within_bounds(backpack_item, grid_size("backpack")):
+		backpack_item.x = 0
+		backpack_item.y = 0
+		backpack_item.rotated = false
+		if not item_within_bounds(backpack_item, grid_size("backpack")): return false
+	var displaced: Array[Dictionary] = []
+	for container in ["locker","preparation","bag"]:
+		var cargo := entries(container)
+		var packed := Equipment.pack(self,cargo,grid_size(container))
+		if packed.is_empty():
+			for item in cargo.duplicate():
+				if item.kind in ["wrench","steel_plate","large_backpack"]:
+					displaced.append(item)
+					cargo.erase(item)
+		else:
+			cargo.assign(packed.entries)
+	var old_pocket := pocket.duplicate()
+	pocket.clear()
+	for item in old_pocket:
+		if not _restore_item(item, ["pocket","locker","bag","preparation"]): return false
+	if active_item.get("kind") == "wrench":
+		if not _restore_item(active_item, ["pocket","bag","locker","preparation"]): return false
+		active_item = {}
+	elif version >= 20 and not active_item.is_empty() and not item_within_bounds(active_item, Vector2i(2,2)):
+		# Older active slots could hold the previous, smaller backpack footprint.
+		if not _restore_item(active_item, ["bag","locker","preparation"]): return false
+		active_item = {}
+	for item in displaced:
+		if not _restore_item(item, ["locker","bag","preparation"]): return false
+	for item in preparation.duplicate():
+		if item.kind == "wrench" and _restore_item(item, ["locker"]): preparation.erase(item)
+	return true
+
+# Pre-v22 saves used an independent battery. Preserve its exact charge.
+func _migrate_equipment(old_charge: int) -> bool:
+	for item in preparation.duplicate():
+		if item.kind == "flashlight" and _restore_item(item, ["locker","bag"]):
+			preparation.erase(item)
+	if active_item.get("kind") == "flashlight" and _restore_item(active_item, ["pocket","locker","bag"]):
+		active_item = {}
+	if active_item.get("kind") == "aaa" and _restore_item(active_item, ["bag","locker","preparation"]):
+		active_item = {}
+	if old_charge != NO_CELL:
+		if not equipped_flashlight().is_empty():
+			installed_charge = old_charge
+		else:
+			var cell := make_entry("aaa", Vector2i.ZERO, false)
+			cell.charge = old_charge
+			if not _restore_item(cell, ["locker","bag","pocket","preparation"]): return false
+	return true
+
+func _restore_item(item: Dictionary, destinations: Array) -> bool:
+	for target in destinations:
+		if target == "pocket" and item.kind == "flashlight" and not equipped_flashlight().is_empty(): continue
+		var space := first_free_placement(item.kind, target, item.get("mirrored",false))
+		if space.is_empty(): continue
+		item.x = space.cell.x
+		item.y = space.cell.y
+		item.rotated = space.rotated
+		entries(target).append(item)
+		return true
+	return false
+
 func give_preparation_tools() -> void:
 	for kind in TOOL_CAPABILITIES:
-		add_supply(kind,"preparation")
+		if kind in ["flashlight","wrench"]:
+			if supply_count(kind) == 0: add_supply(kind, "locker")
+		else:
+			add_supply(kind, "preparation")
 
 func cargo_has_tool(cargo: Array[Dictionary], capability: String) -> bool:
 	for entry in cargo:
@@ -1214,7 +1450,8 @@ func carried_tools() -> Dictionary:
 	var carried: Array[Dictionary]=inventory.duplicate()
 	carried.append_array(pocket)
 	if not active_item.is_empty():carried.append(active_item)
-	for capability in ["light","crowbar","wrench"]:result[capability]=cargo_has_tool(carried,capability)
+	result.light = not equipped_flashlight().is_empty()
+	for capability in ["crowbar","wrench"]:result[capability]=cargo_has_tool(carried,capability)
 	result.wide=bag_size()==LARGE
 	return result
 
@@ -1223,9 +1460,10 @@ func sync_carried_tools() -> void:
 	wide_bag=bag_size()==LARGE
 	if trip_active and gear.get("inventory_tools",false):
 		gear.merge(carried,true)
-		gear.wrench = carried.wrench and auto_repair_level > 0
-		if not gear.wrench:gear.wrench_equipped=false
-		if not carried.light:flashlight_on=false
+	if trip_active:
+		gear.wrench = has_wrench()
+		gear.wrench_equipped = cargo_has_tool(pocket, "wrench")
+	if not carried.light: flashlight_on = false
 
 
 func storage_containers() -> Array:
@@ -1262,7 +1500,7 @@ func restore_legacy_storage(raw: Variant) -> bool:
 	if not raw is Dictionary:
 		return false
 	for records in raw.values():
-		var cargo := read_cargo(records, Vector2i(16, 16))
+		var cargo := read_cargo(records, Vector2i(16, 16), true)
 		if cargo.is_empty():
 			return false
 		for item: Dictionary in cargo.entries:

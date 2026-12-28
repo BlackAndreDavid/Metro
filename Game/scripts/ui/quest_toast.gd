@@ -84,6 +84,9 @@ func enqueue(batch: Array[Dictionary]) -> void:
 
 func _process(delta: float) -> void:
 	var blocked: bool = get_tree().paused or is_instance_valid(_home.settings_panel) or _home.story.ui.blocking or _home.screen == "game_over"
+	# The notice covers the first contact and consumes clicks on the conversation.
+	if _home.screen == "computer" and is_instance_valid(_home.view) and _home.view.is_contact_open():
+		blocked = true
 	if blocked:
 		_card.hide()
 		return

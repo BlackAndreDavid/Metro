@@ -127,12 +127,18 @@ func capture_view() -> Dictionary:
 		"flip_h": _player.art.flip_h if _player != null else false,
 		"camera_x": camera_x,
 		"target_x": target_x,
+		"news_text": _news_label.text,
+		"news_offset": _news_offset,
 	}
 
 
 func restore_view(saved: Dictionary) -> void:
 	if saved.is_empty():
 		return
+	# 同一天进出电脑和整备页，继续读到横幅最后的简讯。
+	if saved.get("news_text", "") == _news_label.text and saved.has("news_offset"):
+		_news_offset = float(saved.news_offset)
+		_news_label.position.x = _left_clip.size.x - _news_offset
 	if _player != null and saved.has("player_x"):
 		_player.position.x = float(saved.player_x)
 		_player.art.flip_h = bool(saved.get("flip_h", false))
@@ -424,9 +430,11 @@ func refresh_dynamic(message: String = "") -> void:
 		debt_txt,
 	]
 
-	var news_flat := str(state.news()).replace("\n", "  ·  ")
-	_news_label.text = "%s %s  ·  %s    " % [state.date_text(), state.weather(), news_flat]
-	_news_label.size.x = maxf(1600.0, _f_led_side_48.get_string_size(_news_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x + 80.0)
+	var ticker := "%s %s  ·  %s    " % [state.date_text(), state.weather(), str(state.news()).replace("\n", "  ·  ")]
+	if ticker != _news_label.text:
+		_news_label.text = ticker
+		_news_label.size.x = maxf(1600.0, _f_led_side_48.get_string_size(ticker, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x + 80.0)
+		_news_offset = _left_clip.size.x
 
 	if not message.is_empty():
 		show_toast(message)

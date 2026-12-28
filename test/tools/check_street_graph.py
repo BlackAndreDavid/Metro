@@ -23,35 +23,48 @@ def main():
         def change(action, **fields):
             return editor.street_graph({"action": action, "revision": listing()["revision"], **fields})
 
-        assert "国权路" not in listing()["stations"]
-        created = change("create", station="国权路", near="邮电新村")
-        assert "国权路" in created["stations"], created
+        initial = listing()
+        assert "黄兴路" not in initial["stations"]
+        assert set(initial["closed_stations"]) == {"邮电新村", "四川北路"}
+        for closed in initial["closed_stations"]:
+            assert closed not in initial["stations"]
+            try:
+                change("create", station=closed, near="四平路")
+            except ValueError as error:
+                assert "已封闭" in str(error)
+            else:
+                raise AssertionError("Created a station in a closed section")
+        assert listing()["revision"] == initial["revision"]
+        created = change("create", station="黄兴路", near="抚顺路")
+        assert "黄兴路" in created["stations"], created
         assert created["revision"] == listing()["revision"]
-        assert any(node["title"] == "国权路" for node in editor.street_scene("国权路")["nodes"] if node.get("kind") == "STATION")
-        connected = change("connect", **{"from": "国权路", "to": "邮电新村"})
-        link = next(entry for entry in connected["connections"] if {end["station"] for end in entry["ends"]} == {"国权路", "邮电新村"})
+        assert any(node["title"] == "黄兴路" for node in editor.street_scene("黄兴路")["nodes"] if node.get("kind") == "STATION")
+        # Explicit coordinates keep the arrow assertions independent of the first free cell.
+        change("layout", cells={"黄兴路": [0, 2]})
+        connected = change("connect", **{"from": "黄兴路", "to": "抚顺路"})
+        link = next(entry for entry in connected["connections"] if {end["station"] for end in entry["ends"]} == {"黄兴路", "抚顺路"})
         try:
-            change("connect", **{"from": "国权路", "to": "邮电新村"})
+            change("connect", **{"from": "黄兴路", "to": "抚顺路"})
         except ValueError as error:
             assert "已经有连接" in str(error)
         else:
             raise AssertionError("Duplicate connection was accepted")
         change("edit", id=link["id"], ends={
-            "国权路": {"x": 2700, "prompt": "走向邮电新村"},
-            "邮电新村": {"x": 3100, "prompt": "返回国权路"},
+            "黄兴路": {"x": 2700, "prompt": "走向抚顺路"},
+            "抚顺路": {"x": 3100, "prompt": "返回黄兴路"},
         })
         rotations = {}
         for end in link["ends"]:
             station = end["station"]
             document = editor.street_scene(station)
             nodes = {node["path"]: node for node in document["nodes"]}
-            destination = "邮电新村" if station == "国权路" else "国权路"
+            destination = "抚顺路" if station == "黄兴路" else "黄兴路"
             assert nodes[end["path"]]["name"] == "前往" + destination
             art = nodes[end["path"] + "/Art"]["fields"]
             assert art["texture"].endswith("/link_front.png")
             rotations[station] = art["rotation_degrees"]
-        assert math.isclose(rotations["国权路"], 90.0, abs_tol=0.001)
-        assert math.isclose(rotations["邮电新村"], -90.0, abs_tol=0.001)
+        assert math.isclose(rotations["黄兴路"], 90.0, abs_tol=0.001)
+        assert math.isclose(rotations["抚顺路"], -90.0, abs_tol=0.001)
         result = subprocess.run([godot, "--headless", "--path", str(editor.GAME), "--script",
                                  str(root / "test/cases/test_street_graph_runtime.gd"), "--quit-after", "360", "--", link["id"]],
                                 capture_output=True, encoding="utf-8", errors="replace", timeout=35)

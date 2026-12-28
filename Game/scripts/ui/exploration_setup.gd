@@ -46,7 +46,7 @@ func configure(home: Control, message: String) -> void:
 	station_ticker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var radiation: int = home.Rail.station_info(home.state.station).radiation
 	home.action(panel, "普通防护服 · %d 度" % home.state.suit_rent(false), Rect2(475,124,165,38),home.choose_gear.bind("heavy",false),not home.loadout.heavy)
-	home.action(panel, "加强防护服 · %d 度" % home.state.suit_rent(true), Rect2(650,124,165,38),home.choose_gear.bind("heavy",true),home.loadout.heavy)
+	home.action(panel, "高级防护服 · %d 度" % home.state.suit_rent(true), Rect2(650,124,165,38),home.choose_gear.bind("heavy",true),home.loadout.heavy)
 	home.label(panel,"区域辐射 · %s / 外出上限 %d 秒" % [home.RADIATION[radiation],home.state.trip_limit()],Rect2(475,169,350,28),17,home.AMBER)
 	warehouse_title=home.label(panel,"预备仓库 · %d × %d · 留在基地" % [home.state.grid_size("preparation").x,home.state.grid_size("preparation").y],Rect2(68,207,390,30),20)
 	var warehouse_scroll:=ScrollContainer.new();warehouse_scroll.name="WarehouseScroll";warehouse_scroll.position=Vector2(68,258);warehouse_scroll.size=Vector2(376,240);panel.add_child(warehouse_scroll)
@@ -63,7 +63,9 @@ func configure(home: Control, message: String) -> void:
 	var can_depart: bool = home.has_authored_street(home.state.station)
 	var depart: Button = home.action(panel,"确认出发 · %d 度" % rent,Rect2(485,636,310,50),home.confirm_departure,true)
 	depart.name = "ConfirmDeparture"
-	depart.disabled = not can_depart
+	var blocked: bool = home.state.radiation_blocked(home.state.station, home.loadout.heavy)
+	depart.disabled = not can_depart or blocked
+	if blocked: message = home.state.HIGH_RADIATION_NOTICE
 	home.report(message if can_depart else home.NO_AUTHORED_STREET)
 	equipped_backpack_id=int(home.state.backpack_item.get("id",-1))
 	set_bag_open(not home.state.backpack_item.is_empty())

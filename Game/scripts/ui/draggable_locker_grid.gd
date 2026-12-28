@@ -13,6 +13,8 @@ const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
 
 var state: RefCounted
 var container_name := "locker"
+const GearLayout = preload("res://scripts/ui/equipment_layout.gd")
+var _bag_frame: Rect2
 var cell_size := 180
 var grid_cols := 12
 var grid_rows := 7
@@ -47,6 +49,8 @@ func setup(cabin_state: RefCounted, target: String, view_size: Vector2, tex_cell
 	cell_tex = tex_cell
 	locked_tex = tex_locked
 	size = view_size
+	if target == "bag":
+		_bag_frame = Rect2(position, view_size)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_ensure_nodes()
@@ -101,7 +105,7 @@ func get_scroll_offset() -> Vector2:
 
 
 func set_scroll_offset(off: Vector2) -> void:
-	var full_sz := Vector2(grid_cols * cell_size, grid_rows * cell_size)
+	var full_sz := size if container_name == "pocket" else Vector2(grid_cols * cell_size, grid_rows * cell_size)
 	var max_x := maxf(0.0, full_sz.x - size.x)
 	var max_y := maxf(0.0, full_sz.y - size.y)
 	_scroll_offset = Vector2(clampf(off.x, 0.0, max_x), clampf(off.y, 0.0, max_y))
@@ -119,11 +123,21 @@ func refresh() -> void:
 		return
 	_ensure_nodes()
 	var gs: Vector2i = state.grid_size(container_name)
-	grid_cols = maxi(grid_cols, gs.x) if locked_tex != null else gs.x
-	grid_rows = maxi(grid_rows, gs.y) if locked_tex != null else gs.y
+	if container_name == "backpack":
+		gs = Vector2i.ONE
+	if container_name == "bag" and locked_tex != null:
+		var dims := gs if gs.x > 0 and gs.y > 0 else Vector2i(state.SMALL)
+		cell_size = floori(minf(_bag_frame.size.x / dims.x, _bag_frame.size.y / dims.y))
+		size = Vector2(dims * cell_size)
+		position = _bag_frame.get_center() - size / 2
+		grid_cols = dims.x
+		grid_rows = dims.y
+	else:
+		grid_cols = gs.x
+		grid_rows = gs.y
 	unlocked_cols = gs.x
 	unlocked_rows = gs.y
-	var full_sz := Vector2(grid_cols * cell_size, grid_rows * cell_size)
+	var full_sz := size if container_name == "pocket" else Vector2(grid_cols * cell_size, grid_rows * cell_size)
 	_content.size = full_sz
 	_cells_layer.size = full_sz
 	_sel_layer.size = full_sz
@@ -143,22 +157,22 @@ func refresh() -> void:
 	for y in range(grid_rows):
 		for x in range(grid_cols):
 			var tr := TextureRect.new()
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			var is_unlocked := (x < unlocked_cols and y < unlocked_rows)
 			tr.texture = cell_tex if (is_unlocked or locked_tex == null) else locked_tex
-			tr.position = Vector2(x * cell_size, y * cell_size)
+			tr.position = cell_origin(Vector2i(x, y))
 			tr.size = Vector2(cell_size, cell_size)
-			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_SCALE
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_cells_layer.add_child(tr)
 
 	for entry in state.entries(container_name):
-		var box: Rect2i = state.item_rect(entry)
+		var box: Rect2i = Rect2i(0, 0, 1, 1) if container_name == "backpack" else state.item_rect(entry)
 		var card := _GridItemCard.new()
 		card.grid = self
 		card.entry = entry
 		card.name = "%s_%d" % [container_name.capitalize(), int(entry.id)]
-		card.position = Vector2(box.position * cell_size)
+		card.position = cell_origin(box.position)
 		card.size = Vector2(box.size * cell_size)
 		card.mouse_filter = Control.MOUSE_FILTER_STOP
 		card.mouse_default_cursor_shape = Control.CURSOR_DRAG
@@ -172,9 +186,17 @@ func refresh() -> void:
 				alpha = 0.45
 		Helper.rarity_plate(card, Rect2(Vector2.ZERO, card.size), state.rarity_color(entry.kind), alpha)
 		if not item_hovered.has_connections(): card.tooltip_text = state.item_hint(entry.kind)
+		if entry.kind == "aaa" and not item_hovered.has_connections():
+			card.tooltip_text += " · %d%%" % entry.charge
+		if entry.get("cell_charge", -1) >= 0 and not item_hovered.has_connections():
+			card.tooltip_text += " · %d%%" % entry.cell_charge
 		if tex != null:
-			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), bool(entry.get("rotated", false)), bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
+			var turn: bool = state.Equipment.icon_rotated(container_name, entry.kind, entry.rotated)
+			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), turn, bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
 			sp.position += Vector2(10, 10)
+			if entry.kind == "old_suit_cell":
+				sp.material = null
+				sp.modulate = Color("878787")
 			card.add_child(sp)
 		_items_layer.add_child(card)
 
@@ -236,8 +258,17 @@ func _notification(what: int) -> void:
 		_clear_target()
 
 
+func cell_origin(cell: Vector2i) -> Vector2:
+	if container_name == "pocket": return Vector2(GearLayout.x(cell.x, cell_size), cell.y * cell_size)
+	return Vector2(cell * cell_size)
+
 func _cell_for(local: Vector2, data: Dictionary) -> Vector2i:
-	return Vector2i(((local + _scroll_offset) / cell_size).floor()) - Vector2i(data.get("grab_cell", Vector2i.ZERO))
+	if container_name == "backpack": return Vector2i.ZERO
+	var grab := Vector2i(data.get("grab_cell", Vector2i.ZERO))
+	if container_name == "pocket":
+		if state.picked(data.source,data.id).get("kind") == "wrench": grab.x = 0
+		return Vector2i(GearLayout.column_at(local.x, cell_size, grid_cols) - grab.x, 0)
+	return Vector2i(((local + _scroll_offset) / cell_size).floor()) - grab
 
 
 func _clear_target() -> void:
@@ -252,8 +283,16 @@ func _update_target() -> void:
 		_clear_target()
 		return
 	var origin := _cell_for(_pointer, data)
-	var candidate := {"kind": data.kind, "x": origin.x, "y": origin.y, "rotated": data.rotated, "mirrored": data.mirrored}
+	var candidate: Dictionary = state.drop_pose(data, container_name, origin)
+	# A successful drop refreshes both grids before Godot ends the native drag.
+	if candidate.is_empty():
+		_clear_target()
+		return
 	var cells: Array[Vector2i] = state.item_cells(candidate)
+	if container_name == "backpack": cells.assign([Vector2i.ZERO])
+	if container_name == "pocket" and origin.x < 0:
+		_clear_target()
+		return
 	var valid: bool = state.can_place(data, container_name, origin)
 	if _target_cells == cells and valid == _target_valid: return
 	_target_cells = cells
@@ -268,7 +307,7 @@ func _draw_target() -> void:
 	var bounds := Rect2i(0, 0, grid_cols, grid_rows)
 	for cell in _target_cells:
 		if not bounds.has_point(cell): continue
-		var box := Rect2(cell * cell_size, Vector2.ONE * cell_size)
+		var box := Rect2(cell_origin(cell), Vector2.ONE * cell_size)
 		_target.draw_rect(box.grow(-2), Color(color, 0.40))
 		for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			if cell + dir in _target_cells and bounds.has_point(cell + dir): continue
@@ -302,6 +341,9 @@ func _quick_transfer(entry: Dictionary) -> void:
 
 
 class _GridItemCard extends Control:
+	func _make_custom_tooltip(for_text: String) -> Object:
+		return Helper.item_tooltip(for_text)
+
 	var _carrying := false
 	var grid: Control
 	var entry: Dictionary = {}

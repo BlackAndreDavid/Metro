@@ -44,6 +44,6 @@ func _get_drag_data(at: Vector2) -> Variant:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
-		if not selectable and controller != null and payload.get("source", "") == "locker":
+		if not selectable and controller != null and payload.get("source", "") in ["locker", "bag"]:
 			controller.set_status("本站不收购%s或今日收购额度已满。" % item_name_text)
 			accept_event()

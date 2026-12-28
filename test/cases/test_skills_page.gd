@@ -42,7 +42,7 @@ func run() -> void:
 	await process_frame
 
 	# 1. Non-Tongji station locks enrollment and hints to go to Tongji University
-	home.state.station = "邮电新村"
+	home.state.station = "四平路"
 	home.state.account = 200.0
 	home.state.auto_repair_level = 0
 	home.show_skills()

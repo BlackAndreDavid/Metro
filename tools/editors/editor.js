@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), clone=x=>structuredClone(x);
-const S={project:null,station:'邮电新村'};
+const S={project:null,station:'四平路'};
 function status(text,error=false){$('status').textContent=text;$('status').style.color=error?'#ffaba0':'#a6dccc'}
 async function api(path,data){const r=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Editor-Token':S.project.token},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j}
 function run(fn){return async()=>{try{await fn()}catch(e){status(e.message,true)}}}

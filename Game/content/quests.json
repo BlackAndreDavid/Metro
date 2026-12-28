@@ -79,7 +79,7 @@
       "unlock": "appointment",
       "complete": "meeting",
       "station_hint": "抚顺路",
-      "reward": "",
+      "reward": "药品回收凭证",
       "tag": "1.1",
       "toast_title": "新任务接取",
       "toast_body": "心如止水和医生正在抚顺路站等你。"
@@ -92,7 +92,7 @@
       "unlock": "meeting",
       "complete": "hospital_med_done",
       "station_hint": "新华医院",
-      "reward": "",
+      "reward": "大额电力",
       "tag": "1.2",
       "toast_title": "新任务接取",
       "toast_body": "攒够高级防护服押金。医院区域暂未开放。"

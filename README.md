@@ -1,12 +1,17 @@
 # 终末地铁
 
-本目录为 Metro-merged-demo 的独立合并工程。双击上级目录的「启动合并Demo.cmd」开始。参阅[合并版说明](../README.md)、[任务配置](Game/content/quests.json)和[本次验证](../MergeReport/合并与验收.md)。
-
-以末日上海地铁为背景的 Godot 游戏原型。玩家以车厢为据点，在各站之间交易、探索、收集物资并装修车厢。
+以上海地铁为背景的 Godot 生存探索游戏。玩家以车厢为据点，通过交易、整备、地表探索和站间行车获取物资，推进剧情。
 
 ## 接手与本地开发
 
-首次迁移或每次继续工作前，先阅读 **[项目交接与持续工作记录](HANDOFF.md)**；目标、当前进度、本地环境、分支约定及开工/收工维护流程都在其中。后续AI工作约定见 [AGENTS.md](AGENTS.md)。当前默认开发分支为 `Metro-function`。
+| 我想做什么 | 先看这里 |
+| --- | --- |
+| 接手当前版本 | [最新交接](HANDOFF.md) · [开发手册与项目框架](docs/DEVELOPMENT.md) · [仓库协作约定](AGENTS.md) |
+| 调整内容与关卡 | [编辑器操作](tools/editors/README.md) · [剧情与带教](Game/DIALOGUE.md) · [街景架构](Game/EXPLORATION_ARCHITECTURE.md) |
+| 修改代码和验收 | [脚本与场景职责](Game/ARCHITECTURE.md) · [测试说明](test/README.md) |
+| 将工作方式迁移到新项目 | [通用开发规范和五份模板](docs/project-standard/README.md) |
+
+从含有本文件、`Game/`、`tools/`、`test/` 的仓库根目录操作。先核对工作树与实际分支。默认开发分支见协作约定，具体任务的合并现场和未提交内容见交接记录。
 
 ## 启动游戏
 
@@ -23,7 +28,7 @@ python -m pip install -r tools/editors/requirements-desktop.txt
 python tools/editors/server.py
 ```
 
-默认打开独立程序窗口，不启动浏览器。Godot 插件会自动登记双方路径；在“总设置 / Godot”可查看和测试连接。编辑客户、NPC 剧情和站点地图后，点击右下角“保存草稿”或按 Ctrl+S 写入当前编辑项。
+默认打开独立程序窗口，不启动浏览器。Godot 插件会自动登记双方路径；在“总设置 / Godot”可查看和测试连接。编辑剧情、物品或站点地图后，使用保存按钮或按 Ctrl+S 写入当前编辑项。街景保存会改动正式场景，另一个编辑端重新载入后再继续。
 
 完整操作、跨日事件示例、地图预览和常见问题统一见 **[编辑器操作 README](tools/editors/README.md)**。
 
@@ -31,12 +36,12 @@ python tools/editors/server.py
 
 | 路径 | 内容 | 说明 |
 | --- | --- | --- |
-| `Game/scenes/` | 菜单、Home、装修、线路图、交易及探索场景 | [工程架构](Game/ARCHITECTURE.md) |
+| `Game/scenes/` | 菜单、Home、整备、线路图、交易及探索场景 | [工程架构](Game/ARCHITECTURE.md) |
 | `Game/scripts/` | 状态、交互、绘制、交易及剧情代码 | [探索架构](Game/EXPLORATION_ARCHITECTURE.md) |
-| `Game/content/` | 客户、站点及关卡 JSON 数据 | [编辑器操作](tools/editors/README.md) |
-| `Game/resources/` | 家具与物品 Resource 定义 | [家具与模块职责](Game/ARCHITECTURE.md) |
+| `Game/content/` | 物品表、剧情、任务、地图与布局数据 | [编辑器操作](tools/editors/README.md) |
+| `Game/resources/` | 拾取提示、共享资源与物品定义 | [资源与模块职责](Game/ARCHITECTURE.md) |
 | `Game/assets/` | `source/` 编辑源文件、`textures/` 运行图、着色器与图标 | [美术工具](tools/art/README.md) |
-| `Game/addons/` | Godot AI 第三方插件及其运行依赖 | 保留插件内部结构 |
+| `Game/addons/` | 内容编辑器、测试器桥接与 Godot AI 插件 | 保留插件内部结构 |
 | `Game/saves/legacy_demo/` | 迁移保留的旧调试存档 | [存档位置](Game/README.md#存档与设置) |
 | `tools/` | 内容编辑器、美术生成、导出和裁剪工具 | [工具索引](tools/README.md) |
 | `test/` | 测试用例、检查工具和独立运行结果 | [测试说明](test/README.md) |
@@ -50,7 +55,7 @@ python -m pip install -r tools/art/requirements.txt
 python test/tools/run_tests.py --godot /path/to/Godot_v4.7.2-stable_linux.x86_64
 ```
 
-完整依赖、浏览器交互检查与结果位置见 [test/README.md](test/README.md)。
+完整依赖、交互检查与结果位置见 [test/README.md](test/README.md)。
 
 中心城区线路参考申通地铁 D202501 版，设施、辐射和物价采用游戏设定：[上海轨道交通网络示意图](https://www.shanghai.gov.cn/shanghai/newshanghai/shgl2025.pdf)。
 

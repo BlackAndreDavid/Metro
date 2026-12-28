@@ -4,8 +4,14 @@ const PreviewVisibility={collision:true,cells:true};
 const G={layer:'physics',mode:'move',floor:0,maskMode:'add',drag:null};
 function itemCells(){return C.data.cells??Array.from({length:C.data.width*C.data.height},(_,i)=>[i%C.data.width,Math.floor(i/C.data.width)])}
 function ensureBinding(){
- if(!C.data.texture_binding){C.data.texture_binding={x:0,y:0,width:C.kind==='items'?2:C.data.width,height:C.kind==='items'?2:buildingHeight(),rotation:0};if(C.kind==='items')C.bindingPending={binding:C.data.texture_binding,path:spritePath()}}
- const binding=C.data.texture_binding,pending=C.bindingPending;if(pending?.binding===binding){const image=imageFor(pending.path);if(image?.complete&&image.naturalWidth){C.bindingPending=null;binding.width=image.naturalWidth/32;binding.height=image.naturalHeight/32;for(const input of document.querySelectorAll('#bindingFields input'))input.value=binding[input.dataset.field]}}
+ if(C.data.texture_binding)return C.data.texture_binding;
+ if(C.kind!=='items')return C.data.texture_binding={x:0,y:0,width:C.data.width,height:buildingHeight(),rotation:0};
+ // Fit the source canvas inside the mask. Loading a preview never authors a binding.
+ if(C.bindingPending?.item!==C.data)C.bindingPending={item:C.data,binding:{rotation:0}};
+ const binding=C.bindingPending.binding,image=imageFor(spritePath()),{width,height}=C.data;
+ const w=image?.naturalWidth||width,h=image?.naturalHeight||height,fit=Math.min(width/w,height/h);
+ Object.assign(binding,{x:(width-w*fit)/2,y:(height-h*fit)/2,width:w*fit,height:h*fit});
+ for(const input of document.querySelectorAll('#bindingFields input'))if(document.activeElement!==input)input.value=binding[input.dataset.field];
  return binding;
 }
 function ensureFloors(){return C.data.floor_positions??=Array.from({length:C.data.floors},(_,i)=>i*110)}
@@ -93,7 +99,7 @@ $('catalogPreview').onpointerdown=e=>{
 };
 $('catalogPreview').onpointermove=e=>{
  const d=G.drag;if(!d)return;const at=stagePoint(e),local=localStage(at),dx=local[0]-d.start[0],dy=local[1]-d.start[1];
- if(d.kind==='binding'){C.bindingPending=null;const b=ensureBinding(),old=d.before,p=C.kind==='items'?itemProjection():buildProjection();if(d.mode==='move'){b.x=old.x+dx;b.y=old.y+dy}else if(d.mode==='scale'){const factor=Math.max(.05,1+(at[0]-d.at[0]+at[1]-d.at[1])/(Math.max(old.width,old.height)*p.scale));b.width=Math.min(4096,old.width*factor);b.height=Math.min(4096,old.height*factor)}else{const c=stageXY([old.x+old.width/2,old.y+old.height/2]);b.rotation=((old.rotation+(Math.atan2(at[1]-c[1],at[0]-c[0])-Math.atan2(d.at[1]-c[1],d.at[0]-c[0]))*180/Math.PI+540)%360)-180}updateBindingFields()}
+ if(d.kind==='binding'){const b=C.data.texture_binding??=ensureBinding(),old=d.before,p=C.kind==='items'?itemProjection():buildProjection();if(d.mode==='move'){b.x=old.x+dx;b.y=old.y+dy}else if(d.mode==='scale'){const factor=Math.max(.05,1+(at[0]-d.at[0]+at[1]-d.at[1])/(Math.max(old.width,old.height)*p.scale));b.width=Math.min(4096,old.width*factor);b.height=Math.min(4096,old.height*factor)}else{const c=stageXY([old.x+old.width/2,old.y+old.height/2]);b.rotation=((old.rotation+(Math.atan2(at[1]-c[1],at[0]-c[0])-Math.atan2(d.at[1]-c[1],d.at[0]-c[0]))*180/Math.PI+540)%360)-180}updateBindingFields()}
  else if(d.kind==='floor'){setFloorHeight(d.index,local[1]);const input=document.querySelector(`[data-floor-index="${d.index}"]`);if(input)input.value=ensureFloors()[d.index]}
  else if(d.kind==='region'){d.point.region[d.key]=[Math.max(0,Math.min(C.data.width,local[0])),Math.max(0,Math.min(200,local[1]-floorY(d.point.outside?0:d.point.floor)))]}
  else if(d.kind==='point'){d.point.x=Math.max(0,Math.min(C.data.width,local[0]));d.point.floor=ensureFloors().reduce((best,y,index)=>Math.abs(local[1]-y)<Math.abs(local[1]-floorY(best))?index:best,0)}

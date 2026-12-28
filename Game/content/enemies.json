@@ -2,6 +2,7 @@
   "version": 1,
   "enemies": [
     {
+      "deleted": true,
       "id": "mutant_rat",
       "name": "变异老鼠",
       "enabled": true,

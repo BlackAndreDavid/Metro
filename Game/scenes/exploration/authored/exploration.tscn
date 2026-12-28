@@ -21,11 +21,11 @@ offset_bottom = 229.0
 [node name="InteractionPrompt" parent="." index="6"]
 z_index = 20
 
-[node name="Status" parent="." index="8"]
+[node name="Status" parent="." index="7"]
 z_index = 20
 
-[node name="StaminaLabel" parent="." index="9"]
+[node name="StaminaLabel" parent="." index="8"]
 z_index = 20
 
-[node name="Stamina" parent="." index="10"]
+[node name="Stamina" parent="." index="9"]
 z_index = 20

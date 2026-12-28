@@ -22,9 +22,9 @@ func _build_panels(r: Control) -> void:
 	sort_rect.position += shift
 	sort_rect.position.x = badge.end.x + 24
 	sort_rect.size.x = 332
-	add_tex(r, "SortBg", LOCKER_ART + "sort_btn.png", sort_rect)
-	add_lbl(r, "SortLabel", "C 一键整理", sort_rect, "Medium", 41, 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "SortBtn", sort_rect, _sort_locker)
+	var sort_bg := add_tex(r, "SortBg", LOCKER_ART + "sort_btn.png", sort_rect)
+	var sort_label := add_lbl(r, "SortLabel", "C 一键整理", sort_rect, "Medium", 41, 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	Helper.make_invisible_btn(r, "SortBtn", sort_rect, _sort_locker, [sort_bg, sort_label])
 
 	var start := Vector2(layout.grid_origin[0], layout.grid_origin[1]) + shift
 	_add_grid(r, "locker", start, Vector2i(layout.cols, layout.rows), int(layout.cell_size), LOCKER_ART + "grid_cell.png")

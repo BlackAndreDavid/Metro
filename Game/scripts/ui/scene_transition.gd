@@ -2,6 +2,7 @@ extends CanvasLayer
 ## Global fade-out / fade-in transition layer for scene & page switches.
 ## Zero-blocking in headless mode so automated tests keep synchronous semantics.
 
+const SoundEvents = preload("res://scripts/core/sound_events.gd")
 const CABIN_ASSETS_PATH := "res://resources/cabin_shared_assets.tres"
 
 signal cabin_preload_finished
@@ -70,6 +71,7 @@ func collect_cabin_preload() -> void:
 
 
 func fade_to_scene(path: String, duration: float = 0.22, prepared_scene: PackedScene = null) -> Error:
+	SoundEvents.play("scene_transition")
 	if DisplayServer.get_name() == "headless":
 		return get_tree().change_scene_to_file(path)
 	_cancel()

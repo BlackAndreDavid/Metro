@@ -32,6 +32,9 @@ var _layout: Dictionary = {}
 
 var _buy_queue: Array[String] = []
 var _sell_queue: Array[int] = []
+const Helper = preload("res://scripts/ui/psd_ui_helper.gd")
+var _sell_source := "locker"
+var _source_labels := {}
 var _animating := false
 var _last_status := ""
 
@@ -108,7 +111,6 @@ func _ready() -> void:
 
 	_apply_fonts(r)
 	_build_locker_badges(r)
-	_build_locker_grid_bg()
 	_build_selection_boxes()
 
 	var ret_btn := r.get_node("ReturnBtn") as TextureButton
@@ -117,7 +119,8 @@ func _ready() -> void:
 		if _animating:
 			return
 		if home != null and home.has_method("show_cabin"):
-			home.show_cabin("")
+			# Finish dispatching the click before removing this SubViewport.
+			home.call_deferred("show_cabin")
 	)
 
 	var da := r.get_node("DarkAngle") as TextureRect
@@ -142,6 +145,7 @@ func configure(owner_home: Control) -> void:
 		await ready
 	if home != null:
 		home.status = _status_label
+	_build_locker_grid_bg()
 	refresh("")
 
 
@@ -155,11 +159,11 @@ func can_drag_payload(payload: Dictionary) -> bool:
 		var kind := str(payload.get("kind", ""))
 		var offer: Dictionary = state.market_offer("stock", kind)
 		return not offer.is_empty() and _available_stock_after_queue(kind) > 0
-	if src == "locker":
+	if src in ["locker", "bag"]:
 		var id := int(payload.get("id", -1))
 		if id in _sell_queue:
 			return false
-		var entry: Dictionary = state.find_entry("locker", id)
+		var entry: Dictionary = state.trade_item(id)
 		if entry.is_empty():
 			return false
 		var offer: Dictionary = state.market_offer("demand", entry.kind, state.station, int(entry.get("charge", state.FULL_CHARGE)))
@@ -260,7 +264,23 @@ func _build_locker_badges(r: Node) -> void:
 		nb.size = Vector2(float(lr[2]), float(lr[3]))
 		nb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nameboxes.add_child(nb)
-		nameboxes.move_child(nb, nameboxes.get_node("LockerTitle").get_index())
+		var title := nameboxes.get_node("LockerTitle") as Label
+		nameboxes.move_child(nb, title.get_index())
+		nb.position += Vector2(116, -68)
+		title.position += Vector2(116, -68)
+		var bag := nb.duplicate() as TextureRect
+		bag.name = "BagBadge"
+		bag.position.x += 355
+		nameboxes.add_child(bag)
+		var bag_title := title.duplicate() as Label
+		bag_title.name = "BagTitle"
+		bag_title.position.x += 355
+		bag_title.text = "背包"
+		nameboxes.add_child(bag_title)
+		_source_labels = {"locker":title, "bag":bag_title}
+		bag_title.self_modulate.a = 0.55
+		Helper.make_invisible_btn(nameboxes, "LockerTab", nb.get_rect(), _select_sale_source.bind("locker"), [nb, title])
+		Helper.make_invisible_btn(nameboxes, "BagTab", bag.get_rect(), _select_sale_source.bind("bag"), [bag, bag_title])
 	if rects.has("drag_hint_badge") and ResourceLoader.exists(TEX_DIR + "drag_hint_badge.png"):
 		var hr: Array = rects["drag_hint_badge"]
 		var hb := TextureRect.new()
@@ -284,13 +304,24 @@ func _build_locker_badges(r: Node) -> void:
 		nameboxes.add_child(hl)
 
 
+func _select_sale_source(source: String) -> void:
+	if _animating or source == _sell_source: return
+	_sell_source = source
+	for key in _source_labels:
+		_source_labels[key].self_modulate.a = 1.0 if source == key else 0.55
+	_set_locker_scroll(0.0)
+	_build_locker_grid_bg()
+	refresh()
+
 func _build_locker_grid_bg() -> void:
 	_clear(_locker_grid_bg)
-	var rows := maxi(LOCKER_ROWS, state.grid_size("locker").y if state != null else 7)
-	var cols := maxi(LOCKER_COLS, state.grid_size("locker").x if state != null else 12)
+	var rows: int = state.grid_size(_sell_source).y if state != null else LOCKER_ROWS
+	var cols: int = state.grid_size(_sell_source).x if state != null else LOCKER_COLS
 	_locker_grid_bg.size = Vector2(cols * CELL_SIZE, rows * CELL_SIZE)
 	_locker_sel_layer.size = _locker_grid_bg.size
 	_locker_items_layer.size = _locker_grid_bg.size
+	for layer in [_locker_grid_bg, _locker_sel_layer, _locker_items_layer]:
+		layer.position.x = maxf(0.0, (_locker_clip.size.x - cols * CELL_SIZE) * 0.5)
 	for row in range(rows):
 		for col in range(cols):
 			var cell := TextureRect.new()
@@ -302,7 +333,7 @@ func _build_locker_grid_bg() -> void:
 
 
 func _set_locker_scroll(y: float) -> void:
-	var rows := maxi(LOCKER_ROWS, state.grid_size("locker").y if state != null else 7)
+	var rows: int = state.grid_size(_sell_source).y if state != null else LOCKER_ROWS
 	var max_y := maxf(0.0, float(rows * CELL_SIZE) - _locker_clip.size.y)
 	_locker_scroll_y = clampf(y, 0.0, max_y)
 	_locker_grid_bg.position.y = -_locker_scroll_y
@@ -372,7 +403,7 @@ func on_item_hover(card: Control, entered: bool) -> void:
 			_update_selection_box(_sell_sel_box, card.position - Vector2(3, 3), card.size + Vector2(6, 6))
 			_locker_hover_caption.text = "%s - %s度" % [card.item_name_text, card.price_text]
 			var cap_w := maxf(card.size.x + 120.0, 320.0)
-			var gx := 840.0 + card.position.x + card.size.x * 0.5 - cap_w * 0.5
+			var gx := 840.0 + _locker_items_layer.position.x + card.position.x + card.size.x * 0.5 - cap_w * 0.5
 			var vis_y := card.position.y - _locker_scroll_y
 			var gy := 1440.0 + vis_y - 52.0 if vis_y >= 60.0 else 1440.0 + vis_y + 4.0
 			_locker_hover_caption.position = Vector2(clampf(gx, 820.0, 3020.0 - cap_w), gy)
@@ -429,7 +460,7 @@ func _available_demand_after_queue(kind: String) -> int:
 		return 0
 	var queued := 0
 	for id in _sell_queue:
-		var e: Dictionary = state.find_entry("locker", id)
+		var e: Dictionary = state.trade_item(id)
 		if not e.is_empty() and e.kind == kind:
 			queued += 1
 	return maxi(0, int(offer.remaining) - queued)
@@ -445,7 +476,7 @@ func refresh(message: String = "") -> void:
 	# Prune stale queued IDs (e.g. if locker changed externally)
 	var valid_sell: Array[int] = []
 	for id in _sell_queue:
-		if not state.find_entry("locker", id).is_empty():
+		if not state.trade_item(id).is_empty():
 			valid_sell.append(id)
 	_sell_queue = valid_sell
 
@@ -617,7 +648,7 @@ func _render_demand_list() -> void:
 		if offer.is_empty():
 			continue
 		var row := HBoxContainer.new()
-		row.custom_minimum_size = Vector2(680, 52)
+		row.custom_minimum_size = Vector2(0, 56)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 		var name_lbl := Label.new()
@@ -640,14 +671,18 @@ func _render_demand_list() -> void:
 		price_lbl.add_theme_font_size_override("font_size", 36)
 		price_lbl.add_theme_color_override("font_color", COLOR_INK if rem > 0 else Color(COLOR_INK, 0.42))
 		row.add_child(price_lbl)
+		var gutter := Control.new()
+		gutter.custom_minimum_size.x = 26
+		gutter.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(gutter)
 
 		_demand_list.add_child(row)
 
 
 func _build_display_locker_placements() -> Array[Dictionary]:
-	# Full 12x7 state.locker maps 1:1 into the draggable 12x7 grid inside the 12x3 viewport!
+	# Preserve cell coordinates when switching the source of a sale.
 	var results: Array[Dictionary] = []
-	for entry in state.locker:
+	for entry in state.entries(_sell_source):
 		var fp: Vector2i = state.footprint(entry.kind, bool(entry.get("rotated", false)))
 		results.append({
 			"entry": entry,
@@ -691,7 +726,7 @@ func _render_locker_items() -> void:
 		var card := DragItem.new()
 		card.name = "Locker_" + str(id)
 		card.controller = self
-		card.payload = {"source": "locker", "id": id, "kind": kind}
+		card.payload = {"source": _sell_source, "id": id, "kind": kind}
 		card.item_texture = _item_texture(kind)
 		card.item_name_text = state.item_name(kind)
 		card.price_text = _energy_str(float(offer.price)) if not offer.is_empty() else "不收购"
@@ -731,7 +766,7 @@ func _render_tray_items() -> void:
 
 	for i in range(_sell_queue.size()):
 		var id: int = _sell_queue[i]
-		var entry: Dictionary = state.find_entry("locker", id)
+		var entry: Dictionary = state.trade_item(id)
 		if entry.is_empty():
 			continue
 		_add_tray_chip(sell_box, "SellChip_%d" % i, str(entry.kind), i, false)
@@ -810,7 +845,7 @@ func queue_sell(id: int) -> void:
 		return
 	if id in _sell_queue:
 		return
-	var entry: Dictionary = state.find_entry("locker", id)
+	var entry: Dictionary = state.trade_item(id)
 	if entry.is_empty():
 		set_status("储物柜中找不到该物品。")
 		SoundEvents.play("ui_error")
@@ -833,7 +868,7 @@ func remove_sell(index: int) -> void:
 	if _animating or index < 0 or index >= _sell_queue.size():
 		return
 	var id: int = _sell_queue[index]
-	var entry: Dictionary = state.find_entry("locker", id)
+	var entry: Dictionary = state.trade_item(id)
 	_sell_queue.remove_at(index)
 	SoundEvents.play("trade_tray_remove")
 	refresh("已撤回%s。" % (state.item_name(entry.kind) if not entry.is_empty() else "物品"))
@@ -841,7 +876,7 @@ func remove_sell(index: int) -> void:
 
 func _update_quote(message: String = "") -> void:
 	if _buy_queue.is_empty() and _sell_queue.is_empty():
-		_quote_label.text = "拖入商品至左红盘买入 · 拖入储物柜物品至右蓝盘卖出 · 按铃成交"
+		_quote_label.text = "商品拖到红盘买入 · 储物柜或背包物品拖到蓝盘卖出 · 按铃成交"
 		set_status(message)
 		return
 	var quote: Dictionary = state.preview_container_trade(_buy_queue, _sell_queue, "locker")

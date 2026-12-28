@@ -8,7 +8,9 @@ var expected_source := "shop"
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 	if controller == null or controller.is_animating():
 		return false
-	return data is Dictionary and str(data.get("source", "")) == expected_source
+	if not data is Dictionary: return false
+	var source := str(data.get("source", ""))
+	return source == expected_source or (expected_source == "locker" and source == "bag")
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:

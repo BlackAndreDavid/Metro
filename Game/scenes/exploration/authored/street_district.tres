@@ -1,13 +1,15 @@
-[gd_resource type="Resource" load_steps=9 format=3]
-[ext_resource type="Script" path="res://scripts/exploration/street_district.gd" id="1"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_1.tscn" id="2"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_2.tscn" id="3"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_3.tscn" id="4"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_siping_road.tscn" id="5"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_tongji_university.tscn" id="6"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_wujiaochang.tscn" id="7"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_sichuan_north_road.tscn" id="8"]
+[gd_resource type="Resource" format=3 uid="uid://cuim1hf2iw4td"]
+
+[ext_resource type="Script" uid="uid://dektos3ohyofx" path="res://scripts/exploration/street_district.gd" id="1_b1s7e"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_siping_road.tscn" id="2_5ef18"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_tongji_university.tscn" id="3_c2wmx"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_wujiaochang.tscn" id="4_g8jlp"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_guoquan_road.tscn" id="5_tmtp4"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_fudan_university.tscn" id="6_bq4wk"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_jiangwan_stadium.tscn" id="7_f7qd0"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_fushun_road.tscn" id="8_udhsl"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_jiangpu_road.tscn" id="9_8hxbg"]
 
 [resource]
-script = ExtResource("1")
-streets = Array[PackedScene]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+script = ExtResource("1_b1s7e")
+streets = Array[PackedScene]([ExtResource("2_5ef18"), ExtResource("3_c2wmx"), ExtResource("4_g8jlp"), ExtResource("5_tmtp4"), ExtResource("6_bq4wk"), ExtResource("7_f7qd0"), ExtResource("8_udhsl"), ExtResource("9_8hxbg")])

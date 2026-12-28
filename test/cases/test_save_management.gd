@@ -10,6 +10,7 @@ func run()->void:
 	var session=root.get_node("GameSession")
 	session.save_directory=OS.get_environment("METRO_TEST_RESULTS").path_join("save-management-%d-%d" % [int(Time.get_unix_time_from_system()),Time.get_ticks_usec()])
 	check(session.create_slot(1,"待修复基地")==OK,"create isolated save")
+	check(session.slot_info(1).get("station") == "四平路","a fresh slot starts at Siping Road")
 	var path:String=session.slot_path(1);var state:=State.new();var raw:Dictionary=state.save_data().duplicate(true)
 	check(FileAccess.file_exists(path + ".summary.json") and session.slot_summary(1).name == "待修复基地",
 		"slot picker can read the saved summary")
@@ -46,13 +47,46 @@ func run()->void:
 	check(loaded.inventory.size()+loaded.locker.size()==raw.bag.size()+raw.locker.size() and loaded.account==raw.account,"repair preserves item count and funds")
 	var legacy:=loaded.save_data().duplicate(true)
 	legacy.version=20
+	legacy.station="邮电新村"
 	legacy.customer_visits={"old_station":{"active":{"visitor":17}}}
+	legacy.daily_customer_ids={"old_station":[17]}
+	legacy.furniture_layout={"retired_fixture":{"car":0,"x":0,"y":0}}
 	legacy.furniture_storage={"retired_fixture":[{"kind":"water","x":0,"y":0,"rotated":false}]}
 	var migrated:=State.new()
 	check(migrated.load_data(legacy,session.Rail.STATIONS.keys()) and migrated.preparation.any(func(entry): return entry.kind=="water"),
 		"v20 cargo in retired storage migrates into fixed storage")
-	check(not migrated.save_data().has("customer_visits") and not migrated.save_data().has("furniture_storage"),
+	check(migrated.station=="四平路","legacy save at a closed station returns to Siping Road")
+	for location in ["四川北路", "邮电新村", "五角场"]:
+		var saved := loaded.save_data().duplicate(true)
+		saved.station = location
+		saved.charger_used = {"邮电新村": 10}
+		var restored := State.new()
+		check(restored.load_data(saved, session.Rail.STATIONS.keys()) and restored.station == ("五角场" if location == "五角场" else "四平路")
+			and restored.account == loaded.account and restored.day == loaded.day and restored.car_power == loaded.car_power
+			and restored.inventory == loaded.inventory and restored.story == loaded.story and saved.station == location,
+			"relocate only closed stops without rewriting the input save or losing cargo: " + location)
+	var clean := migrated.save_data()
+	check(not clean.has("customer_visits") and not clean.has("daily_customer_ids")
+		and not clean.has("furniture_storage") and not clean.has("furniture_layout"),
 		"new saves contain no customer orders or configurable furniture")
+	var reloaded := State.new()
+	check(reloaded.load_data(clean,session.Rail.STATIONS.keys()) and reloaded.supply_count("water")==loaded.supply_count("water")+1,
+		"reloading migrated cargo preserves the item exactly once")
+	var crowded := legacy.duplicate(true)
+	for target in ["preparation","locker","bag"]:
+		var bounds := loaded.grid_size(target)
+		crowded[target].clear()
+		for y in bounds.y:
+			for x in bounds.x:
+				crowded[target].append({"kind":"bolts","x":x,"y":y,"rotated":false})
+		var fallback := State.new()
+		var fits := fallback.load_data(crowded,session.Rail.STATIONS.keys())
+		if target == "bag":
+			check(not fits, "migration rejects a full save instead of discarding cargo")
+		else:
+			var destination := "locker" if target == "preparation" else "bag"
+			check(fits and fallback.entries(destination).size()==crowded[destination].size()+1
+				and fallback.entries(destination).back().kind=="water", "legacy cargo falls back to "+destination)
 	var missing:Dictionary=raw.duplicate(true);missing.bag[0].kind="missing_definition";state.write_save(path,missing);original=FileAccess.get_file_as_string(path)
 	check(session.repair_slot(1).has("error") and FileAccess.get_file_as_string(path)==original,"unknown items stop repair without replacement or overwrite")
 	var full:Dictionary=raw.duplicate(true);full.bag=[]

@@ -74,7 +74,8 @@ func run() -> void:
 		check(not panel.get_node("StationSubtitle").text.is_empty(), "%s subtitle updated" % station)
 		check(panel.get_node("DemandScroll/DemandList").get_child_count() > 0, "%s demand rows populated" % station)
 		check(panel.get_node("StockScroll/StockList").get_child_count() > 0, "%s stock rows populated" % station)
-		check(panel.get_node("MoveLabel").text.contains(station), "%s move button label updated" % station)
+		var caption: String = panel.get_node("MoveLabel").text
+		check(caption == "已在本站" if station == home.state.station else caption.contains(station), "%s move button label updated" % station)
 
 		if wait_anim and station in ["四平路", "同济大学", "复旦大学", "江湾体育场"]:
 			await process_frame
@@ -92,12 +93,15 @@ func run() -> void:
 	var jw_profile: Dictionary = State.Markets.profile("江湾体育场")
 	check(jw_profile.stock.has("ration") and jw_profile.demand.has("ration"), "江湾体育场 stock and demand include ration")
 
-	# Verify travel works from 邮电新村 -> 四平路
+	# Inspect the starting station for free, then take the tutorial route.
 	map.select_station("四平路")
 	await process_frame
 	var prev_power: float = home.state.car_power
 	map.travel()
-	check(home.state.station == "四平路" and home.state.car_power < prev_power and not map.active, "travel to 四平路 succeeded")
+	check(home.state.station == "四平路" and home.state.car_power == prev_power and map.active, "already at 四平路")
+	map.select_station("同济大学")
+	map.travel()
+	check(home.state.station == "同济大学" and home.state.car_power < prev_power and not map.active, "travel from 四平路 to 同济大学 succeeded")
 
 	home.queue_free()
 	await process_frame

@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://b3hmrq1u2a2r2"]
+[gd_scene load_steps=10 format=3 uid="uid://b3hmrq1u2a2r2"]
 
 [ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="r1"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/sky.tscn" id="r2"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/tree_1.tscn" id="r6"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="r7"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/building_1.tscn" id="r8"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_right.tscn" id="walk_right"]
 
 [node name="StreetThree" type="Node2D"]
 script = ExtResource("r1")
@@ -64,3 +65,14 @@ title = "建筑3"
 
 [node name="Spawn" type="Marker2D" parent="."]
 position = Vector2(630, 874)
+
+[node name="前往复旦大学" parent="Middle" instance=ExtResource("walk_right")]
+position = Vector2(2680, 874)
+title = "前往复旦大学"
+pair_id = "walk_c_fd"
+other_street_id = "street_fudan_university"
+
+[node name="Arrival" parent="Middle/前往复旦大学" index="2"]
+position = Vector2(-36, 0)
+
+[editable path="Middle/前往复旦大学"]

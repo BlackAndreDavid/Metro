@@ -23,7 +23,7 @@ func run() -> void:
 	check(session.create_slot(1, "覆盖") == ERR_ALREADY_EXISTS, "protect existing save")
 	var menu = load("res://scenes/ui/main_menu.tscn").instantiate()
 	root.add_child(menu)
-	check(menu.get_node("Center/Panel/Margin/Items/Start").text == "开始", "menu start button")
+	check(menu.root3840.get_node("StartLbl").text == "开始游戏" and menu.root3840.get_node("StartBtn").pressed.is_connected(menu._goto_saves), "menu start button")
 	menu.show_settings()
 	menu.queue_free()
 	await process_frame

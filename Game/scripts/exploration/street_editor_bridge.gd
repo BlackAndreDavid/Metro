@@ -4,6 +4,8 @@ extends SceneTree
 const District = preload("res://scenes/exploration/authored/street_district.tres")
 const Piece = preload("res://scripts/exploration/street_piece.gd")
 const Street = preload("res://scripts/exploration/street_map.gd")
+const StreetLighting = preload("res://scripts/exploration/street_lighting.gd")
+const Pickup = preload("res://scenes/exploration/authored/pieces/pickup.tscn")
 const PIECES := {
 	"building": "building_1", "cabinet": "cabinet", "enemy": "enemy", "pickup": "pickup",
 	"npc": "npc", "vehicle": "car", "obstacle": "obstacle", "lamp": "lamp",
@@ -61,12 +63,18 @@ func run() -> void:
 	if not error.is_empty():
 		result({"error": error}, 1)
 	else:
-		result({"scene": scene.resource_path, "nodes": nodes, "palette": PIECES.keys()})
+		# Use the prefab's editable defaults for a pickup before its first save.
+		var pickup := Pickup.instantiate() as Piece
+		var pickup_fields := field_values(pickup)
+		pickup.free()
+		result({"scene": scene.resource_path, "nodes": nodes, "palette": PIECES.keys(), "pickup_fields": pickup_fields})
 
 func editable_fields(node: Node2D) -> Array:
 	var fields := TRANSFORMS.duplicate()
 	if node is Street:
 		fields.append_array(ROOM_FIELDS)
+	if node is StreetLighting:
+		fields.append("street_saturation")
 	if node is Piece:
 		fields.append_array(FIELD_NAMES.get(node.kind, []))
 	if node is Sprite2D:
@@ -86,8 +94,7 @@ func encode(value: Variant) -> Variant:
 		return value.resource_path
 	return value
 
-func describe(room: Street, node: Node2D, nodes: Array) -> void:
-	var path := str(room.get_path_to(node))
+func field_values(node: Node2D) -> Dictionary:
 	var fields := {}
 	for field: String in editable_fields(node):
 		match field:
@@ -99,9 +106,16 @@ func describe(room: Street, node: Node2D, nodes: Array) -> void:
 						points.append([encode(node.curve.get_point_position(index)), encode(node.curve.get_point_in(index)), encode(node.curve.get_point_out(index))])
 				fields[field] = points
 			_: fields[field] = encode(node.get(field))
+	return fields
+
+func describe(room: Street, node: Node2D, nodes: Array) -> void:
+	var path := str(room.get_path_to(node))
+	var fields := field_values(node)
 	var info := {"path": path, "parent": str(room.get_path_to(node.get_parent())) if node != room else "",
 		"name": str(node.name), "type": node.get_class(), "fields": fields,
 		"can_add": can_add(room, node), "can_delete": can_delete(room, node)}
+	if node is StreetLighting:
+		info.street_tones = StreetLighting.STREET_TONES.map(func(c: Color): return [c.r, c.g, c.b])
 	if node is Piece:
 		info.kind = Piece.Kind.keys()[node.kind]
 		info.stable_id = node.stable_id
@@ -109,7 +123,7 @@ func describe(room: Street, node: Node2D, nodes: Array) -> void:
 		if node.kind == Piece.Kind.STATION: info.title = node.station_name
 	if node is Sprite2D and node.texture != null:
 		info.art = {"rect": rect_values(node.get_rect()), "texture_size": encode(node.texture.get_size()),
-			"frames": [node.hframes, node.vframes], "frame": node.frame}
+			"frames": [node.hframes, node.vframes], "frame": node.frame, "opacity": node.self_modulate.a}
 	if node is Polygon2D:
 		info.polygon = Array(node.polygon).map(func(point): return encode(point + node.offset))
 		info.color = "#" + node.color.to_html()
@@ -120,6 +134,16 @@ func describe(room: Street, node: Node2D, nodes: Array) -> void:
 	nodes.append(info)
 	for child in node.get_children():
 		if child is Node2D: describe(room, child, nodes)
+		# Signs belong to the parent's artwork. Keep Controls out of the editable Node2D tree.
+		elif child is Label and child.visible and not child.text.is_empty():
+			if not info.has("labels"): info.labels = []
+			info.labels.append({
+				"text": child.text, "rect": rect_values(child.get_rect()),
+				"size": child.get_theme_font_size("font_size"),
+				"color": "#" + child.get_theme_color("font_color").to_html(),
+				"align": child.horizontal_alignment, "valign": child.vertical_alignment,
+				"z": child.z_index, "after_node": nodes.size() - 1,
+			})
 
 func rect_values(rect: Rect2) -> Array:
 	return [rect.position.x, rect.position.y, rect.size.x, rect.size.y]
@@ -134,6 +158,7 @@ func can_delete(room: Street, node: Node2D) -> bool:
 		Piece.Kind.NPC, Piece.Kind.VEHICLE, Piece.Kind.OBSTACLE, Piece.Kind.DECORATION]
 
 func apply_changes(room: Street, changes: Array) -> String:
+	var pickup_ids := {}
 	for change in changes:
 		if not change is Dictionary or not change.get("path") is String:
 			return "编辑请求缺少节点路径。"
@@ -148,11 +173,34 @@ func apply_changes(room: Street, changes: Array) -> String:
 				if not error.is_empty(): return error
 				make_editable(room, node.owner)
 			"add":
-				if not PIECES.has(change.get("piece")) or not can_add(room, node) or not is_vector(change.get("position")):
+				if not PIECES.has(change.get("piece")) or not can_add(room, node):
 					return "请选择街道、建筑内侧或地库的物件组。"
+				var fields: Variant = change.get("fields", {"position": change.get("position")})
+				if not fields is Dictionary or not is_vector(fields.get("position")):
+					return "放置坐标无效。"
+				if change.has("fields"):
+					var label: Variant = change.get("name")
+					if change.piece != "pickup" or not label is String or label.is_empty() or label.length() > 100 or label.validate_node_name() != label:
+						return "拾取物名称无效。"
+					if pickup_ids.is_empty():
+						var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/items.json"))
+						if not catalog is Dictionary: return "无法读取物品目录。"
+						for item in catalog.get("items", []):
+							if not item.get("deleted", false):
+								pickup_ids[item.get("runtime_id", item.id)] = true
+					if not pickup_ids.has(fields.get("item_kind")):
+						return "物品已删除或不存在，请重新读取物品目录。"
 				var path := "res://scenes/exploration/authored/pieces/%s.tscn" % PIECES[change.piece]
 				var added := load(path).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Piece
-				added.position = vector(change.position)
+				if change.has("fields"): added.name = change.name
+				for field in fields:
+					if field not in editable_fields(added):
+						added.free()
+						return "此物件不支持该属性。"
+					var error := set_field(added, field, fields[field])
+					if not error.is_empty():
+						added.free()
+						return error
 				added.stable_id = "object_" + Crypto.new().generate_random_bytes(6).hex_encode()
 				make_editable(room, node.owner)
 				node.add_child(added, true)
@@ -184,8 +232,8 @@ func set_field(node: Node2D, field: String, value: Variant) -> String:
 	if field in ["texture", "station_picture"]:
 		var texture: Texture2D
 		if value != null and value != "":
-			if not value is String or not value.begins_with("res://assets/") or ".." in value or not value.ends_with(".png"):
-				return "贴图路径须为项目 assets 目录内的 PNG。"
+			if not value is String or not value.begins_with("res://assets/") or ".." in value or value.get_extension().to_lower() not in ["png", "svg"]:
+				return "贴图路径须为项目 assets 目录内的 PNG 或 SVG。"
 			texture = ResourceLoader.load(value, "Texture2D") as Texture2D
 			if texture == null: return "未找到贴图，请先在 Godot 导入：" + value
 		node.set(field, texture)
@@ -209,6 +257,7 @@ func set_field(node: Node2D, field: String, value: Variant) -> String:
 	elif current is bool and value is bool:
 		node.set(field, value)
 	elif (current is float or current is int) and numeric(value):
+		if field == "street_saturation" and (value < 0 or value > 1): return "街景饱和度须在 0 到 1 之间。"
 		if field == "spawn_chance" and (value < 0 or value > 1): return "概率须在 0 到 1 之间。"
 		if field == "loot_rolls" and (value < 1 or value > 16): return "掉落次数须在 1 到 16 之间。"
 		if field == "z_index" and absf(value) > 4096: return "超出 Godot 绘制层级范围。"

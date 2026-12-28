@@ -60,16 +60,19 @@ func run()->void:
 	state.end_trip();var large:Dictionary=state.preparation.filter(func(e):return e.kind=="large_backpack")[0]
 	check(state.place({"source":"preparation","id":large.id,"rotated":false},"backpack",Vector2i.ZERO) and state.bag_size()==Vector2i(6,5),"large backpack capacity follows the equipped item")
 	var swap_case:=State.new();var swap_large:Dictionary=swap_case.preparation.filter(func(e):return e.kind=="large_backpack")[0]
-	check(swap_case.equip_active(swap_large.id,"preparation").is_empty() and swap_case.bag_size()==Vector2i(5,4),"a backpack in the active position does not activate its storage")
-	check(swap_case.place({"source":"backpack","id":swap_case.backpack_item.id,"rotated":false},"active",Vector2i.ZERO) and swap_case.bag_size()==Vector2i(6,5) and swap_case.active_item.kind=="small_backpack","swapping backpack and active positions uses the backpack actually returned to the equipment position")
+	check(not swap_case.equip_active(swap_large.id,"preparation").is_empty() and swap_case.bag_size()==Vector2i(5,4),"the six-cell backpack cannot enter the 2x2 active position")
+	check(swap_case.place({"source":"preparation","id":swap_large.id,"rotated":false},"backpack",Vector2i.ZERO) and swap_case.bag_size()==Vector2i(6,5),"the backpack position accepts the full 2x3 artwork")
+	var small_swap: Dictionary=swap_case.preparation.filter(func(e):return e.kind=="small_backpack")[0]
+	check(swap_case.equip_active(small_swap.id,"preparation").is_empty() and swap_case.bag_size()==Vector2i(6,5),"a small backpack in the active position does not activate its storage")
+	check(not swap_case.place({"source":"backpack","id":swap_large.id,"rotated":false},"active",Vector2i.ZERO) and swap_case.active_item.kind=="small_backpack","swapping into a too-small slot preserves both backpacks")
 	var before:Dictionary=state.save_data().duplicate(true)
 	check(not state.place({"source":"backpack","id":state.backpack_item.id,"rotated":false},"preparation",Vector2i(6,4)) and state.save_data()==before,"a nonempty backpack cannot be removed")
 	state.inventory.clear()
 	var free:Dictionary=state.first_free_placement("large_backpack","preparation")
 	check(state.place({"source":"backpack","id":state.backpack_item.id,"rotated":false},"preparation",free.cell) and state.bag_size()==Vector2i.ZERO,"no equipped backpack means no backpack storage")
-	var lamp:Dictionary=state.preparation.filter(func(e):return e.kind=="flashlight")[0]
-	check(not state.can_place({"source":"preparation","id":lamp.id,"rotated":false},"bag",Vector2i.ZERO),"a hidden absent backpack cannot receive items")
-	check(state.place({"source":"preparation","id":lamp.id,"rotated":false},"pocket",Vector2i.ZERO) and state.carried_tools().light,"pocket is real carried 2x2 storage")
+	var lamp:Dictionary=state.locker.filter(func(e):return e.kind=="flashlight")[0]
+	check(not state.can_place({"source":"locker","id":lamp.id,"rotated":false},"bag",Vector2i.ZERO),"a hidden absent backpack cannot receive items")
+	check(state.place({"source":"locker","id":lamp.id,"rotated":false},"pocket",Vector2i.ZERO) and state.carried_tools().light,"equipment row accepts the locker flashlight")
 	check(state.equip_active(lamp.id,"pocket").is_empty() and state.pocket.is_empty() and state.active_item.id==lamp.id,"the active position equips one item from the pocket")
 	state.add_supply("water","preparation");var water:Dictionary=state.preparation.filter(func(e):return e.kind=="water")[0]
 	check(state.equip_active(water.id,"preparation").is_empty() and state.active_item.id==water.id and state.find_entry("preparation",lamp.id).size()>0,"equipping another active item swaps the previous item back")

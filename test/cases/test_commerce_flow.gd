@@ -157,6 +157,14 @@ func run() -> void:
 	trade.queue_buy("water")
 	await process_frame
 
+	await _click_vp(r.get_node("Nameboxes/BagTab"))
+	check(trade._sell_source == "bag" and trade._sell_queue == [locker_meds_id], "bag tab keeps queued locker sale")
+	var battery_id := int(home.state.entry_at("bag", Vector2i.ZERO).id)
+	var card := r.get_node("LockerClip/LockerItemsLayer/Locker_%d" % battery_id) as Control
+	await _drag_vp(card, sell_tray)
+	check(trade._sell_queue == [locker_meds_id, battery_id], "battery from bag joins mixed tray")
+	await _click_vp(r.get_node("Nameboxes/LockerTab"))
+	check(trade._sell_source == "locker", "return to locker")
 	# Check sell/buy preview totals and commit via Bell click + Tween animation
 	var quote: Dictionary = home.state.preview_container_trade(trade._buy_queue, trade._sell_queue, "locker")
 	check(quote.problem.is_empty(), "bidirectional preview succeeds: " + str(quote.problem))
@@ -178,6 +186,7 @@ func run() -> void:
 	check(is_equal_approx(buy_tray.position.y, buy_origin_y) and is_equal_approx(sell_tray.position.y, sell_origin_y), "both trays reset to origin after commit")
 	check(trade._buy_queue.is_empty() and trade._sell_queue.is_empty(), "queues cleared after commit")
 	check(home.state.find_entry("locker", locker_meds_id).is_empty(), "sold item removed from state.locker")
+	check(home.state.find_entry("bag", battery_id).is_empty(), "sale removes bag battery")
 	var locker_water_after: int = 0
 	for e in home.state.locker:
 		if e.kind == "water":

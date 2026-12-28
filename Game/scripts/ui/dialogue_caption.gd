@@ -2,7 +2,7 @@
 extends Control
 ## 游戏时按角色脚底放置。取消跟随会保留 2D 视图中 Caption 的位置。
 @export var follow_actor := true
-@export_range(0,240,1) var side_gap := 86.0
+@export_range(0,240,1) var side_gap := 140.0
 @export_range(0,600,1) var above_feet := 304.0
 @export_range(0,64,1) var cut_corner := 16.0
 @export var margin := 34.0

@@ -23,10 +23,11 @@ func configure(home: Control) -> void:
 	home.surface_prompt = $InteractionPrompt
 	home.status = $Status
 	home.surface_block = $StreetFrame/SurfaceBlock
-	$BackpackButton.pressed.connect(toggle_pack)
 	$LoadoutBar.configure(home)
 	$CellName/HideTimer.timeout.connect($CellName.hide)
 	$StreetFrame/SurfaceBlock.map_cell_entered.connect(show_cell_name)
+	if home.story:
+		$StreetFrame/SurfaceBlock.story_available = home.story.can_play_surface_event
 	$StreetFrame/SurfaceBlock.setup(home.state, home.font)
 	$StreetFrame/SurfaceBlock.pickup_requested.connect(home.pick_up_surface_item)
 	$StreetFrame/SurfaceBlock.extraction_requested.connect(home.extract_from_block)
@@ -61,12 +62,10 @@ func _setup_psd_hud(home: Control) -> void:
 	_hud_overlay.z_index = 18
 	_hud_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_hud_overlay)
-	_hud_overlay.configure(home.state, toggle_pack, func(): home.show_settings())
+	_hud_overlay.configure(home, toggle_pack, func(): home.show_settings())
 	# Hide legacy overlapping chrome & bottom-right LoadoutBar visually while preserving nodes for compatibility
 	for n in [$Timer, $TimeBattery, $BatteryCap, $StaminaLabel, $Stamina, $LoadoutBar]:
 		n.visible = false
-	$BackpackButton.modulate.a = 0.0
-	$BackpackButton.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	$InteractionPrompt.offset_left = 310.0
 	$InteractionPrompt.offset_top = 630.0
 	$InteractionPrompt.offset_right = 1240.0
@@ -89,10 +88,8 @@ func _align_minimap_to_psd() -> void:
 	$Minimap.offset_bottom = (127.0 + 493.0) * sy
 
 func _process(_delta: float) -> void:
-	if _hud_overlay != null:
-		_hud_overlay.refresh_bag_preview()
-		if $Timer.text.begins_with("地库"):
-			_hud_overlay.update_time_caption($Timer.text)
+	if _hud_overlay != null and $Timer.text.begins_with("地库"):
+		_hud_overlay.update_time_caption($Timer.text)
 
 func confirm_station(station: String, message: String, _picture: Texture2D) -> void:
 	var cost: int = controller.state.extraction_cost(station)
@@ -142,12 +139,17 @@ func set_pack_open(value: bool) -> void:
 	if value and controller.state.backpack_item.is_empty():controller.report("未装备背包，仅可使用装备格。");return
 	if pack_open != value: SoundEvents.play("bag_open" if value else "bag_close")
 	pack_open = value
-	$PackAnchor.visible = value
 	$StreetFrame/SurfaceBlock.inspecting_pack = value
-	$BackpackButton.text = "关闭背包 [B]" if value else "背包 [B]"
-	if not value:
+	controller.surface_pack.visible = value
+	if value:
+		refresh_bag()
+	else:
 		controller.clear_selection()
-		controller.battery_slot_open = false
+		controller.close_battery_slot()
+
+func refresh_bag() -> void:
+	if pack_open:
+		_hud_overlay.refresh_bag()
 
 func refresh_active() -> void:
 	$LoadoutBar.refresh()

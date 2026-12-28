@@ -47,7 +47,7 @@ func run() -> void:
 	check(cabin.target_x == 0 and door.get_global_rect().position.x > neutral.x,
 		"authored cabin can reach the left edge")
 	home.state.installed_charge = 100
-	home.state.station = "邮电新村"
+	home.state.station = "四平路"
 	home.state.car_power = 300
 	home.state.inventory.clear()
 	home.state.account = 2000.0
@@ -76,7 +76,9 @@ func run() -> void:
 	check(cell_name.visible and cell_name.text == street_one.display_name
 		and cell_name.get_node("HideTimer").wait_time == 1.8, "departure briefly shows the current cell name")
 	var id_one := street_one.identity()
-	check(native.rooms.size() == 7 and native.warnings.is_empty(), "the three connected streets and four station copies have valid IDs and exits")
+	check(native.rooms.size() == 8 and native.passages.size() == 9 and native.warnings.is_empty(), "eight streets and nine paired paths")
+	check(street_one.display_name == "四平路站" and street_one.get_node("Middle/地铁站/Art").texture.resource_path.ends_with("/exit_slat.svg"),
+		"start at the Siping Road station entrance")
 	check(native.camera_x == native.camera_bound(native.player_x), "first camera snaps to authored arrival")
 	var station_arrival := street_one.get_node("Middle/地铁站/Arrival") as Marker2D
 	var arrival_position := street_one.to_local(station_arrival.global_position)
@@ -165,26 +167,36 @@ func run() -> void:
 	press_e()
 	check(home.state.ground_kind(slot).is_empty() and not road_item.visible and home.state.inventory.size() == 1,
 		"pickup uses active game's bag and stays collected")
-	var east = street_one.get_node("Middle/东口")
-	check(is_equal_approx(east.get_node("Art").rotation, PI / 2.0), "street 1 points right to the cell on its right")
-	native.player_x = east.position.x
+	native.player_x = 285.0
+	native.move_horizontal(-1.0, 1.0, true)
+	var barrier = street_one.get_node("Middle/西侧路障")
+	var wall: Rect2 = barrier.area_bounds(street_one, "Body/Shape")
+	check(native.player_x >= wall.end.x and native.player_x < 180 and native.interaction().is_empty(),
+		"the west barricade stops a sprint with no passage or interaction")
+	press_e()
+	check(native.current_street == street_one and not street_one.has_node("Middle/前往四川北路"), "west road is closed")
+	var south = street_one.get_node("Middle/前往抚顺路")
+	check(south.link_art_direction == Vector2i.DOWN and south.get_node("Art").texture == south.BACK_ARROW,
+		"the southern exit points down towards Fushun Road")
+	native.player_x = south.position.x
 	native.move_horizontal(1.0, 0.03)
 	check(native.current_street == street_one, "walking into an exit leaves the room until E")
 	var deadline: int = home.state.trip_deadline_ms
 	press_e()
-	var street_two := native.current_street
-	check(street_two != street_one and home.state.trip_deadline_ms == deadline and home.state.inventory.size() == 1,
+	var fushun := native.current_street
+	check(fushun.display_name == "抚顺路站" and home.state.trip_deadline_ms == deadline and home.state.inventory.size() == 1,
 		"E changes street without resetting the expedition or bag")
-	check(cell_name.visible and cell_name.text == street_two.display_name, "changing cells refreshes the name banner")
+	check(cell_name.visible and cell_name.text == fushun.display_name, "changing cells refreshes the name banner")
 	check(not native.minimap_window().cells[Vector2i.ZERO].has("name"), "minimap cells carry no name labels")
-	check(is_equal_approx(street_two.get_node("Middle/西口/Art").rotation, -PI / 2.0), "street 2 points left toward street 1")
-	var front = street_two.get_node("Middle/后街口")
-	var street_three: Street = native.destination(front)[0]
-	var back = street_three.get_node("Middle/前街口")
-	check(native.minimap_window().cells.has(Vector2i.UP)
-		and front.get_node("Art").texture == front.FRONT_ARROW and back.get_node("Art").texture == back.BACK_ARROW,
-		"upper minimap cell uses the front arrow and its return uses the back arrow")
-	native.player_x = front.position.x + 45.0
+	var right = fushun.get_node("Middle/前往江浦路")
+	var jiangpu: Street = native.destination(right)[0]
+	var left = jiangpu.get_node("Middle/前往抚顺路")
+	check(is_equal_approx(right.get_node("Art").rotation, PI / 2.0) and is_equal_approx(left.get_node("Art").rotation, -PI / 2.0),
+		"the two streets face each other horizontally")
+	check(native.minimap_window().cells.has(Vector2i.UP) and native.minimap_window().cells.has(Vector2i.RIGHT)
+		and fushun.get_node("Middle/前往四平路/Art").texture == south.FRONT_ARROW,
+		"Fushun connects north to Siping and east to Jiangpu")
+	native.player_x = right.position.x + 45.0
 	native.refresh_scene()
 	native.moved.emit()
 	if not capture_dir.is_empty():
@@ -192,14 +204,14 @@ func run() -> void:
 		await process_frame
 		root.get_texture().get_image().save_png(capture_dir.path_join("street-front-arrow.png"))
 	press_e()
-	check(native.current_street == street_three and cell_name.text == street_three.display_name,
-		"using the front arrow enters the upper minimap cell")
+	check(native.current_street == jiangpu and cell_name.text == jiangpu.display_name,
+		"using the right arrow enters Jiangpu Road")
 	await create_timer(1.85).timeout
 	check(not cell_name.visible, "cell name hides by itself after the short display time")
-	native.player_x = back.position.x
+	native.player_x = left.position.x
 	press_e()
-	check(native.current_street == street_two and cell_name.visible, "back arrow returns to the lower cell and shows its banner")
-	native.player_x = street_two.get_node("Middle/西口").position.x
+	check(native.current_street == fushun and cell_name.visible, "left arrow returns and shows the street banner")
+	native.player_x = fushun.get_node("Middle/前往四平路").position.x
 	var original_name := street_one.display_name
 	street_one.display_name = "已重命名主街"
 	press_e()
@@ -313,15 +325,20 @@ func run() -> void:
 	native.player_x = street_one.to_local(exit_area.global_position).x
 	check(native.in_reach(exit), "moving the interaction area makes the new position usable")
 	native.refresh_scene()
-	check(not garage.has_node("Middle/出口标记") and native.in_reach(exit),
-		"garage exit remains usable after removing its forward arrow")
+	var sign := garage.get_node("Middle/出口标记") as Sprite2D
+	check(sign.texture.resource_path.ends_with("/yangpu/arrow_box.svg") and exit.get_node(exit.highlight_art) == sign
+		and native.in_reach(exit), "authored exit sign points to the usable garage exit")
+	var template = load("res://scenes/exploration/authored/pieces/garage_exit.tscn").instantiate()
+	check(template.has_node("Interaction/Shape") and template.has_node("Arrival") and not template.has_node("Art"),
+		"generic garage exit keeps its interaction and arrival without the old forward arrow")
+	template.free()
 	press_e()
 	check(native.active_garage == null and native.current_street == street_one and home.state.remaining_ms() >= home.state.trip_limit() * 1000 - 100
 		and is_equal_approx(native.world_hero.position.y, arrival_position.y),
 		"garage exit restores the outdoor height and resets the radiation limit")
 	for x in range(-2, 3):
 		for y in range(-2, 3):
-			var cell := Vector2i(x, y)
+			var cell := street_one.minimap_cell + Vector2i(x, y)
 			if native.map_positions.has(cell): continue
 			var extra := Street.new()
 			extra.display_name = str(cell)
@@ -329,13 +346,13 @@ func run() -> void:
 			extra.hide()
 			native.map_positions[cell] = extra
 	var mini := native.minimap_window()
-	check(mini.cells.size() == 9 and mini.cells[Vector2i.ZERO].current and not mini.cells.has(Vector2i(2, 0)),
-		"minimap with more than nine rooms shows a current-centered 3×3 window")
-	native.player_x = east.position.x
+	check(mini.cells.size() == native.map_positions.size() and mini.cells[Vector2i.ZERO].current and mini.cells.has(Vector2i(2, 0)),
+		"minimap contains the entire district, including rooms outside the old 3×3 window")
+	native.player_x = south.position.x
 	press_e()
 	check(native.minimap_window().cells[Vector2i.ZERO].current and native.minimap_window().cells.has(Vector2i.UP)
-		and cell_name.text == street_two.display_name, "minimap recenters after the room changes")
-	var station = street_two.get_node("Middle/地铁站")
+		and cell_name.text == fushun.display_name, "minimap recenters after the room changes")
+	var station = fushun.get_node("Middle/地铁站")
 	native.player_x = station.position.x
 	press_e()
 	var dialog := home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
@@ -344,11 +361,55 @@ func run() -> void:
 	if dialog != null: dialog.get_node("Modal/OkBtn").pressed.emit()
 	check(home.screen == "cabin" and home.state.station == target,
 		"station confirmation returns to the selected station (%s, %s, %s)" % [home.screen, home.state.station, home.status.text if is_instance_valid(home.status) else ""])
+	home.state.station = "同济大学"
+	home.loadout.heavy = false
+	home.use_hotspot("gear")
+	home.confirm_departure()
+	var area := home.surface_block as Native
+	var origin = area.current_street
+	var link = origin.get_node("Middle/前往国权路")
+	var blocked_room = area.destination(link)[0]
+	var seen := area.visited.duplicate()
+	area.player_x = link.position.x
+	check(area.interaction().get("prompt", "").contains("高级防护服"), "high radiation exit explains suit requirement")
+	area.interact()
+	check(area.current_street == origin and area.visited == seen, "normal suit cannot walk into Guoquan Road")
+	area.change_street(blocked_room, blocked_room.spawn())
+	check(area.current_street == origin and area.visited == seen, "direct room switch also respects radiation")
+	home.return_to_cabin()
+
+	home.state.station = "国权路"
+	home.use_hotspot("gear")
+	var prep = home.gear_page().root3840
+	var balance: float = home.state.account
+	check(prep.get_node("StartBtn").disabled, "normal suit disables high radiation departure")
+	check(not prep.get_node("StartFace").visible and prep.get_node("StartLbl").get_theme_color("font_color") == Color("352f45"),
+		"blocked departure keeps gray background and dark label")
+	home.confirm_departure()
+	check(home.screen == "gear" and not home.state.trip_active and home.state.account == balance, "blocked departure costs nothing")
+	prep = home.gear_page().root3840
+	prep.get_node("SuitHeavyBtn").pressed.emit()
+	check(not prep.get_node("StartBtn").disabled, "advanced suit unlocks departure")
+	check(prep.get_node("StartFace").visible and prep.get_node("StartFace").color == Color("955144")
+		and prep.get_node("StartLbl").get_theme_color("font_color") == Color.WHITE, "available departure uses red background and white label")
+	home.confirm_departure()
+	area = home.surface_block as Native
+	link = area.current_street.get_node("Middle/前往五角场")
+	var allowed_room = area.destination(link)[0]
+	area.player_x = link.position.x
+	area.interact()
+	check(area.current_street == allowed_room, "advanced suit can walk into Wujiaochang")
+	home.return_to_cabin()
+
 	var station_scenes := {
 		"四平路": "street_siping_road.tscn",
 		"同济大学": "street_tongji_university.tscn",
 		"五角场": "street_wujiaochang.tscn",
-		"四川北路": "street_sichuan_north_road.tscn",
+		"国权路": "street_guoquan_road.tscn",
+		"复旦大学": "street_fudan_university.tscn",
+		"江湾体育场": "street_jiangwan_stadium.tscn",
+		"抚顺路": "street_fushun_road.tscn",
+		"江浦路": "street_jiangpu_road.tscn",
 	}
 	for station_name: String in station_scenes:
 		home.state.station = station_name

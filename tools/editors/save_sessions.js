@@ -18,6 +18,99 @@ function sessionData(){
  if(EditSession.key==='settingsView')return {godot_executable:$('godotPath').value.trim()};
  return null;
 }
+// Keep document history separate from the saved baseline and from view-only changes.
+// Each step holds its own selection so undoing a deletion can select the restored node.
+function editCursor(key){
+ if(key.startsWith('level/'))return StreetEditor.selected;
+ if(key==='storyEditor')return StoryEditor.cursor();
+ if(key==='networkView')return {layer:N.layer,tile:N.tile,station:N.station};
+ if(key==='mapTopology')return {line:N.line};
+}
+function applyEditFrame(key,frame){
+ const value=JSON.parse(frame.text);
+ if(key.startsWith('level/'))restoreStreetDraft(value,frame.cursor);
+ else if(key==='storyEditor')StoryEditor.restoreEdit(value,frame.cursor,frame.text!==JSON.stringify(EditSession.baseline));
+ else if(key.startsWith('catalog/')){
+  C.data=value;C.bindingPending=null;
+  renderCatalogForm();renderCatalogCards();
+ }else if(key==='networkView'||key==='mapTopology'){
+  if(key==='networkView')N.layout=value;else N.data=value;
+  Object.assign(N,frame.cursor);renderNetwork();
+ }else if(key==='settingsView'){
+  $('godotPath').value=value.godot_executable;
+  godotPathEdited=true;
+ }
+}
+function textField(target){
+ return target?.isContentEditable||target?.matches?.('textarea, input:not([type]), input:is([type=text],[type=search],[type=number],[type=url],[type=email],[type=password],[type=tel])');
+}
+const EditHistory={
+ past:[],future:[],current:null,group:null,
+ reset(keep=false){
+  if(!keep){this.past=[];this.future=[]}
+  this.group=null;
+  this.current=null;
+ },
+ dragging(){
+  return StreetEditor.drag||G.drag||window.StoryEditor?.dragging();
+ },
+ blocked(){
+  return !EditSession.key||EditSession.depth||EditSession.busy||EditSession.pending||
+   this.dragging()||document.querySelector('dialog[open]');
+ },
+ buttons(invalid=false){
+  const blocked=Boolean(invalid||this.blocked());
+  $('undoEdit').disabled=blocked||!this.past.length;
+  $('redoEdit').disabled=blocked||!this.future.length;
+  for(const action of ['undo','redo']){
+   const button=document.querySelector('#storyEditor [data-do="'+action+'"]');
+   if(button)button.disabled=$(action+'Edit').disabled;
+  }
+ },
+ observe(serialized,input){
+  if(this.dragging()||EditSession.busy)return;
+  const key=EditSession.key,cursor=editCursor(key);
+  // Street patches are small even in big scenes. Only snapshot fields on a real edit.
+  if(this.current&&this.signature===serialized){
+   this.current={text:this.current.text,cursor};
+   return;
+  }
+  const text=key.startsWith('level/')?JSON.stringify(streetDraft()):serialized;
+  const next={text,cursor};
+  if(this.current&&text!==this.current.text){
+   let group=textField(input)?input:null;
+   if(group&&group===this.group&&this.past.length){
+    const last=this.past.at(-1);
+    if(last.before.text===text){this.past.pop();group=null}
+    else last.after=next;
+   }else{
+    this.past.push({before:this.current,after:next});
+    if(this.past.length>80)this.past.shift();
+   }
+   this.group=group;
+   this.future=[];
+  }
+  this.current=next;this.signature=serialized;
+ },
+ move(redo=false){
+  if(this.blocked())return;
+  EditSession.refresh();
+  const from=redo?this.future:this.past,to=redo?this.past:this.future;
+  const action=redo?'重做':'撤销';
+  if(!from.length){status('没有可'+action+'的操作');return}
+  if($(redo?'redoEdit':'undoEdit').disabled)return;
+  const step=from.at(-1);
+  EditSession.depth++;
+  try{
+   applyEditFrame(EditSession.key,redo?step.after:step.before);
+   to.push(from.pop());
+   this.reset(true);
+  }finally{
+   EditSession.depth--;EditSession.refresh();
+  }
+  status('已'+action+' · '+EditSession.title());
+ },
+};
 EditSession.hasChanges=function(){
  if(!this.key||this.baseline===null)return false;
  try{return this.metadata?.fresh||JSON.stringify(sessionData())!==JSON.stringify(this.baseline)}catch(_error){return true}
@@ -30,27 +123,31 @@ function updateSaveButtons(changed){
   const title=(changed?'保存当前编辑项：':'当前编辑项已保存：')+EditSession.title();if(button.title!==title)button.title=title;
  }
 }
-EditSession.refresh=function(){
+EditSession.refresh=function(input){
  if(!this.key||this.depth)return;
- if(this.key!=='storyEditor'&&!this.busy&&this.timeline){
-  const current=JSON.stringify(sessionData());
-  if(current!==this.timeline.current){
-   this.timeline.undo.push(this.timeline.current);
-   if(this.timeline.undo.length>80)this.timeline.undo.shift();
-   this.timeline.current=current;this.timeline.redo=[];
-  }
+ let serialized;
+ try{serialized=JSON.stringify(sessionData())}
+ catch(error){updateSaveButtons(true);$('dirty').textContent='● 未保存';EditHistory.buttons(true);return}
+ const changed=this.metadata?.fresh||serialized!==JSON.stringify(this.baseline);
+ updateSaveButtons(changed);
+ $('dirty').textContent=(changed?'● 未保存 · ':'✓ 已保存 · ')+this.title();
+ if(this.key==='networkView'||this.key==='mapTopology'){
+  N.dirty=changed;
+  $('networkState').textContent=changed?'地图有未保存的修改':'✓ 地图已保存';
  }
- try{const changed=this.hasChanges();updateSaveButtons(changed);$('dirty').textContent=(changed?'● 未保存 · ':'✓ 已保存 · ')+this.title();if(this.key==='networkView')N.dirty=changed}catch(error){updateSaveButtons(true);$('dirty').textContent='● 未保存';}
+ EditHistory.observe(serialized,input);
+ EditHistory.buttons();
 };
 EditSession.title=function(){
- if(this.key?.startsWith('level/'))return S.station+' · 正式街景';
+ if(this.key?.startsWith('level/'))return streetLabel()+' · 正式街景';
  if(this.key?.startsWith('catalog/'))return catalogTitles[C.kind]+' · '+(C.data?.name||C.data?.id);
  if(this.key==='storyEditor')return '剧情';
  return this.key==='networkView'?'正式线路地图':this.key==='mapTopology'?'行车连接':'总设置';
 };
-EditSession.enter=function(key){
+EditSession.enter=function(key,keepHistory=false){
+ EditHistory.reset(keepHistory&&key===this.key);
  this.key=key;this.metadata={originalId:C.originalId,fresh:key.startsWith('catalog/')&&!C.originalId};
- this.baseline=sessionData();this.timeline={current:JSON.stringify(this.baseline),undo:[],redo:[]};this.refresh();
+ this.baseline=sessionData();this.refresh();
 };
 EditSession.execute=function(key,action){
  this.depth++;let result;
@@ -79,14 +176,16 @@ EditSession.restoreDocument=function(value){
 };
 EditSession.discard=function(){
  this.restoreDocument(clone(this.baseline));
- this.timeline={current:JSON.stringify(sessionData()),undo:[],redo:[]};
- this.metadata.fresh=false;this.baseline=sessionData();this.refresh();
+ EditHistory.reset();this.metadata.fresh=false;this.baseline=sessionData();this.refresh();
 };
 EditSession.save=async function(){
- if(this.busy)throw Error('正在保存，请稍候。');this.busy=true;updateSaveButtons(this.hasChanges());status('正在保存当前编辑项…');const unlock=lockSessionUI();
+ if(streetGraphDialog.open)return saveStreetGraph();
+ if(this.busy||this.depth||EditHistory.dragging())throw Error('请先完成当前操作。');
+ document.activeElement?.blur();
+ this.refresh();this.busy=true;EditHistory.buttons();updateSaveButtons(this.hasChanges());status('正在保存当前编辑项…');const unlock=lockSessionUI();
  try{
   const data=sessionData(),key=this.key;
-  if(key==='storyEditor'){await StoryEditor.save(data);this.enter(key);status('剧情已保存');return true;}
+  if(key==='storyEditor'){await StoryEditor.save(data);this.enter(key,true);status('剧情已保存');return true;}
   if(key.startsWith('catalog/')){
    if(C.kind==='items'&&!checkItemId())throw Error('请修正重复或无效的物品ID');
    await api(C.kind==='items'?'/api/item':'/api/enemy',C.kind==='items'?{...data,_original_id:C.originalId??''}:data);
@@ -102,7 +201,9 @@ EditSession.save=async function(){
   S.project=await api('/api/project');
   if(key.startsWith('catalog/')){renderCatalogCards()}
   if(key==='networkView'||key==='mapTopology'){streetStations();$('networkState').textContent='✓ 地图已保存'}
-  this.enter(sessionKey(sessionView()));this.metadata.fresh=false;this.refresh();status((key.startsWith('level/')?'关卡':key.startsWith('catalog/')?catalogTitles[C.kind]:'设置')+'已保存：'+this.title());return true;
+  // Godot assigns new node paths and stable IDs when packing added or deleted pieces.
+  const structureChanged=key.startsWith('level/')&&data.some(change=>change.op!=='set');
+  this.enter(sessionKey(sessionView()),!structureChanged);this.metadata.fresh=false;this.refresh();status((key.startsWith('level/')?'关卡':key.startsWith('catalog/')?catalogTitles[C.kind]:'设置')+'已保存：'+this.title());return true;
  }finally{unlock();this.busy=false;this.refresh()}
 };
 const saveDialog=document.createElement('dialog');saveDialog.id='unsavedDialog';saveDialog.innerHTML='<h2>保存当前编辑项？</h2><p id="unsavedMessage"></p><p id="unsavedError" role="alert"></p><div class="bar"><button id="unsavedSave" class="primary">保存并离开</button><button id="unsavedDiscard">放弃修改</button><button id="unsavedCancel">取消</button></div>';document.body.append(saveDialog);
@@ -110,7 +211,7 @@ EditSession.ask=function(){
  if(this.pending)return this.pending;
  $('unsavedMessage').textContent=this.title()+' 有未保存的内容。';$('unsavedError').textContent='';
  this.pending=new Promise(resolve=>{
-  const done=value=>{saveDialog.close();this.pending=null;if(!value)$('stations').value=S.station;resolve(value)};
+  const done=value=>{saveDialog.close();this.pending=null;if(!value)$('stations').value=S.station;this.refresh();resolve(value)};
   $('unsavedSave').onclick=async()=>{for(const b of saveDialog.querySelectorAll('button'))b.disabled=true;try{await this.save();done(true)}catch(error){$('unsavedError').textContent='保存失败：'+error.message;status(error.message,true)}finally{for(const b of saveDialog.querySelectorAll('button'))b.disabled=false}};
   $('unsavedDiscard').onclick=()=>{this.discard();done(true)};
   $('unsavedCancel').onclick=()=>done(false);
@@ -129,6 +230,12 @@ EditSession.navigate=function(key,action,force=false){
 };
 EditSession.requestClose=function(){
  if(this.closeDecision==='waiting')return;
+ if(streetGraphDialog.open)document.activeElement?.blur();
+ if(streetGraphDialog.open&&(StreetGraph.busy||streetGraphChanged())){
+  this.closeDecision='cancelled';
+  graphNotice('请先保存总图，或关闭总图并放弃改动。',true);
+  return;
+ }
  this.closeDecision='waiting';
  try{Promise.resolve(this.hasChanges()?this.ask():true).then(ok=>{this.closeDecision=ok?'approved':'cancelled'})}catch(error){this.closeDecision='cancelled';status(error.message,true)}
 };
@@ -145,6 +252,7 @@ function switchStreet(station,force=false){
    catch(error){$('stations').value=S.station;throw error}
   }
   sessionViewBase('levelView');
+  renderPickupList();
  },force);
 }
 const sessionCatalogView=viewCatalog;viewCatalog=function(kind){
@@ -172,37 +280,43 @@ $('buildingTab').onclick=run(async()=>{await switchStreet(S.station);if(sessionV
 for(const id of ['saveAll','saveCatalog','saveLevel','saveSettings','networkSave'])$(id).onclick=run(()=>EditSession.save());
 $('saveCatalog').textContent='保存当前编辑项';$('saveAll').textContent='保存当前编辑项';
 $('archiveCatalog').onclick=()=>{C.data.deleted=!C.data.deleted;renderCatalogForm();dirty()};
-dirty=function(){queueMicrotask(()=>EditSession.refresh())};
-for(const type of ['input','change','click','pointerup'])document.addEventListener(type,()=>queueMicrotask(()=>EditSession.refresh()));
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();run(()=>EditSession.save())()}});
+dirty=function(){
+ const input=document.activeElement;
+ queueMicrotask(()=>EditSession.refresh(input));
+};
+document.addEventListener('input',e=>EditSession.refresh(e.target));
+document.addEventListener('focusout',()=>{EditHistory.group=null});
+for(const type of ['change','click','pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>queueMicrotask(()=>EditSession.refresh()));
+streetGraphDialog.addEventListener('close',()=>EditSession.refresh());
+$('undoEdit').onclick=run(()=>EditHistory.move());
+$('redoEdit').onclick=run(()=>EditHistory.move(true));
 let editorClipboard;
-document.addEventListener('keydown',event=>{
- const key=event.key.toLowerCase();
- if(!(event.ctrlKey||event.metaKey)||event.altKey||!['z','y','c','v'].includes(key))return;
- if(event.target.closest('input,textarea,[contenteditable]')||window.getSelection()?.toString()||document.querySelector('dialog[open]'))return;
- const session=EditSession;
- if(!session.key||session.busy||session.depth)return;
- event.preventDefault();
- if(session.key==='storyEditor'){
-  if(key==='c')editorClipboard=StoryEditor.copySelection();
-  if(key==='v')StoryEditor.pasteSelection(editorClipboard);
-  if(key==='z'||key==='y')StoryEditor.stepHistory(key==='y'||event.shiftKey);
- }else{
-  session.refresh();
-  const history=session.timeline;
-  if(key==='c')editorClipboard={document:session.key,value:history.current};
-  else if(key==='v'){
-   if(editorClipboard?.document===session.key)session.restoreDocument(JSON.parse(editorClipboard.value));
-  }else{
-   const redo=key==='y'||event.shiftKey;
-   const from=redo?history.redo:history.undo,to=redo?history.undo:history.redo;
-   if(from.length){
-    to.push(history.current);history.current=from.pop();
-    session.restoreDocument(JSON.parse(history.current));
-   }
-  }
+document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.keyCode===229||e.altKey||!(e.ctrlKey||e.metaKey))return;
+ const key=e.key.toLowerCase();
+ if(key==='s'){
+  e.preventDefault();
+  if(!EditHistory.blocked())run(()=>EditSession.save())();
+  return;
  }
- session.refresh();
+ if(!['z','y','c','v'].includes(key)||textField(e.target)||EditHistory.blocked()||window.getSelection()?.toString())return;
+ if(key==='c'||key==='v'){
+  const session=EditSession;
+  e.preventDefault();
+  session.refresh();
+  if(session.key==='storyEditor'){
+   if(key==='c')editorClipboard=StoryEditor.copySelection();
+   else StoryEditor.pasteSelection(editorClipboard);
+  }else if(key==='c'){
+   editorClipboard={document:session.key,frame:clone(EditHistory.current)};
+  }else if(editorClipboard?.document===session.key&&editorClipboard.frame){
+   applyEditFrame(session.key,editorClipboard.frame);
+  }
+  session.refresh();
+  return;
+ }
+ e.preventDefault();
+ run(()=>EditHistory.move(key==='y'||e.shiftKey))();
 });
-window.addEventListener('beforeunload',e=>{if(EditSession.hasChanges()){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(EditSession.hasChanges()||(streetGraphDialog.open&&streetGraphChanged())){e.preventDefault();e.returnValue=''}});
 // Initial data arrives asynchronously after script loading.

@@ -533,8 +533,8 @@ func _build_contact_card(entry: Dictionary) -> Control:
 	btn.custom_minimum_size = Vector2(180, 62)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.disabled = is_added
-	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if is_added else Control.CURSOR_POINTING_HAND
+	btn.disabled = is_added or _waiting_action != "add_contact"
+	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if btn.disabled else Control.CURSOR_POINTING_HAND
 	btn.add_theme_font_override("font", _f_med_26)
 	btn.add_theme_font_size_override("font_size", 25)
 	if is_added:
@@ -576,7 +576,7 @@ func _update_footer() -> void:
 		"resend":
 			_footer_hint.text = "已收到 1 kWh 充值 · 请点击「重新发送」或红色 !"
 			_footer_btn.text = _choice_labels[0] if not _choice_labels.is_empty() else "重新发送"
-			_footer_btn.disabled = false
+			_footer_btn.disabled = not _can_resend
 			_footer_btn.add_theme_stylebox_override("normal", _style_box(COLOR_GOLD, Color("9a6f1b"), 3, 12, 16, 10))
 			_footer_btn.add_theme_stylebox_override("hover", _style_box(Color("ffce6b"), Color("9a6f1b"), 3, 12, 16, 10))
 			_footer_btn.add_theme_stylebox_override("pressed", _style_box(Color("dda236"), Color("785512"), 3, 12, 16, 10))
@@ -626,7 +626,7 @@ func _process(delta: float) -> void:
 	if _scroll_dirty > 0:
 		_scroll_dirty -= 1
 		_scroll.scroll_vertical = int(_scroll.get_v_scroll_bar().max_value)
-	if not visible:
+	if not is_visible_in_tree():
 		return
 	if _auto_active and _waiting_action == "stream":
 		_auto_timer += delta

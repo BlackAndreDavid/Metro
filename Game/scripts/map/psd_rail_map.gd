@@ -237,7 +237,8 @@ func _load_layout() -> void:
 		stations_meta = layout.get("stations", {})
 		interactive_stations.clear()
 		for s in layout.get("interactive_stations", []):
-			interactive_stations.append(str(s))
+			if Rail.station_open(str(s)):
+				interactive_stations.append(str(s))
 
 
 func _rebuild_layers() -> void:

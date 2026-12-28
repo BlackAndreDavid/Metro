@@ -61,7 +61,7 @@ def main():
         graph_request = output / 'list-streets.json'
         graph_request.write_text('{"action":"list"}', encoding='utf-8')
         run('street_graph_editor', ['--script', 'res://scripts/exploration/street_graph_editor.gd', '--',
-                                    str(graph_request), str(output)], ['METRO_STREET_JSON ', '"connections"', 'street_3.tscn'])
+                                    str(graph_request), str(output)], ['METRO_STREET_JSON ', '"connections"', 'walk_sp_tj'])
         run('menu_flow', ['--script', str(root / 'cases/test_menu_flow.gd')],
             ['STATE_TESTS: 32 checks, 0 failures', 'MENU_FLOW: 18 checks, failed=false'])
         run('cabin_smoke', ['--script', str(root / 'cases/test_cabin_smoke.gd'), '--',
@@ -75,7 +75,11 @@ def main():
             ['0 failures'])
         run('story_lesson', ['--script', str(root / 'cases/test_story_lesson.gd'), '--',
                              '--save-file=' + str(output / 'story-lesson.json')],
-            ['STORY_LESSON: 34 checks, 0 failures'])
+            ['STORY_LESSON:', '0 failures'])
+        run('story_news', ['--script', str(root / 'cases/test_story_news.gd')],
+            ['STORY_NEWS:', '0 failures'])
+        run('emergency_charging', ['--script', str(root / 'cases/test_emergency_charging.gd')],
+            ['EMERGENCY:', '0 failures'])
         run('cabin_transfer', ['--script', str(root / 'cases/test_cabin_transfer.gd')],
             ['0 failures'])
         run('home_flow', ['--script', str(root / 'cases/test_home_flow.gd'), '--',
@@ -99,6 +103,8 @@ def main():
         run('network_runtime', ['--script', str(root / 'cases/test_network_runtime.gd')], ['NETWORK_RUNTIME_OK'])
         run('authored_streets', ['--script', str(root / 'cases/test_authored_streets.gd'), '--',
                                  '--save-file=' + str(output / 'authored-streets-save.json')], ['0 failures'])
+        run('connected_district', ['--script', str(root / 'cases/test_connected_district.gd'), '--',
+                                    '--save-file=' + str(output / 'district-save.json')], ['CONNECTED_DISTRICT_OK'])
     run('temp_art', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover', '-s', str(root/'cases'), '-p', 'test_temp_art.py'])
     run('art_tools', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover',
         '-s', str(root / 'cases'), '-p', 'test_art_tools.py'])

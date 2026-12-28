@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 [ext_resource type="Script" path="res://scripts/exploration.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/surface_minimap.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/exploration/active_slot.gd" id="4"]
@@ -11,14 +11,6 @@ content_margin_left = 8.0
 content_margin_right = 8.0
 content_margin_top = 6.0
 content_margin_bottom = 6.0
-
-[sub_resource type="StyleBoxFlat" id="Frame"]
-bg_color = Color(0.13, 0.12, 0.19, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.32, 0.29, 0.4, 1)
 
 [node name="Exploration" type="Control"]
 layout_mode = 3
@@ -99,19 +91,6 @@ offset_bottom = 624.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 17
 
-[node name="PackAnchor" type="Panel" parent="."]
-z_index = 15
-visible = false
-anchor_left = 0.0
-anchor_right = 0.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = 150.0
-offset_right = 432.0
-offset_bottom = -130.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("Frame")
-
 [node name="Status" type="Label" parent="."]
 offset_left = 24.0
 offset_top = 626.0
@@ -137,19 +116,6 @@ offset_bottom = 134.0
 mouse_filter = 2
 value = 100.0
 show_percentage = false
-
-[node name="BackpackButton" type="Button" parent="."]
-z_index = 30
-anchor_left = 0.0
-anchor_right = 0.0
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -74.0
-offset_right = 180.0
-offset_bottom = -24.0
-focus_mode = 0
-text = "背包 [B]"
 
 [node name="LoadoutBar" type="PanelContainer" parent="."]
 z_index = 20

@@ -35,6 +35,7 @@ var _source_process := Node.PROCESS_MODE_INHERIT
 var _marquees: Dictionary = {}
 var _tutorial_allows_travel := true
 var _disabled_material := ShaderMaterial.new()
+var emergency_panel: Control
 
 
 func configure(source: Control, resume: Callable) -> void:
@@ -110,6 +111,7 @@ func enter(destination: String = "", news_first: bool = false) -> void:
 func exit(message: String = "") -> void:
 	if not active:
 		return
+	if is_instance_valid(emergency_panel): _close_emergency()
 	active = false
 	hide()
 	process_mode = Node.PROCESS_MODE_DISABLED
@@ -145,7 +147,9 @@ func car_power_text() -> String:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if active and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
-		if screen == "news":
+		if is_instance_valid(emergency_panel):
+			_close_emergency()
+		elif screen == "news":
 			show_map()
 		else:
 			exit()
@@ -157,7 +161,7 @@ func show_news() -> void:
 	SoundEvents.play("news_open")
 	screen = "news"
 	overlay(view, Color("171719bb"))
-	var card := plate(view, Rect2(318, 173, 644, 372), Color("303033"), Color("746582"))
+	var card := plate(view, Rect2(318, 107, 644, 506), Color("303033"), Color("746582"))
 	card.name = "NewsCard"
 	var title_lbl := label(card, "当日新闻", Rect2(28, 20, 430, 48), 30)
 	title_lbl.add_theme_font_override("font", font_bold)
@@ -166,9 +170,10 @@ func show_news() -> void:
 	var date_lbl := label(card, "%s    地面天气 · %s" % [state.date_text(), state.weather()], Rect2(28, 75, 522, 25), 16, MINT)
 	date_lbl.add_theme_font_override("font", font_medium)
 	plate(card, Rect2(28, 113, 588, 1), BORDER)
-	var body_lbl := wrapped(card, state.news(), Rect2(28, 138, 588, 123), 21)
+	var body_lbl := wrapped(card, state.news().replace("\n", "\n\n"), Rect2(28, 138, 588, 260), 21)
+	body_lbl.name = "NewsBody"
 	body_lbl.add_theme_font_override("font", font_medium)
-	var confirm_btn := action(card, "关闭并查看线路图", Rect2(28, 293, 588, 47), show_map, true)
+	var confirm_btn := action(card, "关闭并查看线路图", Rect2(28, 427, 588, 47), show_map, true)
 	confirm_btn.add_theme_font_override("font", font_bold)
 
 
@@ -191,6 +196,10 @@ func show_map() -> void:
 	var move_btn := _info_panel().get_node("MoveButton") as TextureButton
 	jfx.bind(move_btn, [move_btn], 10.0, 1.04, 1.12)
 	move_btn.pressed.connect(travel)
+	var emergency := _info_panel().get_node("EmergencyButton") as Button
+	_style_back_button(emergency)
+	emergency.add_theme_font_size_override("font_size", 42)
+	emergency.pressed.connect(_open_emergency)
 
 	_apply_panel_fonts()
 	_style_scrollbars()
@@ -356,6 +365,25 @@ func _set_move_enabled(panel: Control, enabled: bool) -> void:
 	panel.get_node("RouteArrow").visible = enabled
 
 
+func _open_emergency() -> void:
+	if not active or screen != "map" or is_instance_valid(emergency_panel) or state.route_shortfall(selected_station) <= 0:
+		return
+	var panel := preload("res://scripts/ui/charging_overlay.gd").new()
+	emergency_panel = panel
+	panel.name = "EmergencyCharging"
+	panel.configure(self, false, "", selected_station)
+	panel.closed.connect(_close_emergency)
+	view.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(panel)
+
+func _close_emergency() -> void:
+	if not is_instance_valid(emergency_panel): return
+	emergency_panel.hide()
+	emergency_panel.queue_free()
+	emergency_panel = null
+	view.process_mode = Node.PROCESS_MODE_INHERIT
+	refresh_station_details()
+
 func refresh_station_details() -> void:
 	if not is_instance_valid(view):
 		return
@@ -371,6 +399,8 @@ func refresh_station_details() -> void:
 	var rad_val := panel.get_node("RadiationValue") as Label
 	var outside_lbl := panel.get_node("OutsideInfo") as Label
 	var move_lbl := panel.get_node("MoveLabel") as Label
+	var emergency := panel.get_node("EmergencyButton") as Button
+	emergency.hide()
 
 	_clear_children(demand_list)
 	_clear_children(stock_list)
@@ -444,6 +474,9 @@ func refresh_station_details() -> void:
 		caption = "已在本站" if selected_station == state.station else "线路未接通"
 	elif state.car_power < fare:
 		caption = "车电不足 · 需%d度" % fare
+		if _tutorial_allows_travel and fare <= State.CAR_CAPACITY:
+			emergency.text = "应急补电  ·  还差 %s 度" % energy_text(fare - state.car_power)
+			emergency.show()
 	_set_move_enabled(panel, _tutorial_allows_travel and steps > 0 and state.car_power >= fare)
 	move_lbl.text = caption
 	_sync_marquee_label(title_lbl, "title", _f_title_bold_60, 60, 95.0, 140.0, 1.2)
@@ -459,11 +492,13 @@ func _populate_market_rows(container: VBoxContainer, location: String, items: Di
 		if offer.is_empty():
 			continue
 		var row := HBoxContainer.new()
-		row.custom_minimum_size = Vector2(912, 60)
+		row.custom_minimum_size = Vector2(0, 54)
 		row.mouse_filter = MOUSE_FILTER_IGNORE
 		var name_lbl := Label.new()
 		name_lbl.text = state.item_name(kind)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_lbl.mouse_filter = MOUSE_FILTER_IGNORE
 		name_lbl.add_theme_font_override("font", _f_row_med_36)
@@ -484,6 +519,10 @@ func _populate_market_rows(container: VBoxContainer, location: String, items: Di
 		price_lbl.add_theme_font_size_override("font_size", 36)
 		price_lbl.add_theme_color_override("font_color", TEXT_INK if offer.remaining > 0 else TEXT_DIM)
 		row.add_child(price_lbl)
+		var gutter := Control.new()
+		gutter.custom_minimum_size.x = 28
+		gutter.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(gutter)
 		container.add_child(row)
 
 
@@ -515,6 +554,7 @@ func select_station(station: String) -> void:
 
 
 func travel() -> void:
+	if is_instance_valid(emergency_panel): return
 	var steps := Rail.route(state.station, selected_station).size() - 1
 	if state.travel_to(selected_station, steps):
 		SoundEvents.play("train_travel")

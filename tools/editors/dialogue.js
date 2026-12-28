@@ -1,7 +1,17 @@
 // Reuse the desktop editor's project, HTTP token and atomic file writer.
 (() => {
   const page = $('storyEditor')
-  const stageMarkup=handles=>`<div class="st-stage"><img class="st-frame" alt="" src="/asset?path=res://assets/textures/ui_gameover/card_bg.png"><img class="st-art" alt=""><span class="st-name"></span><span class="st-words"></span><span class="st-skip">跳过剧情</span>${handles?'<span class="st-handle" data-part="box" title="拖动对白框"></span><span class="st-handle" data-part="text" title="拖动字幕"></span><span class="st-handle" data-part="portrait" title="横向拖动立绘框"></span>':''}</div>`
+  const slots=['npc','portrait']
+  const stageMarkup=handles=>`<div class="st-stage">
+    ${slots.map(side=>`<span class="st-art" data-slot="${side}" hidden><img alt=""></span>`).join('')}
+    <img class="st-frame" alt="" src="/asset?path=res://assets/textures/ui_gameover/card_bg.png">
+    <span class="st-name"></span><span class="st-words"></span><span class="st-skip">跳过剧情</span>
+    ${handles?`
+      ${slots.map(side=>`<span class="st-handle" data-part="${side}" title="拖动立绘"></span>
+        <span class="st-grip" data-part="${side}_scale" title="左右拖动，等比缩放"></span>`).join('')}
+      <span class="st-handle" data-part="box" title="拖动对白框"></span>
+      <span class="st-handle" data-part="text" title="拖动字幕"></span>`:''}
+  </div>`
   page.innerHTML = `<style>
 #storyEditor{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:max(400px,calc(100dvh - var(--editor-header-height,72px) - 80px));color:#edeaf6;background:#211d30}
 #storyEditor .st-head{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#302942;flex-wrap:wrap}
@@ -47,14 +57,17 @@
 #storyEditor .st-stage :is(img,span){position:absolute;box-sizing:border-box;user-select:none}
 #storyEditor .st-stage [hidden]{display:none}
 #storyEditor .st-stage img{pointer-events:none}
-#storyEditor .st-stage .st-art{object-fit:contain;z-index:1}
+#storyEditor .st-stage .st-art{overflow:visible;pointer-events:none}
+#storyEditor .st-stage .st-art img{top:0;left:0;max-width:none;max-height:none}
+#storyEditor .st-stage .st-art.listening{filter:brightness(.7)}
 #storyEditor .st-stage .st-name{background:url('/asset?path=res://assets/textures/ui_shop/namebox_shop.png') center/100% 100%;color:#f4eef7;display:grid;place-items:center;font-size:1.56cqw;z-index:2}
 #storyEditor .st-stage .st-name[hidden]{display:none}
 #storyEditor .st-stage .st-words{color:#302b44;white-space:pre-wrap;font-size:2.58cqw;line-height:1.2}
 #storyEditor .st-stage .st-skip{display:grid;place-items:center;clip-path:polygon(12% 0,100% 0,88% 100%,0 100%);background:#211c2b;color:#fff;font-size:1.33cqw;z-index:2}
 #storyEditor .st-stage .st-skip[hidden]{display:none}
 #storyEditor .st-stage .st-handle{border:1px dashed #ffda98;z-index:3;cursor:move;touch-action:none}
-#storyEditor .st-stage [data-part="portrait"]{cursor:ew-resize}
+#storyEditor .st-stage .st-grip{width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid #332b43;background:#ffda98;border-radius:3px;cursor:ew-resize;z-index:4;touch-action:none}
+#storyEditor #stScales[hidden]{display:none}
 @media(max-width:900px){
   #storyEditor{height:auto}
   #storyEditor .st-columns{grid-template-columns:minmax(140px,24%) minmax(0,1fr)}
@@ -112,7 +125,11 @@
 <section id="stLayout" class="st-panel" role="tabpanel" aria-labelledby="stTabLayout" hidden><div class="st-columns st-workspace">
 <div><p id="stLayoutContext" class="st-small"></p>
 <label>对白布局<select id="stLayoutMode"><option value="with_portrait">有立绘</option><option value="without_portrait">无立绘</option></select></label>
-</div><div>${stageMarkup(true)}</div><div><label>对白框不透明度<input id="stOpacity" type="range" min="0" max="1" step="0.01"></label></div></div></section>
+</div><div>${stageMarkup(true)}</div><div><div class="st-pair" id="stScales">
+<label>NPC 倍率<input id="stNpcScale" type="number" min="0.1" max="3" step="0.01"></label>
+<label>主角倍率<input id="stPlayerScale" type="number" min="0.1" max="3" step="0.01"></label>
+</div>
+<label>对白框不透明度<input id="stOpacity" type="range" min="0" max="1" step="0.01"></label></div></div></section>
 <section id="stScenes" class="st-panel" role="tabpanel" aria-labelledby="stTabScenes" hidden><div class="st-columns st-workspace">
 <div><div id="stSceneList" class="st-list"></div><button id="stSceneAdd" type="button">添加已有场景</button></div>
 <div class="st-scene-edit"><strong id="stSceneName"></strong><p><code id="stScenePath"></code></p>
@@ -130,30 +147,22 @@
   const tabs=[...page.querySelectorAll('[role="tab"]')]
   const msg = value => {q('.st-msg').textContent=value}
   const split = s => s.split(/[,，]/).map(v=>v.trim()).filter(Boolean)
-  let book,revision,id,act,line,layoutDefaults,undo=[],redo=[],dirty=false,invalidDraft=''
+  let book,revision,id,act,line,layoutDefaults,dirty=false,invalidDraft=''
   let stageLayout,stageMode,stageOptions,drag,typing,portraitPlayback,playbackText='',shownCharacters=0
   let builtInScenes=[],selectedScene='',castPlayback
   let selectedTask=''
-  const stage=q('#stLayout .st-stage'),playback=q('#stPlayback .st-stage'),imageBottoms=new Map()
+  const stage=q('#stLayout .st-stage'),playback=q('#stPlayback .st-stage')
+  const scaleFields={portrait:field('PlayerScale'),npc:field('NpcScale')}
   const portraitAsset='/asset?path='
-  const defaultPortrait='res://assets/textures/ui_shop/mainchr.png'
   function button(text,fn){
     const el=document.createElement('button')
     el.type='button'; el.textContent=text; el.onclick=fn
     return el
   }
-  function snapshot(){return JSON.stringify({book,id,act})}
-  function history(stack,other){
-    if(!stack.length)return
-    other.push(snapshot())
-    const restore=JSON.parse(stack.pop())
-    book=restore.book;id=restore.id;act=restore.act;dirty=true;render()
-  }
   function checkpoint(){
-    const s=snapshot()
-    if(undo.at(-1)!==s)undo.push(s)
-    if(undo.length>80)undo.shift()
-    redo=[];dirty=true;msg('有未保存的修改')
+    dirty=true;msg('有未保存的修改')
+    const input=document.activeElement
+    queueMicrotask(()=>EditSession.refresh(input))
   }
   function showPage(tab){
     for(const target of tabs){
@@ -253,7 +262,16 @@
   }
   function go(key,root){if(apply()){id=key;act=root??actFor(key);render()}}
   function displayName(value){
-    return value.replaceAll('{钼钼}','钼钼').replaceAll('{阿锈}','阿锈').replaceAll('{站点}','邮电新村')
+    return value.replaceAll('{钼钼}','钼钼').replaceAll('{阿锈}','阿锈').replaceAll('{站点}','四平路')
+  }
+  function partnerId(node,index){
+    const isNpc=key=>key&&!['player','system','narrator'].includes(key)
+    for(let i=index;i>=0;i--)if(isNpc(node.lines[i].character))return node.lines[i].character
+    return node.partner??node.lines.slice(index+1).find(s=>isNpc(s.character))?.character
+  }
+  function restingPortrait(id){
+    const actor=book.characters[id]
+    return actor?.animations?.[actor.default_animation]?.frames?.[0]||actor?.portrait
   }
   function preview(animate=false){
     clearInterval(typing)
@@ -267,11 +285,16 @@
     const options={...node,texture:node.texture??character.portrait,...sentence.presentation}
     const animation=character.animations?.[options.animation??character.default_animation]
     if(animation?.frames.length)options.texture=animation.frames[0]
-    const hasArt=!narrator&&(options.show_portrait??Boolean(options.texture))
+    const partner=partnerId(node,line)
+    options.speaking=sentence.character==='player'?'portrait':sentence.character===partner?'npc':''
+    options.portrait=restingPortrait('player')
+    options.npc=restingPortrait(partner)
+    const hasArt=!narrator&&(options.show_portrait??(sentence.character==='system'?Boolean(partner):Boolean(options.texture)))
     const mode=hasArt?'with_portrait':'without_portrait'
     stageMode=field('LayoutMode').value
     stageLayout=layoutFor(node,stageMode)
-    stageOptions={...options,texture:options.texture||defaultPortrait}
+    stageOptions=options
+    field('Scales').hidden=stageMode!=='with_portrait'
     renderStage(stage,'portrait',stageMode,stageLayout,stageOptions,name,text)
     field('Opacity').value=stageLayout.opacity
     playback.dataset.player=String(sentence.character==='player'&&node.style!=='portrait')
@@ -318,64 +341,76 @@
     const name=sentence.character==='narrator'?'':displayName(book.characters[sentence.character].name)
     renderStage(stage,'portrait',stageMode,stageLayout,stageOptions,name,displayName(sentence.text))
   }
+  function renderPortrait(target,side,mode,layout,options){
+    const right=side==='portrait',active=options.speaking===side
+    const overrides=active?options:{}
+    const texture=active?options.texture:options[side]
+    const art=target.querySelector('[data-slot="'+side+'"]'),img=art.firstElementChild
+    const handle=target.querySelector('[data-part="'+side+'"]')
+    const grip=target.querySelector('[data-part="'+side+'_scale"]')
+    art.hidden=mode!=='with_portrait'||!texture
+    if(handle){
+      const input=scaleFields[side]
+      if(document.activeElement!==input)input.value=layout[side+'_scale']
+      input.disabled=art.hidden
+      handle.hidden=art.hidden||overrides.portrait_x!==undefined||overrides.portrait_y!==undefined
+      grip.hidden=art.hidden
+    }
+    if(art.hidden){img.onload=null;return}
+    const url=portraitAsset+encodeURIComponent(texture)
+    img.onload=()=>renderPortrait(target,side,mode,layout,options)
+    if(img.getAttribute('src')!==url)img.src=url
+    art.classList.toggle('listening',!active)
+    art.style.transform=overrides.flip?'scaleX(-1)':''
+    const {portrait_width,portrait_height,portrait_regions}=layoutDefaults
+    const [sw,sh]=portrait_regions[texture]??[img.naturalWidth,img.naturalHeight]
+    if(!(sw&&sh))return
+    const scale=layout[side+'_scale']*(overrides.scale??1)
+    const fit=Math.min(portrait_width/sw,portrait_height/sh)*scale
+    const w=sw*fit,h=sh*fit
+    const x=overrides.portrait_x!==undefined?overrides.portrait_x+(portrait_width*scale-w)/2:
+      right?layout.portrait_x+portrait_width-w:layout.npc_x
+    const y=overrides.portrait_y??layout[side+'_y']
+    img.style.width=(img.naturalWidth||sw)/sw*100+'%'
+    img.style.height=(img.naturalHeight||sh)/sh*100+'%'
+    stageRect(art,x,y,w,h)
+    if(handle){
+      stageRect(handle,x,y,w,h)
+      grip.style.left=Math.max(14,Math.min(1266,right?x:x+w))/12.8+'%'
+      grip.style.top=Math.max(16,Math.min(704,y+Math.min(h/2,120)))/7.2+'%'
+    }
+  }
   function renderStage(target,style,mode,layout,options,name,text){
     const find=selector=>target.querySelector(selector)
     target.dataset.style=style
     const frame=find('.st-frame'),words=find('.st-words'),nameplate=find('.st-name')
-    const skip=find('.st-skip'),art=find('.st-art'),portraitHandle=find('[data-part="portrait"]')
+    const skip=find('.st-skip')
     const isPortrait=style==='portrait'
     frame.hidden=skip.hidden=!isPortrait
     nameplate.textContent=name
     nameplate.hidden=!name
     if(text!==undefined)words.textContent=text
     if(!isPortrait){
-      art.hidden=true
+      for(const art of target.querySelectorAll('.st-art')){art.hidden=true;art.firstElementChild.onload=null}
       const x=style==='message'?275:514,y=style==='message'?270:262
       stageRect(words,x,y,730,168)
       words.style.fontSize=(options.font_size??27)/12.8+'cqw'
       stageRect(nameplate,x+9,y-49,193,59)
       return
     }
-    const {width,height,portrait_width,portrait_height}=layoutDefaults
+    const {width,height}=layoutDefaults
     const {x,y,text_x,text_y,opacity}=layout
     stageRect(frame,x,y,width,height)
     frame.style.opacity=opacity
-    stageRect(words,x+text_x,y+text_y,width-text_x-70,height-text_y-24)
-    words.style.fontSize=(options.font_size??33)/12.8+'cqw'
+    stageRect(words,x+text_x,y+text_y,width-text_x-216,height-text_y-24)
+    words.style.fontSize=(options.font_size??24)/12.8+'cqw'
     stageRect(nameplate,x+text_x,y-42,168,36)
-    stageRect(skip,x+width-230,y-32,215,45)
-    if(portraitHandle){
+    stageRect(skip,x+710,y+154,215,45)
+    if(target===stage){
       stageRect(find('[data-part="box"]'),x,y,width,height)
-      stageRect(find('[data-part="text"]'),x+text_x,y+text_y,width-text_x-70,height-text_y-24)
-      portraitHandle.hidden=mode!=='with_portrait'||options.portrait_x!==undefined
+      stageRect(find('[data-part="text"]'),x+text_x,y+text_y,width-text_x-216,height-text_y-24)
     }
-    art.hidden=mode!=='with_portrait'
-    if(art.hidden)return
-    const url=portraitAsset+encodeURIComponent(options.texture||defaultPortrait)
-    if(art.getAttribute('src')!==url)art.src=url
-    art.onload=()=>renderStage(target,style,mode,layout,options,name)
-    const scale=options.scale??1,w=portrait_width*scale,h=portrait_height*scale
-    const px=options.portrait_x??layout.portrait_x
-    let visibleOffset=0
-    if(art.complete&&art.naturalWidth){
-      if(!imageBottoms.has(art.currentSrc)){
-        const canvas=document.createElement('canvas')
-        canvas.width=art.naturalWidth;canvas.height=art.naturalHeight
-        const ctx=canvas.getContext('2d',{willReadFrequently:true})
-        ctx.drawImage(art,0,0)
-        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
-        let bottom=art.naturalHeight
-        for(let i=pixels.length-1;i>=0;i-=4){
-          if(pixels[i]>32){bottom=Math.floor(i/4/canvas.width)+1;break}
-        }
-        imageBottoms.set(art.currentSrc,bottom)
-      }
-      const fit=Math.min(w/art.naturalWidth,h/art.naturalHeight)
-      visibleOffset=(h-art.naturalHeight*fit)/2+(art.naturalHeight-imageBottoms.get(art.currentSrc))*fit
-    }
-    art.style.transform=(options.flip??true)?'scaleX(-1)':''
-    stageRect(art,px,y+height-h+visibleOffset,w,h)
-    if(portraitHandle)stageRect(portraitHandle,px,y+height-h,w,h)
+    for(const side of slots)renderPortrait(target,side,mode,layout,options)
   }
   function saveStage(values){
     modify(node=>{
@@ -393,23 +428,54 @@
   field('LayoutMode').onchange=()=>preview()
   field('Opacity').oninput=()=>{stageLayout.opacity=Number(field('Opacity').value);paintStage()}
   field('Opacity').onchange=()=>saveStage({opacity:Number(field('Opacity').value)})
+  for(const [side,input] of Object.entries(scaleFields)){
+    const key=side+'_scale'
+    input.oninput=()=>{
+      if(input.validity.valid&&input.value!=='')saveStage({[key]:input.valueAsNumber})
+    }
+    input.onchange=()=>{input.value=stageLayout[key]}
+  }
   for(const handle of stage.querySelectorAll('[data-part]')){
     handle.onpointerdown=e=>{
       if(e.button!==0)return
       e.preventDefault()
+      if(Object.values(scaleFields).includes(document.activeElement))document.activeElement.blur()
       handle.setPointerCapture(e.pointerId)
-      drag={x:e.clientX,y:e.clientY,layout:{...stageLayout},values:null}
+      const side=handle.dataset.part.split('_')[0]
+      const art=stage.querySelector('[data-slot="'+side+'"]')
+      const bounds=art?.getBoundingClientRect(),origin=stage.getBoundingClientRect()
+      drag={x:e.clientX,y:e.clientY,layout:{...stageLayout},values:null,side}
+      if(bounds){
+        drag.width=bounds.width*1280/origin.width
+        drag.left=(bounds.left-origin.left)*1280/origin.width
+        drag.top=(bounds.top-origin.top)*720/origin.height
+        drag.height=bounds.height*720/origin.height
+      }
     }
     handle.onpointermove=e=>{
       if(!drag)return
       const dx=(e.clientX-drag.x)*1280/stage.clientWidth,dy=(e.clientY-drag.y)*720/stage.clientHeight
-      const {width,height,portrait_width}=layoutDefaults
+      const {width,height}=layoutDefaults
       const clamp=(v,min,max)=>Math.round(Math.max(min,Math.min(max,v)))
       const start=drag.layout
       switch(handle.dataset.part){
         case 'box':drag.values={x:clamp(start.x+dx,0,1280-width),y:clamp(start.y+dy,42,720-height)};break
-        case 'text':drag.values={text_x:clamp(start.text_x+dx,0,width-140),text_y:clamp(start.text_y+dy,0,height-65)};break
-        case 'portrait':drag.values={portrait_x:clamp(start.portrait_x+dx,0,1280-portrait_width)};break
+        case 'text':drag.values={text_x:clamp(start.text_x+dx,0,width-216-70),text_y:clamp(start.text_y+dy,0,height-65)};break
+        case 'portrait':
+        case 'npc':{
+          const x=drag.side+'_x',y=drag.side+'_y'
+          drag.values={
+            [x]:start[x]+clamp(dx,32-drag.left-drag.width,1248-drag.left),
+            [y]:start[y]+clamp(dy,32-drag.top-drag.height,688-drag.top)
+          }
+          break
+        }
+        case 'portrait_scale':
+        case 'npc_scale':{
+          const key=handle.dataset.part,delta=drag.side==='portrait'?-dx:dx
+          drag.values={[key]:clamp(start[key]*(1+delta/Math.max(1,drag.width))*100,10,300)/100}
+          break
+        }
       }
       Object.assign(stageLayout,drag.values)
       paintStage()
@@ -730,10 +796,10 @@
       return true
     }catch(e){invalidDraft='检查高级字段 · '+e.message;msg(invalidDraft);return false}
   }
-  function render(){
+  function render(cursor){
     invalidDraft=''
-    line=0
-    field('LayoutMode').value='with_portrait'
+    line=cursor?.line??0
+    field('LayoutMode').value=cursor?.mode??'with_portrait'
     const n=book.nodes[id],more={...n}
     const target=field('Next');target.replaceChildren(new Option('本段结束',''))
     for(const [key,v] of Object.entries(book.nodes))target.add(new Option(key+' '+v.title,key))
@@ -747,10 +813,15 @@
     field('LayoutContext').textContent='当前对话段 · '+n.title
     field('SceneContext').textContent='当前预览 · '+n.title
     msg((act?'幕 '+act+' / ':'')+id+' · '+n.title+(dirty?'  ·  未保存':''))
-    castFields()
+    castFields(cursor?.cast)
+    if(cursor?.animation){
+      field('Animation').value=cursor.animation
+      animationFields()
+    }
     renderLines()
     segmentActions();list();events();links();preview();options()
     if(!field('Scenes').hidden)renderScenes()
+    if(!field('Tasks').hidden)renderTasks()
   }
   function create(kind,group,index,copied){
     if(!apply())return
@@ -885,7 +956,7 @@
   }
   function restore(value){
     book=value
-    dirty=false;undo=[];redo=[]
+    dirty=false
     act=actRoots()[0]||'';id=act||Object.keys(book.nodes)[0]
     field('WaitKeys').replaceChildren()
     for(const key of new Set(Object.values(book.nodes).map(n=>n.wait).filter(Boolean)))field('WaitKeys').append(new Option(key,key))
@@ -901,7 +972,13 @@
   window.StoryEditor={
     load,
     restore,
-    stepHistory(redoing){if(redoing)history(redo,undo);else history(undo,redo)},
+    cursor:()=>({id,act,line,selectedScene,selectedTask,mode:field('LayoutMode').value,cast:field('Cast').value,animation:field('Animation').value}),
+    dragging:()=>Boolean(drag),
+    restoreEdit(value,cursor,changed){
+      book=value;id=cursor.id;act=cursor.act;dirty=changed
+      selectedTask=cursor.selectedTask;selectedScene=cursor.selectedScene
+      render(cursor)
+    },
     copySelection(){
       if(!field('Characters').hidden)return {role:clone(book.characters[field('Cast').value])}
       if(!field('Scenes').hidden)return {scene:clone([...builtInScenes,...(book.editor_scenes||[])].find(scene=>scene.path===selectedScene))}
@@ -943,7 +1020,7 @@
     checkpoint()
     book.events.push({id:act,trigger:'cabin',priority:40,once:true})
     render()
-  },undo:()=>history(undo,redo),redo:()=>history(redo,undo)}
+  },undo:()=>$('undoEdit').click(),redo:()=>$('redoEdit').click()}
   page.querySelectorAll('[data-do]').forEach(b=>b.onclick=handlers[b.dataset.do])
   q('[data-do="add-animation"]').onclick=addAnimation
   q('[data-do="default-animation"]').onclick=()=>setDefaultAnimation(field('Animation').value)

@@ -19,6 +19,7 @@ var words: Label
 var speaker: Label
 var prompt: Label
 var frame: Panel
+var cabin_frame: Panel
 var controls: HBoxContainer
 var line_edit: LineEdit
 var shield: ColorRect
@@ -29,7 +30,10 @@ var elapsed := 0.0
 var auto_delay := 0.0
 var finished := false
 var blocking := false
-var portrait_bottoms := {}
+var speaking_portrait: TextureRect
+var speaking_frame := Rect2()
+var speaking_alignment := 0.0
+var portrait_reference_sizes := {}
 var portrait_textures := {}
 var portrait_frames: Array[Texture2D] = []
 var portrait_fps := 0.0
@@ -96,6 +100,7 @@ func _button(title: String, callback: Callable) -> Button:
 	return b
 
 func reset() -> void:
+	if is_instance_valid(cabin_frame): cabin_frame.hide()
 	for item in controls.get_children():
 		controls.remove_child(item)
 		item.queue_free()
@@ -106,6 +111,7 @@ func reset() -> void:
 		panel.queue_free()
 	panel = null
 	portrait_frames.clear()
+	speaking_portrait = null
 	portrait_clock = 0.0
 	blocking = false
 	finished = false
@@ -143,22 +149,30 @@ func show_line(data: Dictionary, who: String, text: String, is_player: bool) -> 
 	box.get_node("Continue").visible = false
 
 func _layout_portrait(box: TextureRect, data: Dictionary, who: String, is_player: bool) -> void:
-	var portrait: TextureRect = panel.get_node("Portrait")
-	var texture_path := str(data.get("texture", ""))
-	if texture_path.begins_with("res://assets/"):
-		portrait.texture = portrait_image(texture_path)
-	var animation: Dictionary = data.get("character_animation", {})
-	for path: String in animation.get("frames", []):
-		var frame_texture := portrait_image(path)
-		if frame_texture != null:
-			portrait_frames.append(frame_texture)
-	portrait_fps = maxf(0.0, float(animation.get("fps", 0)))
-	if not portrait_frames.is_empty():
-		portrait.texture = portrait_frames[0]
+	var player: TextureRect = panel.get_node("Portrait")
+	var npc: TextureRect = panel.get_node("NpcPortrait")
 	var narrator := who.strip_edges() in ["", "旁白"]
-	portrait.visible = not narrator and data.get("show_portrait", true) and portrait.texture != null
+	var show_art := not narrator and bool(data.get("show_portrait", true))
+	player.texture = portrait_image(data.get("player_texture", ""))
+	npc.texture = portrait_image(data.get("npc_texture", ""))
+	if is_player:
+		speaking_portrait = player
+	elif data.get("npc_speaking", true):
+		speaking_portrait = npc
+	if show_art and speaking_portrait:
+		speaking_portrait.texture = portrait_image(data.get("texture", ""))
+		var animation: Dictionary = data.get("character_animation", {})
+		for path: String in animation.get("frames", []):
+			var frame_texture := portrait_image(path)
+			if frame_texture != null:
+				portrait_frames.append(frame_texture)
+		portrait_fps = maxf(0.0, float(animation.get("fps", 0)))
+		if not portrait_frames.is_empty():
+			speaking_portrait.texture = portrait_frames[0]
+	player.visible = show_art and player.texture != null
+	npc.visible = show_art and npc.texture != null
 	var defaults: Dictionary = PORTRAIT_LAYOUT.data
-	var mode := "with_portrait" if portrait.visible else "without_portrait"
+	var mode := "with_portrait" if player.visible or npc.visible else "without_portrait"
 	var layout: Dictionary = defaults[mode].duplicate()
 	layout.merge(data.get("presentation", {}).get(mode, {}), true)
 	box.position = Vector2(layout.x, layout.y)
@@ -170,40 +184,50 @@ func _layout_portrait(box: TextureRect, data: Dictionary, who: String, is_player
 	nameplate.position.x = words.position.x
 	nameplate.visible = not narrator
 	box.get_node("Skip").pressed.connect(skip.emit)
-	if not portrait.visible:
-		return
-	portrait.modulate = Color.WHITE if is_player else Color(0.7, 0.7, 0.77)
-	portrait.flip_h = data.get("flip", portrait.flip_h)
-	var scale_factor := float(data.get("scale", 1.0))
-	portrait.size = Vector2(defaults.portrait_width, defaults.portrait_height) * scale_factor
-	portrait.position.x = data.get("portrait_x", layout.portrait_x)
-	align_portrait(portrait, box)
+	if player.visible:
+		_place_portrait(player, layout, data, true)
+	if npc.visible:
+		_place_portrait(npc, layout, data, false)
+
+func _place_portrait(art: TextureRect, layout: Dictionary, data: Dictionary, right: bool) -> void:
+	var defaults: Dictionary = PORTRAIT_LAYOUT.data
+	var active := art == speaking_portrait
+	var overrides: Dictionary = data if active else {}
+	art.modulate = Color.WHITE if active else Color(0.7, 0.7, 0.77)
+	art.flip_h = overrides.get("flip", false)
+	var factor := float(layout.portrait_scale if right else layout.npc_scale) * float(overrides.get("scale", 1.0))
+	var frame_size := Vector2(defaults.portrait_width, defaults.portrait_height) * factor
+	var left := float(layout.portrait_x + defaults.portrait_width) - frame_size.x if right else float(layout.npc_x)
+	var top := float(layout.portrait_y if right else layout.npc_y)
+	var bounds := Rect2(Vector2(overrides.get("portrait_x", left), overrides.get("portrait_y", top)), frame_size)
+	var alignment := 0.5 if overrides.has("portrait_x") else (1.0 if right else 0.0)
+	if active:
+		speaking_frame = bounds
+		speaking_alignment = alignment
+	_align_portrait(art, bounds, alignment)
 
 func portrait_image(path: String) -> Texture2D:
 	if not path.begins_with("res://assets/"):
 		return null
 	if not portrait_textures.has(path):
-		portrait_textures[path] = PortraitLoader.load_texture(path)
+		var texture := PortraitLoader.load_texture(path)
+		var region: Array = PORTRAIT_LAYOUT.data.portrait_regions.get(path, [])
+		if texture and not region.is_empty():
+			portrait_reference_sizes[texture] = Vector2(region[0], region[1])
+		portrait_textures[path] = texture
 	return portrait_textures[path]
 
-func align_portrait(portrait: TextureRect, box: Control) -> void:
-	var texture := portrait.texture
-	var fit := minf(portrait.size.x / texture.get_width(), portrait.size.y / texture.get_height())
-	var top_inset := (portrait.size.y - texture.get_height() * fit) * 0.5
-	portrait.position.y = box.position.y + box.size.y - top_inset - _visible_bottom(texture) * fit
-
-func _visible_bottom(texture: Texture2D) -> int:
-	if portrait_bottoms.has(texture):
-		return portrait_bottoms[texture]
-	var image := texture.get_image()
-	if image != null and not image.is_empty() and (not image.is_compressed() or image.decompress() == OK):
-		for y in range(image.get_height() - 1, -1, -1):
-			for x in range(image.get_width()):
-				if image.get_pixel(x, y).a > 32.0 / 255.0:
-					portrait_bottoms[texture] = y + 1
-					return y + 1
-	portrait_bottoms[texture] = texture.get_height()
-	return texture.get_height()
+func _align_portrait(art: TextureRect, bounds: Rect2, alignment: float) -> void:
+	# Fit the reference area, then draw the whole PNG behind the dialogue box.
+	var source := art.texture.get_size()
+	var reference: Vector2 = portrait_reference_sizes.get(art.texture, source)
+	var fit := minf(bounds.size.x / reference.x, bounds.size.y / reference.y)
+	var reference_width := reference.x * fit
+	art.size = source * fit
+	art.position = bounds.position
+	art.position.x += (bounds.size.x - reference_width) * alignment
+	if art.flip_h:
+		art.position.x -= art.size.x - reference_width
 
 func _clicked(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT and ev.pressed:
@@ -227,13 +251,13 @@ func _finish_text() -> void:
 func _process(delta: float) -> void:
 	if not visible or not is_instance_valid(panel): return
 	if portrait_frames.size() > 1:
-		var portrait: TextureRect = panel.get_node("Portrait")
+		var portrait := speaking_portrait
 		if portrait.visible:
 			portrait_clock += delta
 			var current := portrait_frames[int(portrait_clock * portrait_fps) % portrait_frames.size()]
 			if portrait.texture != current:
 				portrait.texture = current
-				align_portrait(portrait, panel.get_node("TextBox"))
+				_align_portrait(portrait, speaking_frame, speaking_alignment)
 	if controls.visible: return
 	elapsed += delta
 	if not finished:
@@ -290,8 +314,20 @@ func guide(text: String) -> void:
 	prompt.visible = not text.is_empty()
 	prompt.text = text
 
-func highlight(rect: Rect2) -> void:
-	frame.visible = rect.has_area()
+func highlight(rect: Rect2, actors: Node2D = null) -> void:
+	# Cabin targets live in a 3840px subviewport. Draw under the actors in the same canvas.
+	if is_instance_valid(cabin_frame): cabin_frame.hide()
+	frame.visible = rect.has_area() and actors == null
+	if actors and rect.has_area():
+		if not is_instance_valid(cabin_frame) or cabin_frame.get_parent() != actors:
+			cabin_frame = frame.duplicate() as Panel
+			cabin_frame.scale = Vector2.ONE * 3
+			actors.add_child(cabin_frame)
+			actors.move_child(cabin_frame, 0)
+		cabin_frame.position = actors.get_global_transform_with_canvas().affine_inverse() * ((rect.position - Vector2(4,4)) * 3)
+		cabin_frame.size = rect.size + Vector2(8,8)
+		cabin_frame.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() / 200.0)
+		cabin_frame.show()
 	if frame.visible:
 		frame.position = rect.position - Vector2(4,4)
 		frame.size = rect.size + Vector2(8,8)

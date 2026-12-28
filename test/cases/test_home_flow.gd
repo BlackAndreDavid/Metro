@@ -92,7 +92,7 @@ func run() -> void:
 	check(home.state.trip_active and home.screen == "surface", "departure enters exploration")
 	check(home.view.scene_file_path == "res://scenes/exploration/authored/exploration.tscn", "authored exploration scene")
 	check(home.surface_block == home.view.get_node("StreetFrame/SurfaceBlock"), "editable street node")
-	check(home.surface_pack.get_parent() == home.view.get_node("PackAnchor"), "pack anchored by scene")
+	check(home.surface_pack == home.view.get_node("PsdHudOverlay/ViewportContainer/Viewport/Root3840/Bag") and not home.surface_pack.visible, "single HUD bag starts collapsed")
 	var street = home.surface_block
 	var before_x: float = street.player_x
 	street.move_horizontal(1.0, 0.1)

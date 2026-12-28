@@ -180,7 +180,7 @@ func verify_migrated_content(native: Native, home: Control) -> void:
 	var panel := home.view.interaction_panels.get_children().back() as Control
 	check(native.inspecting_container and panel.get_script() == preload("res://scripts/exploration/container_panel.gd"), "native cabinet opens the actual container panel")
 	var layer := panel.get_parent().get_parent() as CanvasLayer
-	check(layer != null and layer.layer > 0 and panel.get_canvas() != home.view.get_node("PackAnchor").get_canvas(), "cabinet contents render above the exploration HUD")
+	check(layer != null and layer.layer > 0 and panel.get_canvas() != home.view.get_node("PsdHudOverlay").get_canvas(), "cabinet contents render above the exploration HUD")
 	if native.inspecting_container:
 		check(not native.interaction_outline.visible, "opening the cabinet hides the world highlight")
 		home.view.set_pack_open(true)

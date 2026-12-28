@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_piece.gd" id="piece"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/cabin/momo_seated.png" id="seated"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="bold"]
+
+[sub_resource type="RectangleShape2D" id="Reach"]
+resource_local_to_scene = true
+size = Vector2(144, 118)
+
+[node name="钼钼" type="Node2D"]
+script = ExtResource("piece")
+kind = 12
+title = "交谈"
+character_id = "momo"
+
+[node name="Stool" type="Node2D" parent="."]
+position = Vector2(0, -46)
+
+[node name="Shadow" type="Polygon2D" parent="Stool"]
+color = Color(0.05, 0.09, 0.1, 0.45)
+polygon = PackedVector2Array(-38, 44, -30, 40, 19, 39, 36, 42, 39, 46, 27, 49, -24, 49, -37, 47)
+
+[node name="RearLegs" type="Polygon2D" parent="Stool"]
+color = Color(0.16, 0.21, 0.23, 1)
+polygon = PackedVector2Array(-19, 0, 19, 0, 24, 42, 19, 42, 15, 5, -15, 5, -19, 42, -24, 42)
+
+[node name="Brace" type="Polygon2D" parent="Stool"]
+color = Color(0.29, 0.38, 0.39, 1)
+polygon = PackedVector2Array(-26, 26, 26, 26, 26, 30, -26, 30)
+
+[node name="Legs" type="Polygon2D" parent="Stool"]
+color = Color(0.48, 0.55, 0.53, 1)
+polygon = PackedVector2Array(-29, 46, -24, 5, 24, 5, 29, 46, 24, 46, 19, 10, -19, 10, -24, 46)
+
+[node name="Rim" type="Polygon2D" parent="Stool"]
+color = Color(0.46, 0.23, 0.16, 1)
+polygon = PackedVector2Array(-30, 0, 30, 0, 30, 6, 27, 8, -27, 8, -30, 6)
+
+[node name="Seat" type="Polygon2D" parent="Stool"]
+color = Color(0.83, 0.54, 0.32, 1)
+polygon = PackedVector2Array(-30, 0, -25, -5, 25, -5, 30, 0, 28, 3, -28, 3)
+
+[node name="Art" type="Sprite2D" parent="."]
+texture_filter = 2
+position = Vector2(0, -46)
+scale = Vector2(0.136, 0.136)
+texture = ExtResource("seated")
+offset = Vector2(-7, -154)
+
+[node name="NameTag" type="Label" parent="."]
+z_as_relative = false
+z_index = 7
+offset_left = -90.0
+offset_top = -177.0
+offset_right = 90.0
+offset_bottom = -139.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("bold")
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.96, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.09, 0.15, 0.92)
+theme_override_constants/outline_size = 5
+text = "【？？？】"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Interaction" type="Area2D" parent="."]
+position = Vector2(0, -59)
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+
+[node name="Shape" type="CollisionShape2D" parent="Interaction"]
+shape = SubResource("Reach")

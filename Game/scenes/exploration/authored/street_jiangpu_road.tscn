@@ -1,0 +1,745 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="1_xuu3v"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clouds.svg" id="2_tesje"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/distant_flats.svg" id="3_e71j8"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/road.svg" id="4_dmrxt"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/kerb.svg" id="5_b3tme"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage.tscn" id="6_j8s42"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/basement.svg" id="7_krhcu"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/salvage_car.svg" id="8_gyg55"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/arrow_box.svg" id="9_mu0su"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="10_27y2p"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="11_ply57"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/workers_block.svg" id="12_28frw"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/campus_office.svg" id="13_puf80"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/lane_house.svg" id="14_s4t3n"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shrubs.svg" id="15_jbhlq"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/compound_wall.svg" id="16_1xhns"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/skywalk.svg" id="17_1nw3p"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/yangpu_shop.tscn" id="18_ifnu7"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shop_1.svg" id="19_1jjd6"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/creeper_0.svg" id="20_75tbx"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/station.tscn" id="21_wl4hr"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/exit_glass.svg" id="22_s2cnr"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage_entry.tscn" id="23_vv37g"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/parking_ramp.svg" id="24_hh72l"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/building_1.tscn" id="25_m8sao"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xinhua.svg" id="26_2m76h"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/doors_1.svg" id="27_jny0e"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/creeper_1.svg" id="28_oxc4d"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/rubble.svg" id="29_4d0wj"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clinic.svg" id="30_j1aw5"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/plane_1.svg" id="31_3gpak"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/plane_2.svg" id="32_2yfuj"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/signpost.svg" id="33_nqanu"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/cycles.svg" id="34_j36wp"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/meter_box.svg" id="35_mf8a8"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/hospital_board.svg" id="36_a0i2p"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/ambulance.svg" id="37_ig2mi"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/signal.svg" id="38_n7mvv"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="39_y4pub"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="40_3md24"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/barricade.svg" id="41_4j31s"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_left.tscn" id="42_3giat"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/median.svg" id="43_3vyap"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/verge.svg" id="44_m74qw"]
+[ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="45_5ulva"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/lamp.tscn" id="46_prctd"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vsm5y"]
+resource_local_to_scene = true
+size = Vector2(144, 118)
+
+[node name="JiangpuRoadStreet" type="Node2D" unique_id=1074195218]
+script = ExtResource("1_xuu3v")
+display_name = "江浦路站"
+street_id = "street_jiangpu_road"
+minimap_cell = Vector2i(2, 2)
+walk_range = Vector2(24, 4223)
+view_width = 1660.0
+camera_limits = Vector2(0, 4247)
+camera_center_y = 560.0
+
+[node name="Rear" type="Node2D" parent="." unique_id=1733649166]
+
+[node name="天空底色" type="Polygon2D" parent="Rear" unique_id=1455623477]
+color = Color(0.7961, 0.8627, 0.8588, 1)
+polygon = PackedVector2Array(-1900, -900, 6047, -900, 6047, 874, -1900, 874)
+
+[node name="云层1" type="Sprite2D" parent="Rear" unique_id=624227135]
+position = Vector2(-1330, -37)
+texture = ExtResource("2_tesje")
+centered = false
+
+[node name="云层2" type="Sprite2D" parent="Rear" unique_id=1941547291]
+position = Vector2(360, -37)
+texture = ExtResource("2_tesje")
+centered = false
+
+[node name="云层3" type="Sprite2D" parent="Rear" unique_id=771937179]
+position = Vector2(2050, -37)
+texture = ExtResource("2_tesje")
+centered = false
+
+[node name="远景楼群" type="Sprite2D" parent="Rear" unique_id=1387673611]
+position = Vector2(-737, 85)
+scale = Vector2(1.14, 1.14)
+texture = ExtResource("3_e71j8")
+centered = false
+
+[node name="远景楼群东" type="Sprite2D" parent="Rear" unique_id=1115347709]
+position = Vector2(2511, 85)
+scale = Vector2(1.14, 1.14)
+texture = ExtResource("3_e71j8")
+centered = false
+
+[node name="Middle" type="Node2D" parent="." unique_id=1971731216]
+z_index = 1
+
+[node name="路面底色" type="Polygon2D" parent="Middle" unique_id=2041009310]
+color = Color(0.1451, 0.1765, 0.1765, 1)
+polygon = PackedVector2Array(0, 874, 4247, 874, 4247, 2100, 0, 2100)
+
+[node name="街道路面" type="Sprite2D" parent="Middle" unique_id=212545365]
+position = Vector2(0, 849)
+texture = ExtResource("4_dmrxt")
+centered = false
+
+[node name="街道路面2" type="Sprite2D" parent="Middle" unique_id=1450779020]
+position = Vector2(1398, 849)
+texture = ExtResource("4_dmrxt")
+centered = false
+
+[node name="街道路面3" type="Sprite2D" parent="Middle" unique_id=610419400]
+position = Vector2(2796, 849)
+texture = ExtResource("4_dmrxt")
+centered = false
+
+[node name="街道路面4" type="Sprite2D" parent="Middle" unique_id=509446034]
+position = Vector2(4194, 849)
+texture = ExtResource("4_dmrxt")
+centered = false
+
+[node name="路基0" type="Sprite2D" parent="Middle" unique_id=2099636379]
+position = Vector2(0, 968)
+texture = ExtResource("5_b3tme")
+centered = false
+
+[node name="路基1" type="Sprite2D" parent="Middle" unique_id=1628495370]
+position = Vector2(1426, 968)
+texture = ExtResource("5_b3tme")
+centered = false
+
+[node name="路基2" type="Sprite2D" parent="Middle" unique_id=1901568876]
+position = Vector2(2852, 968)
+texture = ExtResource("5_b3tme")
+centered = false
+
+[node name="地库" parent="Middle" unique_id=1461520276 instance=ExtResource("6_j8s42")]
+position = Vector2(2199, 982)
+street_id = "garage"
+floor_y = 375.0
+daylight = false
+view_width = 1450.0
+camera_center_y = 165.0
+
+[node name="地库背景" parent="Middle/地库/Middle" index="0"]
+texture = ExtResource("7_krhcu")
+
+[node name="灯光" parent="Middle/地库/Middle" index="1"]
+visible = false
+
+[node name="Art" parent="Middle/地库/Middle/汽车" index="0"]
+position = Vector2(-167, -128)
+texture = ExtResource("8_gyg55")
+
+[node name="饮用水" parent="Middle/地库/Middle" index="3"]
+position = Vector2(1602, 399)
+
+[node name="地库出口" parent="Middle/地库/Middle" index="4"]
+position = Vector2(692, 434)
+highlight_art = NodePath("../出口标记")
+
+[node name="Shape" parent="Middle/地库/Middle/地库出口/Interaction" index="0"]
+scale = Vector2(1.96, 1)
+
+[node name="出口标记" type="Sprite2D" parent="Middle/地库/Middle" index="5" unique_id=330954815]
+position = Vector2(692, 351)
+scale = Vector2(0.48, 0.48)
+texture = ExtResource("9_mu0su")
+
+[node name="Shape" parent="Middle/地库/Middle/钼钼/Interaction" index="0"]
+shape = SubResource("RectangleShape2D_vsm5y")
+
+[node name="安全出口" type="Label" parent="Middle/地库/Middle" index="7" unique_id=1083100595]
+offset_left = 621.0
+offset_top = 120.0
+offset_right = 755.0
+offset_bottom = 161.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 22
+text = "出  口"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="小背包" parent="Middle/地库/Middle" index="8" unique_id=853146618 instance=ExtResource("11_ply57")]
+position = Vector2(976.1, 375)
+stable_id = "object_83c76f59848d"
+item_kind = "small_backpack"
+
+[node name="撬棍" parent="Middle/地库/Middle" index="9" unique_id=2137795726 instance=ExtResource("11_ply57")]
+position = Vector2(2040.1, 375)
+stable_id = "object_2fb04135726e"
+item_kind = "crowbar"
+
+[node name="街坊1" type="Sprite2D" parent="Middle" unique_id=715449513]
+self_modulate = Color(0.86, 0.94, 0.96, 0.89)
+position = Vector2(-398, 298)
+scale = Vector2(0.65, 0.65)
+texture = ExtResource("12_28frw")
+centered = false
+
+[node name="街坊2" type="Sprite2D" parent="Middle" unique_id=1873750889]
+self_modulate = Color(0.86, 0.94, 0.96, 0.89)
+position = Vector2(2357, 256)
+scale = Vector2(0.71, 0.71)
+texture = ExtResource("13_puf80")
+centered = false
+
+[node name="街坊3" type="Sprite2D" parent="Middle" unique_id=1015494604]
+self_modulate = Color(0.86, 0.94, 0.96, 0.89)
+position = Vector2(3276, 245)
+scale = Vector2(0.71, 0.71)
+texture = ExtResource("14_s4t3n")
+centered = false
+
+[node name="街沿灌木1" type="Sprite2D" parent="Middle" unique_id=1667497846]
+position = Vector2(-46, 607)
+texture = ExtResource("15_jbhlq")
+centered = false
+
+[node name="街沿灌木2" type="Sprite2D" parent="Middle" unique_id=1544815887]
+position = Vector2(676, 630)
+texture = ExtResource("15_jbhlq")
+centered = false
+
+[node name="街沿灌木3" type="Sprite2D" parent="Middle" unique_id=1789612312]
+position = Vector2(1398, 653)
+texture = ExtResource("15_jbhlq")
+centered = false
+
+[node name="街沿灌木4" type="Sprite2D" parent="Middle" unique_id=1865702858]
+position = Vector2(2120, 626)
+texture = ExtResource("15_jbhlq")
+centered = false
+
+[node name="街沿灌木5" type="Sprite2D" parent="Middle" unique_id=21747065]
+position = Vector2(2842, 649)
+texture = ExtResource("15_jbhlq")
+centered = false
+
+[node name="街沿灌木6" type="Sprite2D" parent="Middle" unique_id=50347191]
+position = Vector2(3564, 622)
+texture = ExtResource("15_jbhlq")
+centered = false
+
+[node name="围墙1" type="Sprite2D" parent="Middle" unique_id=666361932]
+position = Vector2(-38, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="围墙2" type="Sprite2D" parent="Middle" unique_id=686790073]
+position = Vector2(619, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="围墙3" type="Sprite2D" parent="Middle" unique_id=1828915877]
+position = Vector2(1276, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="围墙4" type="Sprite2D" parent="Middle" unique_id=364394112]
+position = Vector2(1933, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="围墙5" type="Sprite2D" parent="Middle" unique_id=1247845646]
+position = Vector2(2590, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="围墙6" type="Sprite2D" parent="Middle" unique_id=1199216074]
+position = Vector2(3247, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="围墙7" type="Sprite2D" parent="Middle" unique_id=1302353395]
+position = Vector2(3904, 674)
+texture = ExtResource("16_1xhns")
+centered = false
+
+[node name="医院连廊" type="Sprite2D" parent="Middle" unique_id=495358644]
+position = Vector2(2143, 459)
+scale = Vector2(1.2, 1.2)
+texture = ExtResource("17_1nw3p")
+centered = false
+
+[node name="沿街商铺" parent="Middle" unique_id=737776011 instance=ExtResource("18_ifnu7")]
+position = Vector2(3724, 874)
+title = "便民药房"
+stable_id = "shop"
+
+[node name="外立面" parent="Middle/沿街商铺/Exterior" index="0"]
+texture = ExtResource("19_1jjd6")
+
+[node name="招牌" parent="Middle/沿街商铺/Exterior" index="2"]
+text = "便民药房"
+
+[node name="雨篷吊藤" type="Sprite2D" parent="Middle/沿街商铺/Exterior" index="3" unique_id=1348825688]
+position = Vector2(23, -193)
+scale = Vector2(0.61, 0.61)
+texture = ExtResource("20_75tbx")
+centered = false
+
+[node name="货架拾取" parent="Middle/沿街商铺/Interior" index="2"]
+item_kind = "gauze"
+
+[node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("21_wl4hr")]
+position = Vector2(535, 874)
+station_name = "江浦路"
+station_picture = ExtResource("22_s2cnr")
+
+[node name="Art" parent="Middle/地铁站" index="0" unique_id=1708566423]
+position = Vector2(-500, -310)
+texture = ExtResource("22_s2cnr")
+
+[node name="站名" type="Label" parent="Middle/地铁站/Art" index="0" unique_id=1862618781]
+offset_left = 86.0
+offset_top = 120.0
+offset_right = 357.0
+offset_bottom = 180.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 33
+text = "江浦路站"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="线路" type="Label" parent="Middle/地铁站/Art" index="1" unique_id=1272438215]
+offset_left = 358.0
+offset_top = 122.0
+offset_right = 451.0
+offset_bottom = 180.0
+theme_override_colors/font_color = Color(0.8353, 0.7804, 0.6275, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 24
+text = "8   18"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="地库入口" parent="Middle" unique_id=1523362501 instance=ExtResource("23_vv37g")]
+position = Vector2(3030, 874)
+stable_id = "garage"
+garage_path = NodePath("../地库")
+
+[node name="Art" parent="Middle/地库入口" index="0"]
+position = Vector2(-368, -286)
+texture = ExtResource("24_hh72l")
+
+[node name="车库指示" type="Label" parent="Middle/地库入口/Art" index="0" unique_id=1746422117]
+offset_left = 241.0
+offset_top = 39.0
+offset_right = 466.0
+offset_bottom = 85.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 25
+text = "地下车库  ↓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Shape" parent="Middle/地库入口/Interaction" index="0"]
+position = Vector2(-2.0000002, 0)
+scale = Vector2(3.28, 0.9970342)
+
+[node name="建筑1" parent="Middle" unique_id=98662665 instance=ExtResource("25_m8sao")]
+position = Vector2(1650, 874)
+title = "新华医院"
+stable_id = "main_building"
+
+[node name="外立面" parent="Middle/建筑1/Exterior" index="0"]
+texture = ExtResource("26_2m76h")
+
+[node name="院名" type="Label" parent="Middle/建筑1/Exterior/外立面" index="0" unique_id=1707620389]
+offset_left = 232.0
+offset_top = 536.0
+offset_right = 901.0
+offset_bottom = 633.0
+theme_override_colors/font_color = Color(0.6824, 0.2353, 0.2039, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 66
+text = "新 华 医 院"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="楼名" type="Label" parent="Middle/建筑1/Exterior/外立面" index="1" unique_id=781868695]
+offset_left = 701.0
+offset_top = 64.0
+offset_right = 795.0
+offset_bottom = 461.0
+theme_override_colors/font_color = Color(0.9647, 0.9137, 0.8392, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 43
+text = "儿
+科
+门
+诊"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="门" parent="Middle/建筑1/Exterior" index="1"]
+texture = ExtResource("27_jny0e")
+
+[node name="入口标识" type="Label" parent="Middle/建筑1/Exterior/门" index="0" unique_id=625687297]
+offset_left = 2.0
+offset_top = 3.0
+offset_right = 287.0
+offset_bottom = 47.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 25
+text = "门  诊"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="藤蔓" type="Sprite2D" parent="Middle/建筑1/Exterior" index="2" unique_id=739035495]
+position = Vector2(-423, -404)
+scale = Vector2(1.11, 1.11)
+texture = ExtResource("28_oxc4d")
+centered = false
+
+[node name="基脚碎砖" type="Sprite2D" parent="Middle/建筑1/Exterior" index="3" unique_id=1458949657]
+position = Vector2(252, -58)
+scale = Vector2(0.99, 0.99)
+texture = ExtResource("29_4d0wj")
+centered = false
+
+[node name="Interior" parent="Middle/建筑1" index="1"]
+z_index = 1
+
+[node name="内侧" parent="Middle/建筑1/Interior" index="0"]
+texture = ExtResource("30_j1aw5")
+
+[node name="出口标识" type="Label" parent="Middle/建筑1/Interior/内侧" index="0" unique_id=1860386641]
+offset_left = 371.0
+offset_top = 575.0
+offset_right = 591.0
+offset_bottom = 617.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 25
+text = "出  口"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="科室" type="Label" parent="Middle/建筑1/Interior/内侧" index="1" unique_id=1067673233]
+offset_left = 645.0
+offset_top = 606.0
+offset_right = 815.0
+offset_bottom = 651.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 25
+text = "药   库"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="饮用水" parent="Middle/建筑1/Interior" index="2"]
+item_kind = "meds"
+
+[node name="树1" type="Sprite2D" parent="Middle" unique_id=860602329]
+position = Vector2(-217, 347)
+scale = Vector2(0.77, 0.77)
+texture = ExtResource("31_3gpak")
+centered = false
+
+[node name="树2" type="Sprite2D" parent="Middle" unique_id=204256083]
+position = Vector2(370, 149)
+scale = Vector2(1.06, 1.06)
+texture = ExtResource("32_2yfuj")
+centered = false
+
+[node name="树3" type="Sprite2D" parent="Middle" unique_id=309818267]
+position = Vector2(768, 272)
+scale = Vector2(0.88, 0.88)
+texture = ExtResource("31_3gpak")
+centered = false
+
+[node name="树4" type="Sprite2D" parent="Middle" unique_id=1464931504]
+position = Vector2(1973, 115)
+scale = Vector2(1.11, 1.11)
+texture = ExtResource("32_2yfuj")
+centered = false
+
+[node name="树5" type="Sprite2D" parent="Middle" unique_id=1814033985]
+position = Vector2(3151, 238)
+scale = Vector2(0.93, 0.93)
+texture = ExtResource("31_3gpak")
+centered = false
+
+[node name="路牌" type="Sprite2D" parent="Middle" unique_id=1310768106]
+position = Vector2(735, 693)
+scale = Vector2(0.87, 0.87)
+texture = ExtResource("33_nqanu")
+centered = false
+
+[node name="路名" type="Label" parent="Middle/路牌" unique_id=421295803]
+offset_left = 4.0
+offset_top = 7.0
+offset_right = 160.0
+offset_bottom = 71.0
+theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 25
+text = "控江路"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="非机动车" type="Sprite2D" parent="Middle" unique_id=306284985]
+position = Vector2(815, 790)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("34_j36wp")
+centered = false
+
+[node name="电表箱" type="Sprite2D" parent="Middle" unique_id=1558267829]
+position = Vector2(3511, 718)
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("35_mf8a8")
+centered = false
+
+[node name="碎砖草丛" type="Sprite2D" parent="Middle" unique_id=1119709064]
+position = Vector2(3319, 827)
+scale = Vector2(0.81, 0.81)
+texture = ExtResource("29_4d0wj")
+centered = false
+
+[node name="停车场野草" type="Sprite2D" parent="Middle" unique_id=1221763810]
+position = Vector2(3328, 829)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("29_4d0wj")
+centered = false
+
+[node name="路障碎石" type="Sprite2D" parent="Middle" unique_id=964319021]
+position = Vector2(3678, 823)
+scale = Vector2(0.93, 0.93)
+texture = ExtResource("29_4d0wj")
+centered = false
+
+[node name="车站枯藤" type="Sprite2D" parent="Middle" unique_id=1720330692]
+position = Vector2(22, 636)
+scale = Vector2(0.58, 0.58)
+texture = ExtResource("28_oxc4d")
+centered = false
+
+[node name="院内导诊牌" type="Sprite2D" parent="Middle" unique_id=1139796405]
+position = Vector2(2018, 728)
+texture = ExtResource("36_a0i2p")
+centered = false
+
+[node name="引导" type="Label" parent="Middle/院内导诊牌" unique_id=444626937]
+offset_left = 4.0
+offset_top = 14.0
+offset_right = 144.0
+offset_bottom = 65.0
+theme_override_colors/font_color = Color(0.6275, 0.2667, 0.2196, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 26
+text = "←  急诊"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="救护车" type="Sprite2D" parent="Middle" unique_id=1868772206]
+position = Vector2(2417, 710)
+texture = ExtResource("37_ig2mi")
+centered = false
+
+[node name="换药包" parent="Middle" unique_id=5535329 instance=ExtResource("11_ply57")]
+position = Vector2(1175, 874)
+stable_id = "dressing"
+item_kind = "dressing_pack"
+
+[node name="红绿灯" type="Sprite2D" parent="Middle" unique_id=1974866721]
+position = Vector2(3827, 528)
+texture = ExtResource("38_n7mvv")
+centered = false
+
+[node name="东口" parent="Middle" unique_id=401829770 instance=ExtResource("39_y4pub")]
+visible = false
+position = Vector2(3650, 874)
+kind = 0
+title = "东口"
+
+[node name="障碍物" parent="Middle" unique_id=990238010 instance=ExtResource("40_3md24")]
+position = Vector2(3867, 874)
+scale = Vector2(1, 0.99387234)
+
+[node name="Art" parent="Middle/障碍物" index="0"]
+position = Vector2(0, -272)
+texture = ExtResource("41_4j31s")
+
+[node name="路边饮用水" parent="Middle" unique_id=906836499 instance=ExtResource("11_ply57")]
+position = Vector2(910, 874)
+stable_id = "road_water"
+
+[node name="前往同济大学" parent="Middle" unique_id=1509303388 instance=ExtResource("39_y4pub")]
+position = Vector2(2220, 874)
+title = "前往同济大学"
+pair_id = "walk_tj_jp"
+other_street_id = "street_tongji_university"
+
+[node name="Arrival" parent="Middle/前往同济大学" index="2"]
+position = Vector2(-36, 0)
+
+[node name="前往抚顺路" parent="Middle" unique_id=2107136125 instance=ExtResource("42_3giat")]
+position = Vector2(180, 874)
+title = "前往抚顺路"
+pair_id = "walk_fs_jp"
+other_street_id = "street_fushun_road"
+
+[node name="Front" type="Node2D" parent="." unique_id=689836704]
+z_index = 4
+
+[node name="道路隔离栏1" type="Sprite2D" parent="Front" unique_id=845625612]
+position = Vector2(118, 905)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("43_3vyap")
+centered = false
+
+[node name="道路隔离栏2" type="Sprite2D" parent="Front" unique_id=30431417]
+position = Vector2(1697, 905)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("43_3vyap")
+centered = false
+
+[node name="道路隔离栏3" type="Sprite2D" parent="Front" unique_id=464897773]
+position = Vector2(3897, 905)
+scale = Vector2(0.85, 0.85)
+texture = ExtResource("43_3vyap")
+centered = false
+
+[node name="前景草叶1" type="Sprite2D" parent="Front" unique_id=1703611932]
+position = Vector2(134, 888)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶2" type="Sprite2D" parent="Front" unique_id=125649455]
+position = Vector2(876, 891)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶3" type="Sprite2D" parent="Front" unique_id=861941009]
+position = Vector2(1276, 894)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶4" type="Sprite2D" parent="Front" unique_id=1892806317]
+position = Vector2(2307, 888)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶5" type="Sprite2D" parent="Front" unique_id=1132076750]
+position = Vector2(3446, 891)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶6" type="Sprite2D" parent="Front" unique_id=2076121215]
+position = Vector2(3848, 894)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶7" type="Sprite2D" parent="Front" unique_id=98243615]
+position = Vector2(4588, 888)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="前景草叶8" type="Sprite2D" parent="Front" unique_id=1414061744]
+position = Vector2(5026, 891)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("44_m74qw")
+centered = false
+
+[node name="Spawn" type="Marker2D" parent="." unique_id=1718096536]
+position = Vector2(650, 874)
+
+[node name="街景光照" type="Node2D" parent="." unique_id=88384663]
+z_index = 4
+script = ExtResource("45_5ulva")
+sun_slope = 0.78
+base_tint = Color(1, 0.9569, 0.8392, 1)
+facade_style = 4
+
+[node name="柜台灯" parent="街景光照" unique_id=951646603 instance=ExtResource("46_prctd")]
+position = Vector2(3468, 642)
+color = Color(1, 0.8627, 0.698, 1)
+energy = 0.44
+texture_scale = 0.67
+
+[node name="站口灯" parent="街景光照" unique_id=433531198 instance=ExtResource("46_prctd")]
+position = Vector2(415, 756)
+color = Color(1, 0.8863, 0.6667, 1)
+energy = 0.19
+texture_scale = 0.59
+
+[node name="坡道灯" parent="街景光照" unique_id=1716341324 instance=ExtResource("46_prctd")]
+position = Vector2(3030, 716)
+color = Color(1, 0.8118, 0.549, 1)
+energy = 0.27
+texture_scale = 0.76
+
+[node name="室内灯" parent="街景光照" unique_id=1759335470 instance=ExtResource("46_prctd")]
+position = Vector2(1916, 608)
+color = Color(1, 0.8196, 0.5804, 1)
+energy = 0.64
+texture_scale = 0.89
+
+[node name="出口灯" parent="街景光照" unique_id=1336193763 instance=ExtResource("46_prctd")]
+position = Vector2(2850, 1094)
+color = Color(1, 0.8039, 0.5216, 1)
+energy = 0.72
+texture_scale = 1.09
+
+[node name="车库顶灯" parent="街景光照" unique_id=1207332862 instance=ExtResource("46_prctd")]
+position = Vector2(3781, 1094)
+color = Color(0.6235, 0.902, 0.8392, 1)
+energy = 0.61
+texture_scale = 1.21
+
+[node name="检修灯" parent="街景光照" unique_id=1610420722 instance=ExtResource("46_prctd")]
+position = Vector2(4351, 1094)
+color = Color(1, 0.7725, 0.4902, 1)
+energy = 0.35
+texture_scale = 0.84
+
+[editable path="Middle/地库"]
+[editable path="Middle/地库/Middle/汽车"]
+[editable path="Middle/地库/Middle/饮用水"]
+[editable path="Middle/地库/Middle/地库出口"]
+[editable path="Middle/地库/Middle/钼钼"]
+[editable path="Middle/地库/Middle/小背包"]
+[editable path="Middle/地库/Middle/撬棍"]
+[editable path="Middle/沿街商铺"]
+[editable path="Middle/地铁站"]
+[editable path="Middle/地库入口"]
+[editable path="Middle/建筑1"]
+[editable path="Middle/障碍物"]
+[editable path="Middle/前往同济大学"]
+[editable path="Middle/前往抚顺路"]

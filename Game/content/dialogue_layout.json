@@ -1,8 +1,40 @@
 {
-  "width": 1060,
-  "height": 195,
-  "without_portrait": {"x": 110, "y": 480, "text_x": 105, "text_y": 29, "opacity": 1},
-  "with_portrait": {"x": 195, "y": 480, "text_x": 105, "text_y": 29, "opacity": 1, "portrait_x": 60},
-  "portrait_width": 250,
-  "portrait_height": 390
+	"width": 1060.0,
+	"height": 195.0,
+	"without_portrait": {
+		"x": 110.0,
+		"y": 480.0,
+		"text_x": 105.0,
+		"text_y": 29.0,
+		"opacity": 1.0
+	},
+	"with_portrait": {
+		"x": 20.0,
+		"y": 480.0,
+		"text_x": 105.0,
+		"text_y": 29.0,
+		"opacity": 1.0,
+		"portrait_x": 756.0,
+		"portrait_y": 46.0,
+		"portrait_scale": 0.9,
+		"npc_x": 133.0,
+		"npc_y": 156.0,
+		"npc_scale": 0.72
+	},
+	"portrait_width": 502.0,
+	"portrait_height": 783.12,
+	"portrait_regions": {
+		"res://assets/textures/characters/player_portrait.png": [
+			984.0,
+			1468.0
+		],
+		"res://assets/textures/characters/momo_portrait.png": [
+			555.0,
+			1440.0
+		],
+		"res://assets/textures/characters/npc_placeholder.png": [
+			555.0,
+			1440.0
+		]
+	}
 }

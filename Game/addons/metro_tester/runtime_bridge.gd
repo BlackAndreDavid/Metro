@@ -128,7 +128,7 @@ func execute(command:Dictionary)->Dictionary:
 		"spawn":
 			var item:Variant=command.get("item");var amount:Variant=command.get("count",1);var target:Variant=command.get("target","bag")
 			if not item is String or not home.state.ITEM_DEFINITIONS.has(item) or not home.state.valid_index(amount,1,100) or target not in ["bag","locker"]:result.message="物品、数量或容器无效";return result
-			if home.state.ItemCatalog.runtime_id(item)=="computer" and (home.state.material_count("computer")>0 or home.state.furniture_layout.computer!=null or amount>1):result.message="电脑为唯一家具物品，不能重复生成";return result
+			if home.state.ItemCatalog.runtime_id(item)=="computer" and (home.state.material_count("computer")>0 or amount>1):result.message="电脑不能重复生成";return result
 			var before:Array=home.state.entries(target).duplicate(true);var next_id:int=home.state.next_id
 			for index in range(int(amount)):
 				if not home.state.add_supply(item,target):
@@ -140,7 +140,7 @@ func execute(command:Dictionary)->Dictionary:
 	if is_instance_valid(home.view) and home.view.has_method("refresh_active"):home.view.refresh_active()
 	for grid in home.grids:
 		if is_instance_valid(grid):grid.queue_redraw()
-	if home.screen=="cabin" and home.visible and not home.construction.active:home.show_cabin("测试模式 · 改动仅写入隔离测试存档")
+	if home.screen=="cabin" and home.visible:home.show_cabin("测试模式 · 改动仅写入隔离测试存档")
 	processed[id]=result
 	if processed.size()>512:processed.erase(processed.keys()[0])
 	return result

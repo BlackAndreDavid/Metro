@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="539" viewBox="0 0 1300 539">
+<path fill="none" stroke="#2d4040" stroke-width="2" d="M0 19Q289 166 652 14Q879 139 1300 21"/>
+<path fill="none" stroke="#2d4040" stroke-width="3" d="M0 43Q289 190 652 38Q879 163 1300 45"/>
+<path fill="none" stroke="#2d4040" stroke-width="4" d="M0 67Q289 214 652 62Q879 187 1300 69"/>
+<rect x="646" y="3" width="13" height="535" rx="0" fill="#545952"/>
+<rect x="625" y="14" width="56" height="8" rx="0" fill="#2d4040"/>
+<rect x="626" y="48" width="55" height="5" rx="0" fill="#2d4040"/>
+<rect x="615" y="103" width="54" height="68" rx="0" fill="#697167"/>
+<path fill="none" stroke="#2d4040" stroke-width="4" d="M640 80q-77 165 5 204M658 81l63 28v44"/>
+<rect x="2" y="8" width="12" height="530" rx="0" fill="#4d554f"/>
+<rect x="-11" y="17" width="40" height="9" rx="0" fill="#2d4040"/>
+<rect x="-11" y="57" width="40" height="5" rx="0" fill="#2d4040"/>
+<rect x="2" y="433" width="12" height="40" rx="0" fill="#ab8a59"/>
+<rect x="1282" y="8" width="12" height="530" rx="0" fill="#4d554f"/>
+<rect x="1269" y="17" width="40" height="9" rx="0" fill="#2d4040"/>
+<rect x="1269" y="57" width="40" height="5" rx="0" fill="#2d4040"/>
+<rect x="1282" y="433" width="12" height="40" rx="0" fill="#ab8a59"/>
+</svg>

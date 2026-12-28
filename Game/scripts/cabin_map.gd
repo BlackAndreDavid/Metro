@@ -56,6 +56,7 @@ func setup(ui_font: Font, location: String, destination: String, on_select: Call
 	clip_contents = true
 	layout_captions()
 	for station in STATIONS:
+		if not station_open(station): continue
 		var center := project(STATIONS[station][0])
 		var caption: Vector2 = captions[station]
 		var label_size := font.get_string_size(station, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
@@ -97,8 +98,11 @@ static func station_info(station: String) -> Dictionary:
 	var level := [1, 2, 1, 2, 2, 3, 3][index % 7] as int
 	return {"outside": ruins[index % ruins.size()], "radiation": level}
 
+static func station_open(station: String) -> bool:
+	return STATIONS.has(station) and station not in LINE_AVAILABILITY.closed_stations
+
 static func route(from: String, to: String) -> Array:
-	if not STATIONS.has(to):
+	if not station_open(to):
 		return []
 	return routes_from(from, to).get(to, [])
 
@@ -109,7 +113,7 @@ static func line_color(line: Array) -> Color:
 	return Color(line[1]) if line_connected(line[0]) else CLOSED_LINE
 
 static func routes_from(from: String, until: String = "") -> Dictionary:
-	if not STATIONS.has(from):
+	if not station_open(from):
 		return {}
 	var paths := {from: [from]}
 	var frontier: Array = [from]
@@ -133,7 +137,8 @@ static func routes_from(from: String, until: String = "") -> Dictionary:
 				if adjacent < 0 or adjacent >= stops.size():
 					continue
 				var next: String = stops[adjacent]
-				if not paths.has(next):
+				# Keep the stop in the sequence so its neighbors never become adjacent.
+				if not paths.has(next) and station_open(next):
 					paths[next] = paths[here] + [next]
 					frontier.append(next)
 	return paths

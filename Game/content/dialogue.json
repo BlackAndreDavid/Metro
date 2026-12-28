@@ -79,7 +79,7 @@
     },
     {
       "id": "D02",
-      "trigger": "shelter",
+      "trigger": "character/momo",
       "priority": 98,
       "once": true,
       "all": [
@@ -129,18 +129,27 @@
       "id": "E01",
       "trigger": "momo",
       "priority": 80,
+      "all": [
+        "resident"
+      ],
       "cycle": 0
     },
     {
       "id": "E02",
       "trigger": "momo",
       "priority": 80,
+      "all": [
+        "resident"
+      ],
       "cycle": 1
     },
     {
       "id": "E03",
       "trigger": "momo",
       "priority": 80,
+      "all": [
+        "resident"
+      ],
       "cycle": 2
     },
     {
@@ -165,6 +174,7 @@
     {
       "id": "F03",
       "trigger": "money",
+      "also": ["pickup/money", "pickup/banknote"],
       "priority": 50,
       "once": true,
       "all": [
@@ -217,6 +227,15 @@
       ]
     },
     {
+      "id": "H01",
+      "trigger": "contact/xiao_a",
+      "priority": 50,
+      "once": true,
+      "all": [
+        "online"
+      ]
+    },
+    {
       "id": "I01",
       "trigger": "cabin",
       "priority": 70,
@@ -230,6 +249,14 @@
   ],
   "nodes": {
     "A01": {
+      "presentation": {
+        "with_portrait": {
+          "npc_x": 134,
+          "npc_y": 203,
+          "text_x": 105,
+          "text_y": 28
+        }
+      },
       "title": "借车 · 接入小A",
       "style": "radio",
       "lines": [
@@ -379,8 +406,8 @@
       ],
       "next": "A06",
       "wait": "light",
-      "guide": "点击「带上手电筒」，或把手电筒放进背包",
-      "focus": "StoryLight"
+      "guide": "将储物柜里的手电筒拖到装备栏",
+      "focus": "WeaponsGrid"
     },
     "A06": {
       "title": "七号电池",
@@ -397,8 +424,8 @@
       ],
       "next": "A07",
       "wait": "battery",
-      "guide": "确认手电筒电池有电",
-      "focus": "StoryLight"
+      "guide": "点击装备栏里的手电筒，拖入一节七号电池",
+      "focus": "BatteryGrid"
     },
     "A07": {
       "title": "防护服",
@@ -465,7 +492,7 @@
         },
         {
           "character": "small_a",
-          "text": "看见地上能捡的东西了吗？走近按 E 试试。"
+          "text": "前面那有卷铜线，捡起来。"
         }
       ],
       "next": "A10",
@@ -495,6 +522,10 @@
         {
           "character": "small_a",
           "text": "……也不至于专门给你掏出来扔了。"
+        },
+        {
+          "character": "small_a",
+          "text": "运气不错，前面有个地下车库。进去看看。"
         }
       ],
       "next": "A12",
@@ -503,12 +534,30 @@
       "pause": true
     },
     "A12": {
-      "title": "庇护所停表",
+      "title": "地库开灯",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "好黑啊，什么也看不见。"
+        },
+        {
+          "character": "small_a",
+          "text": "你的手电筒呢？"
+        }
+      ],
+      "pause": true,
+      "wait": "flashlight_on",
+      "guide": "按1开关手电筒",
+      "next": "A12B"
+    },
+    "A12B": {
+      "title": "手电电量与庇护所停表",
       "style": "radio",
       "lines": [
         {
           "character": "small_a",
-          "text": "运气不错，前面有个地下车库。进去看看。"
+          "text": "注意，电池不是随时都有电的。电量耗尽之后，就拿回车上充电吧。下次出门也要记得多带几节电池。"
         },
         {
           "character": "player",
@@ -527,6 +576,7 @@
           "text": "你睡吧，我回头来看你。"
         }
       ],
+      "pause": true,
       "next": "A13"
     },
     "A13": {
@@ -573,7 +623,7 @@
         },
         {
           "character": "system",
-          "text": "车站救援队把你带回了车厢。"
+          "text": "你被四平路站的救援人员带回了车厢。"
         },
         {
           "character": "small_a",
@@ -632,7 +682,7 @@
       "lines": [
         {
           "character": "small_a",
-          "text": "想卖的先放进柜子，再去窗口看看。"
+          "text": "暂时用不上的东西可以存在柜子里。想卖的东西拿到窗口去。"
         }
       ],
       "next": "B07",
@@ -654,7 +704,15 @@
       "lines": [
         {
           "character": "player",
-          "text": "这儿收不收铜线啊？"
+          "text": "诶？铜线怎么卖不了？"
+        },
+        {
+          "character": "small_a",
+          "text": "你上菜市场卖铜线啊？"
+        },
+        {
+          "character": "player",
+          "text": "……也是。"
         },
         {
           "character": "small_a",
@@ -679,7 +737,11 @@
       "lines": [
         {
           "character": "small_a",
-          "text": "拿铜线打个比方。不同站收的东西可不一样。"
+          "text": "就拿铜线打个比方。你看看，四平路收吗？"
+        },
+        {
+          "character": "player",
+          "text": "我看看……还真不收。"
         },
         {
           "character": "small_a",
@@ -703,6 +765,10 @@
       "style": "radio",
       "lines": [
         {
+          "character": "player",
+          "text": "还真收！"
+        },
+        {
           "character": "small_a",
           "text": "再看看国权路。"
         }
@@ -715,6 +781,10 @@
       "title": "前往同济",
       "style": "radio",
       "lines": [
+        {
+          "character": "player",
+          "text": "这边也收，不过便宜了点。"
+        },
         {
           "character": "small_a",
           "text": "嗯，同样的东西，不同地方收的价可不一样。赶上缺货的时候还能多赚点。"
@@ -923,8 +993,12 @@
           "text": "……"
         },
         {
+          "character": "narrator",
+          "text": "你比划了几下。"
+        },
+        {
           "character": "player",
-          "text": "（比划比划）你滴，会说话滴，思密达？"
+          "text": "你滴，会说话滴，思密达？"
         },
         {
           "character": "unknown",
@@ -970,11 +1044,12 @@
       "next": "D04"
     },
     "D04": {
+      "partner": "unknown",
       "title": "递来电芯",
       "style": "portrait",
       "lines": [
         {
-          "character": "system",
+          "character": "narrator",
           "text": "小孩递来一枚防护服备用电芯。"
         }
       ],
@@ -1019,8 +1094,8 @@
           "text": "行吧。你饿不饿？"
         },
         {
-          "character": "unknown",
-          "text": "（点头）"
+          "character": "narrator",
+          "text": "小孩点了点头。"
         }
       ],
       "next": "D07",
@@ -1034,6 +1109,7 @@
       ]
     },
     "D06": {
+      "partner": "unknown",
       "title": "分享口粮",
       "style": "portrait",
       "lines": [
@@ -1066,6 +1142,7 @@
       "next": "D08"
     },
     "D07": {
+      "partner": "unknown",
       "title": "没有口粮",
       "style": "portrait",
       "lines": [
@@ -1085,16 +1162,16 @@
           "text": "跟我进地铁，带你找家人吧。"
         },
         {
-          "character": "unknown",
-          "text": "（点头）"
+          "character": "narrator",
+          "text": "小孩点了点头。"
         },
         {
           "character": "player",
           "text": "哎哟，我得给你弄套防护服。"
         },
         {
-          "character": "unknown",
-          "text": "（走出庇护所）"
+          "character": "narrator",
+          "text": "小孩走出庇护所。"
         },
         {
           "character": "player",
@@ -1130,17 +1207,18 @@
       "style": "radio",
       "lines": [
         {
-          "character": "system",
+          "character": "narrator",
           "text": "你被救援人员带回了车厢。"
         }
       ]
     },
     "D10": {
+      "partner": "unknown",
       "title": "救回两人",
       "style": "portrait",
       "lines": [
         {
-          "character": "system",
+          "character": "narrator",
           "text": "救援队把你和小孩一起带回了车厢。"
         }
       ],
@@ -1194,6 +1272,7 @@
       "next": "D12"
     },
     "D12": {
+      "partner": "unknown",
       "title": "取名",
       "style": "portrait",
       "lines": [
@@ -1206,6 +1285,7 @@
       "input": "钼钼"
     },
     "D13": {
+      "partner": "momo",
       "title": "主角代号",
       "style": "portrait",
       "lines": [
@@ -1238,8 +1318,8 @@
           "text": "到！"
         },
         {
-          "character": "player",
-          "text": "（满意地点头）"
+          "character": "narrator",
+          "text": "你满意地点了点头。"
         }
       ],
       "set": [
@@ -1701,6 +1781,7 @@
     "G01": {
       "title": "小A来访",
       "style": "portrait",
+      "show_portrait": true,
       "lines": [
         {
           "character": "small_a",
@@ -1764,14 +1845,16 @@
           "text": "本地消息已开通。异地邮件需另装邮件收发模块。"
         }
       ],
-      "next": "H01",
       "set": [
         "online"
-      ]
+      ],
+      "guide": "点击桌面「联系人」，查看小A的消息",
+      "focus": "ContactIconBtn"
     },
     "H01": {
       "title": "联系小A",
       "style": "message",
+      "contact": "xiao_a",
       "lines": [
         {
           "character": "player",
@@ -1807,7 +1890,8 @@
         },
         {
           "character": "player",
-          "text": "滚吧！❗"
+          "text": "滚吧！❗",
+          "failed": true
         },
         {
           "character": "system",
@@ -1819,6 +1903,7 @@
     "H02": {
       "title": "余额不足",
       "style": "message",
+      "contact": "xiao_a",
       "lines": [
         {
           "character": "small_a",
@@ -1838,7 +1923,8 @@
         },
         {
           "character": "system",
-          "text": "小A为您的通讯账户充值了1 kWh"
+          "text": "小A为您的通讯账户充值了1 kWh",
+          "action": "credit"
         }
       ],
       "choices": [
@@ -1847,12 +1933,12 @@
           "next": "H04",
           "action": "resend"
         }
-      ],
-      "action": "credit"
+      ]
     },
     "H04": {
       "title": "重发成功",
       "style": "message",
+      "contact": "xiao_a",
       "lines": [
         {
           "character": "player",
@@ -1972,7 +2058,8 @@
         },
         {
           "character": "system",
-          "text": "小A向您推荐了联系人「心如止水」"
+          "text": "小A向您推荐了联系人「心如止水」",
+          "card_name": "心如止水"
         },
         {
           "character": "player",
@@ -2005,6 +2092,7 @@
     "H06": {
       "title": "联系委托人",
       "style": "message",
+      "contact": "xinru",
       "lines": [
         {
           "character": "player",
@@ -2068,27 +2156,25 @@
   "characters": {
     "player": {
       "name": "你",
-      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+      "portrait": "res://assets/textures/characters/player_portrait.png"
     },
     "small_a": {
-      "name": "小A",
-      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+      "name": "小A"
     },
     "system": {
-      "name": "系统",
-      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+      "name": "系统"
     },
     "unknown": {
       "name": "？？？",
-      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+      "portrait": "res://assets/textures/characters/momo_portrait.png"
     },
     "momo": {
       "name": "{钼钼}",
-      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+      "portrait": "res://assets/textures/characters/momo_portrait.png"
     },
     "still_water": {
       "name": "心如止水",
-      "portrait": "res://assets/textures/ui_shop/mainchr.png"
+      "portrait": "res://assets/textures/characters/npc_placeholder.png"
     },
     "narrator": {
       "name": "旁白"

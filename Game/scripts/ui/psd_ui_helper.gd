@@ -61,6 +61,14 @@ static func set_label(lbl: Label, weight: String, size_px: float, tracking: int,
 	lbl.add_theme_color_override("font_color", color)
 
 
+static func item_tooltip(for_text: String) -> Label:
+	var label := Label.new()
+	set_label(label, "Medium", 42, 0, Color.WHITE)
+	label.text = for_text
+	label.custom_minimum_size.x = minf(940, label.get_minimum_size().x + 12)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label
+
 static func make_invisible_btn(parent: Control, node_name: String, bounds: Rect2, cb: Callable, visual_targets: Array = []) -> Button:
 	var btn := Button.new()
 	btn.name = node_name

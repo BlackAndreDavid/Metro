@@ -104,6 +104,7 @@ func run() -> void:
 	check(restored.capture_view() == pose, "closing panel retains position, facing and camera")
 	check(avatar.hitbox.shape.size.x != 100.0, "collision changes are instance local")
 	check(restored.is_editable_instance(avatar), "collision child is editable in the cabin scene")
+	check(restored.is_editable_instance(rider_layer.get_node("Momo")), "seated character remains editable in the cabin scene")
 	avatar.position.x = 800
 	var wall := StaticBody2D.new()
 	var shape := CollisionShape2D.new()
