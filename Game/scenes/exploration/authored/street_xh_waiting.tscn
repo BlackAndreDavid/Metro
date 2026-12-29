@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="story_zone"]
 [ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="map"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_hall.svg" id="xh_hall"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_pillar.svg" id="xh_pillar"]
@@ -121,8 +122,16 @@ scale = Vector2(0.66, 0.66)
 texture = ExtResource("xh_shards")
 centered = false
 
-[node name="J03" type="Marker2D" parent="Middle"]
+[node name="J03" parent="Middle" instance=ExtResource("story_zone")]
 position = Vector2(1047, 874)
+stable_id = "xh_j03"
+trigger_mode = 1
+dialogue_id = "J03"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 168.0
+interaction_caption = "查看儿童巴士"
 
 [node name="连廊门" type="Sprite2D" parent="Middle"]
 position = Vector2(1558, 510)

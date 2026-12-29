@@ -617,6 +617,8 @@ func interaction() -> Dictionary:
 			Piece.Kind.PICKUP:
 				if state.ground_kind(loot_slots[piece]).is_empty(): continue
 				caption = "拾取 " + state.item_name(piece.item_kind)
+				if piece.item_kind == state.Recovery.DRUG and state.story.get("enabled", false) and not state.has_story("done/J06") and not state.trip_drops.has(loot_slots[piece]):
+					caption = "检查转运箱"
 			Piece.Kind.VEHICLE: caption = "检查汽车"
 			Piece.Kind.CABINET:
 				if not piece.required_flag.is_empty() and not state.has_story(piece.required_flag): continue

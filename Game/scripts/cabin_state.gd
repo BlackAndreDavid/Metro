@@ -1325,6 +1325,7 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	vehicle_removed = removed.duplicate(true)
 	for id in daily: collected[id] = [0]
 	content_flags = flags.duplicate(true)
+	Recovery.restore_delivery(self)
 	checkpoint_notice = ""
 	flashlight_drain = 0.0
 	restore_vitals({} if needs_upgrade else data)

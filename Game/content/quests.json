@@ -97,6 +97,43 @@
       "tag": "1.2",
       "toast_title": "新任务接取",
       "toast_body": "携证前往江浦路新华医院地下医疗区。"
+    },
+    {
+      "id": "m_fushun_revisit",
+      "group": "我的待办 · 紧急委托",
+      "title": "回一趟抚顺路站",
+      "progress_text": "去抚顺路站见一见孩子。",
+      "unlock": "done/L02",
+      "complete": "done/L03",
+      "station_hint": "抚顺路",
+      "reward": "",
+      "tag": "1.3",
+      "toast_title": "新任务接取",
+      "toast_body": "回一趟抚顺路站。"
+    },
+    {
+      "id": "m_mail_finale",
+      "group": "我的待办 · 紧急委托",
+      "title": "和钼钼聊聊",
+      "progress_text": "走到车厢里的钼钼身边，按 E 交谈。",
+      "unlock": "done/L03",
+      "complete": "done/M01",
+      "station_hint": "车厢",
+      "reward": "",
+      "tag": "1.4",
+      "toast_title": "待办更新",
+      "toast_body": "走到车厢里的钼钼身边，按 E 交谈。",
+      "steps": {
+        "claim": {
+          "title": "领取邮件收发模块",
+          "station_hint": "抚顺路",
+          "progress_text": "去抚顺路站领取邮件收发模块。"
+        },
+        "install": {
+          "title": "安装邮件收发模块",
+          "progress_text": "点击车厢下方的「安装邮件收发模块」。"
+        }
+      }
     }
   ]
 }

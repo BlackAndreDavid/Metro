@@ -707,12 +707,18 @@
         const dst=document.createElement('label')
         dst.textContent='去往'
         const y=document.createElement('select')
-        for(const [k,n] of Object.entries(book.nodes))y.add(new Option(k+' '+n.title,k))
+        const returnsToGame=group==='choices'&&['stay','leave','take_medicine'].includes(opt.action)
+        if(returnsToGame){
+          y.add(new Option('执行后返回游戏',''))
+          y.disabled=true
+        }else{
+          for(const [k,n] of Object.entries(book.nodes))y.add(new Option(k+' '+n.title,k))
+        }
         y.value=opt.next
         y.onchange=()=>{modify(n=>n[group][index].next=y.value);list()}
         dst.append(y);pair.append(dst)
         const createTarget=button('新建并接入目标段',()=>create('branch',group,index))
-        createTarget.disabled=!canAddSegment()
+        createTarget.disabled=returnsToGame||!canAddSegment()
         box.append(pair,createTarget,button('删除这条跳转',()=>{
           modify(n=>{
             n[group].splice(index,1);if(!n[group].length)delete n[group]

@@ -17,9 +17,21 @@ func _ready() -> void:
 	glow.offset = body.offset
 	glow.material.set_shader_parameter("outline_color", highlight)
 
-func update_range(player_x: float, moved_in: bool, available: bool, nickname: String) -> void:
+func in_range(player_x: float) -> bool:
+	return absf(player_x - position.x) <= talk_distance
+
+func clear_prompt() -> void:
+	nearby = false
+	$Prompt.hide()
+	$Glow.hide()
+
+func update_range(player_x: float, moved_in: bool, available: bool, nickname: String, story_ready := false) -> void:
 	visible = moved_in
-	nearby = visible and available and absf(player_x - position.x) <= talk_distance
-	$Prompt.visible = nearby
+	if not moved_in or not available:
+		clear_prompt()
+		return
+	nearby = in_range(player_x)
+	$Prompt.visible = nearby or story_ready
 	$Glow.visible = nearby
-	$Prompt.text = hint + "  " + nickname
+	$Prompt.modulate = highlight if story_ready else Color.WHITE
+	$Prompt.text = hint + "  " + nickname if nearby else "！"

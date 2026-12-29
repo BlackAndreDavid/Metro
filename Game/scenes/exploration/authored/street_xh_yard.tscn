@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="story_zone"]
 [ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="map"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clouds.svg" id="clouds"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/distant_flats.svg" id="distant_flats"]
@@ -303,8 +304,15 @@ link_prompt = "返回江浦路"
 [node name="Arrival" parent="Middle/返回江浦路" index="2"]
 position = Vector2(120, 0)
 
-[node name="J01" type="Marker2D" parent="Middle"]
+[node name="J01" parent="Middle" instance=ExtResource("story_zone")]
 position = Vector2(1270, 874)
+stable_id = "xh_j01"
+dialogue_id = "J01"
+event_name = ""
+frequency = 1
+presentation = 1
+resident_only = true
+radius = 180.0
 
 [node name="进入28号楼" parent="Middle" instance=ExtResource("link_right")]
 position = Vector2(2040, 874)

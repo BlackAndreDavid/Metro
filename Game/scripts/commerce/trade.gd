@@ -650,13 +650,22 @@ func _station_actions(confirm := false) -> void:
 		if not cert.is_empty() and state.is_base_container(cert.container):
 			_station_button(_demand_list, "查看药品回收凭证", func(): set_status(Recovery.reissue(state)))
 	if held == state.station:
-		_station_button(_demand_list, "凭证领取暂存药品", func(): refresh(Recovery.claim(state)))
+		_station_button(_demand_list, "凭证领取暂存药品", _claim_medicine)
 	elif not held.is_empty() and clinic:
-		_station_button(_demand_list, "查看暂存记录", func(): set_status("氯巴占片暂存在【%s】站，请携证到该站领取。" % held))
+		_station_button(_demand_list, "查看暂存记录", func(): set_status("氯巴占片暂存在【%s】，请携证到该站领取。" % Recovery.station_label(held)))
+
+func _claim_medicine() -> void:
+	if home != null and home.story and home.story.enabled:
+		home.story.claim_medicine.call_deferred()
+	else:
+		refresh(Recovery.claim(state))
 
 func _ask_delivery() -> void:
 	if not Recovery.can_deliver(state):
 		set_status("请先将已放行的氯巴占片从车厢仓储移到背包或口袋。")
+		return
+	if home != null and home.story and home.story.enabled:
+		home.story.start_delivery.call_deferred()
 		return
 	_render_demand_list(true)
 	set_status("将一盒氯巴占片交给抚顺路医生？")

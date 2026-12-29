@@ -4,6 +4,13 @@ const PATH := "res://content/quests.json"
 const UNSEEN := "quest/unseen"
 static var _definitions: Array = []
 
+# A single task follows the actual upgrade. A deferred installation is not an install.
+static func mail_step(state: RefCounted) -> String:
+	if state.has_story("done/M01"): return "done"
+	if state.has_story(state.Recovery.INSTALLED):
+		return "talk" if state.has_story("resident") else ""
+	return "install" if state.has_story(state.Recovery.REWARD) else "claim"
+
 static func get_visible_quests(state: RefCounted) -> Array[Dictionary]:
 	if _definitions.is_empty():
 		var data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
@@ -26,6 +33,14 @@ static func get_visible_quests(state: RefCounted) -> Array[Dictionary]:
 		else:
 			row.done = state.has_story(row.complete)
 		if row.id == "m_hospital_med": state.Recovery.update_quest(state, row)
+		if row.id == "m_mail_finale":
+			row.step = mail_step(state)
+			if row.step.is_empty(): continue
+			if row.done:
+				row.progress_text = "和钼钼聊过了。"
+			else:
+				row.merge(row.steps.get(row.step, {}), true)
+			row.toast_body = row.progress_text
 		completed[row.id] = row.done
 		rows.append(row)
 	return rows
@@ -35,6 +50,7 @@ static func sync(state: RefCounted, emit_toasts := true) -> Array[Dictionary]:
 	var flags: Dictionary = state.content_flags
 	for row in get_visible_quests(state):
 		var accepted := "quest/notified/" + str(row.id)
+		if row.has("step"): accepted += "/" + ("talk" if row.done else str(row.step))
 		var finished := "quest/completed/" + str(row.id)
 		var new_task := not flags.has(accepted)
 		if new_task:

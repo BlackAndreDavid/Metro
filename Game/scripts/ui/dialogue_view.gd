@@ -23,6 +23,8 @@ var cabin_frame: Panel
 var controls: HBoxContainer
 var line_edit: LineEdit
 var shield: ColorRect
+var service: Button
+var ending: ColorRect
 var root: Control
 var style := ""
 var speed := 28.0
@@ -77,6 +79,9 @@ func _ready() -> void:
 	controls.size = Vector2(1200, 54)
 	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(controls)
+	service = _button("", _service_sound)
+	service.name = "StationAction"
+	root.add_child(service)
 	reset()
 
 func _box(tint: Color) -> StyleBoxFlat:
@@ -99,7 +104,22 @@ func _button(title: String, callback: Callable) -> Button:
 	b.pressed.connect(callback)
 	return b
 
+func _service_sound() -> void:
+	SoundEvents.play("dialogue_choice")
+
+func offer(title: String) -> void:
+	service.visible = not title.is_empty()
+	if service.visible and service.text != title:
+		service.text = title
+		service.size = Vector2(264, 46)
+		service.position = Vector2(508, 581)
+
 func reset() -> void:
+	service.hide()
+	if ending != null:
+		ending.hide()
+		ending.queue_free()
+		ending = null
 	if is_instance_valid(cabin_frame): cabin_frame.hide()
 	for item in controls.get_children():
 		controls.remove_child(item)
@@ -335,3 +355,66 @@ func highlight(rect: Rect2, actors: Node2D = null) -> void:
 
 func _choice_sound(_index: int) -> void:
 	SoundEvents.play("dialogue_choice")
+
+func _end_label(parent: Control, text: String, y: int, font_size: int, tint: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", tint)
+	parent.add_child(label)
+	label.position = Vector2(0, y)
+	label.size = Vector2(1280, font_size + 20)
+	return label
+
+func show_ending(copy: Dictionary, resume: Callable, menu: Callable) -> void:
+	reset()
+	blocking = true
+	ending = ColorRect.new()
+	ending.name = "DemoEnding"
+	ending.color = Color(0.058, 0.054, 0.101, 0)
+	root.add_child(ending)
+	ending.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var mail := _end_label(ending, copy.notification, 321, 27, Gold)
+	mail.add_theme_stylebox_override("normal", _box(Ink))
+	mail.position = Vector2(458, 222)
+	mail.size = Vector2(364, 62)
+	mail.hide()
+	var card := Control.new()
+	card.name = "Credits"
+	ending.add_child(card)
+	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card.hide()
+	card.modulate.a = 0
+	_end_label(card, copy.title, 128, 50, Gold)
+	_end_label(card, copy.thanks, 218, 29, Color.WHITE)
+	var line := ColorRect.new()
+	line.color = Color(Gold, 0.55)
+	line.position = Vector2(593, 302)
+	line.size = Vector2(94, 2)
+	card.add_child(line)
+	_end_label(card, copy.body, 340, 23, Color.WHITE)
+	_end_label(card, copy.free_play, 391, 20, Color("cfccdb"))
+	var buttons := HBoxContainer.new()
+	buttons.position = Vector2(0, 513)
+	buttons.size = Vector2(1280, 50)
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", 24)
+	card.add_child(buttons)
+	for item in [[copy.resume, resume], [copy.menu, menu]]:
+		var button := _button(item[0], item[1])
+		button.custom_minimum_size.x = 196
+		buttons.add_child(button)
+	buttons.get_child(0).add_theme_stylebox_override("normal", _box(Color("864338")))
+	buttons.get_child(0).add_theme_color_override("font_color", Color.WHITE)
+	var tween := ending.create_tween()
+	tween.tween_interval(1.2)
+	tween.tween_callback(func():
+		SoundEvents.play("pc_message_select")
+		mail.show())
+	tween.tween_interval(1.9)
+	tween.tween_property(ending, "color:a", 1.0, 1.05)
+	tween.parallel().tween_property(mail, "modulate:a", 0.0, 0.7)
+	tween.tween_callback(card.show)
+	tween.tween_property(card, "modulate:a", 1.0, 0.6)

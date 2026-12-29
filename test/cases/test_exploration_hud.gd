@@ -71,15 +71,15 @@ func run() -> void:
 	# Resume an isolated exploration for pickup and light rules.
 	home.show_cabin();home.confirm_departure();await process_frame
 	street=home.surface_block;street.set_process(false)
-	var water=street.current_street.get_node("Middle/路边饮用水")
-	var slot:int=street.loot_slots[water]
+	var loose=street.current_street.get_node("Middle/树下铜线")
+	var slot:int=street.loot_slots[loose]
 	check(not home.state.ground_kind(slot).is_empty(),"outdoor loose spawn has loot")
-	street.place_player(water.position.x)
+	street.place_player(loose.position.x)
 	home.state.flashlight_on=true;street.update_interaction_visuals()
 	check(not home.state.flashlight_on and street.can_take(slot),"outdoors auto switches off flashlight and permits pickup")
-	check(street.interaction().get("piece")==water and water.visible,"the loose item uses its authored interaction")
+	check(street.interaction().get("piece")==loose and loose.visible,"the loose item uses its authored interaction")
 	home.pick_up_surface_item(slot);street.update_interaction_visuals()
-	check(home.state.ground_kind(slot).is_empty() and not water.visible,"loose pickup transfers once and hides sprite")
+	check(home.state.ground_kind(slot).is_empty() and not loose.visible,"loose pickup transfers once and hides sprite")
 	var building=street.current_street.get_node("Middle/建筑1")
 	street.place_player(building.area_bounds(street.current_street,"Interaction/Shape").get_center().x)
 	street.interact()

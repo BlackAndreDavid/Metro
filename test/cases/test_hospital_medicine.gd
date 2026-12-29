@@ -127,8 +127,21 @@ func ordered_route() -> void:
 	start(s, false)
 	s.fail_trip()
 	check(s.has_story(R.DONE) and not R.issue_pending(s), "never reopen delivered")
-	s.mark_story(R.REWARD)
-	check(not R.reward_pending(s), "reward receipt")
+	# Derive both older formats from an actual receipt, with no invented completion.
+	var old_save: Dictionary = s.save_data().duplicate(true)
+	old_save.content_flags.erase(R.DAY)
+	var transition := State.new()
+	check(transition.load_data(old_save, Rail.STATIONS.keys()) and R.reward_pending(transition) and not R.next_message(transition), "old undated delivery is recognized today")
+	var base_day: int = transition.day
+	transition = save_read(transition, "old-delivery", true)
+	check(R.next_message(transition) and transition.content_flags[R.DAY]==base_day,"first recognition kept through rest and reload")
+	old_save.story["day/L01"] = day
+	transition = State.new()
+	check(transition.load_data(old_save, Rail.STATIONS.keys()) and transition.content_flags[R.DAY]==day and R.next_message(transition),"recover historical delivery date")
+	check(not R.receive_module(s) and R.reward_pending(s), "reward stays claimable outside clinic")
+	s.station = FS
+	check(R.receive_module(s) and not R.reward_pending(s) and not R.receive_module(s), "one reward receipt")
+	check(R.install_module(s) and not R.install_module(s) and not s.has_story("online") and not s.has_story("done/M01"), "installation independent of chat and ending")
 
 func early_route() -> void:
 	var s = fresh()
@@ -222,7 +235,10 @@ func timeout() -> void:
 			"both": check(R.released(s) and s.supply_count(CERT) == 0, "both survived")
 		s = save_read(s, "rescue-" + scenario)
 		start(s, scenario == "lost")
-		s.end_trip()
+		if scenario=="lost":
+			take(s, "pocket")
+			check(s.extract_at(JP).is_empty() and R.released(s) and s.content_flags[R.CHECK]=="K02", "second real pickup after lost drug")
+		else: s.end_trip()
 
 func capacity_and_migration() -> void:
 	var s = fresh()
@@ -251,6 +267,35 @@ func capacity_and_migration() -> void:
 	var bad: Dictionary = copy.save_data().duplicate(true)
 	bad.content_flags[R.PREFIX + R.DRUG] = {"station":"", "source":SRC}
 	check(not State.new().load_data(bad, Rail.STATIONS.keys()), "reject contradictory clearance")
+
+func rescue_dialogue() -> void:
+	for target in ["bag", "pocket"]:
+		var home = load("res://scenes/game/home.tscn").instantiate()
+		home.set_meta("content_preview", true)
+		root.add_child(home)
+		if home.screen == "rules": home.dismiss_rules()
+		await process_frame
+		var s = home.state
+		s.mark_story("independent")
+		s.mark_story("resident")
+		s.account = 4000
+		home.story.start()
+		start(s)
+		take(s, target)
+		s.trip_deadline_ms = 0
+		check(home.check_trip_timeout(), "rescue via timer")
+		for i in 3: await process_frame
+		check(home.story.active_id == "F06", "rescue before inspection")
+		home.story.skip_portrait_lines()
+		for i in 3: await process_frame
+		if target=="bag":
+			check(home.story.active_id.is_empty() and R.available(s, R.DRUG), "lost medicine gives no inspection")
+		else:
+			check(home.story.active_id=="K01" and R.held_at(s)==JP, "surviving box queued after rescue")
+			home.story.skip_portrait_lines()
+			check(home.story.active_id=="K01-A", "inspection as of rescue")
+		home.queue_free()
+		await process_frame
 
 func station_services() -> void:
 	var home = load("res://scenes/game/home.tscn").instantiate()
@@ -281,6 +326,7 @@ func station_services() -> void:
 	s.station = JP
 	home.use_hotspot("trade")
 	home.view._demand_list.find_children("*", "Button", true, false).front().pressed.emit()
+	await process_frame
 	check(R.released(s), "actual full-bag station service")
 	home.show_cabin()
 	start(s, false)
@@ -298,5 +344,6 @@ func run() -> void:
 	timeout()
 	capacity_and_migration()
 	await station_services()
+	await rescue_dialogue()
 	print("MEDICINE: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

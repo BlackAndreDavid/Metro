@@ -183,7 +183,10 @@
     {
       "id": "F03",
       "trigger": "money",
-      "also": ["pickup/money", "pickup/banknote"],
+      "also": [
+        "pickup/money",
+        "pickup/banknote"
+      ],
       "priority": 50,
       "once": true,
       "all": [
@@ -253,6 +256,153 @@
         "online",
         "appointment",
         "fushun"
+      ]
+    },
+    {
+      "id": "I02-1",
+      "trigger": "follow_up/xiao_a",
+      "priority": 50,
+      "once": true,
+      "all": [
+        "meeting"
+      ]
+    },
+    {
+      "id": "I03",
+      "trigger": "cabin",
+      "priority": 68,
+      "once": true,
+      "all": [
+        "meeting",
+        "station/江浦路",
+        "resident",
+        "needs_hospital"
+      ]
+    },
+    {
+      "id": "I03-Cell",
+      "trigger": "before_hospital/cell",
+      "priority": 50,
+      "once": true
+    },
+    {
+      "id": "I03-Permit",
+      "trigger": "before_hospital/permit",
+      "priority": 50
+    },
+    {
+      "id": "J01",
+      "trigger": "zone/xh_j01",
+      "priority": 50
+    },
+    {
+      "id": "J02",
+      "trigger": "zone/xh_j02_window",
+      "priority": 50
+    },
+    {
+      "id": "J02-Plan",
+      "trigger": "zone/xh_j02_plan",
+      "priority": 50
+    },
+    {
+      "id": "J03",
+      "trigger": "zone/xh_j03",
+      "priority": 50
+    },
+    {
+      "id": "J04",
+      "trigger": "zone/xh_j04",
+      "priority": 50
+    },
+    {
+      "id": "J05",
+      "trigger": "zone/xh_j05_entry",
+      "priority": 50
+    },
+    {
+      "id": "J05-Notice",
+      "trigger": "zone/xh_j05_notice",
+      "priority": 50
+    },
+    {
+      "id": "J05-Passage",
+      "trigger": "zone/xh_j05_passage",
+      "priority": 50
+    },
+    {
+      "id": "J06",
+      "trigger": "inspect/transfer_box",
+      "priority": 50
+    },
+    {
+      "id": "J06-A",
+      "trigger": "hospital_box",
+      "priority": 58,
+      "all": [
+        "meeting"
+      ]
+    },
+    {
+      "id": "J06-B",
+      "trigger": "hospital_box",
+      "priority": 58,
+      "none": [
+        "meeting"
+      ]
+    },
+    {
+      "id": "K01",
+      "trigger": "checkpoint/K01",
+      "priority": 85
+    },
+    {
+      "id": "K02",
+      "trigger": "checkpoint/K02",
+      "priority": 85
+    },
+    {
+      "id": "K03",
+      "trigger": "checkpoint/K03",
+      "priority": 85
+    },
+    {
+      "id": "L01",
+      "trigger": "cabin",
+      "priority": 69,
+      "once": true,
+      "all": [
+        "can_deliver"
+      ]
+    },
+    {
+      "id": "L02",
+      "trigger": "follow_up/xinru",
+      "priority": 50,
+      "once": true,
+      "all": [
+        "after_delivery_day"
+      ]
+    },
+    {
+      "id": "L03",
+      "trigger": "cabin",
+      "priority": 68,
+      "once": true,
+      "all": [
+        "fushun",
+        "done/L02"
+      ]
+    },
+    {
+      "id": "M01",
+      "trigger": "momo",
+      "priority": 90,
+      "once": true,
+      "all": [
+        "done/L03",
+        "mail_installed",
+        "resident"
       ]
     }
   ],
@@ -2182,17 +2332,1681 @@
       ]
     },
     "I01": {
-      "title": "抚顺路面谈",
+      "title": "心如止水",
       "style": "portrait",
       "lines": [
         {
-          "character": "system",
-          "text": "你已抵达抚顺路站。委托人和医生正在等你。"
+          "character": "narrator",
+          "text": "（有人敲了敲车窗。）"
+        },
+        {
+          "character": "window_guest",
+          "text": "您好，请问您是小A介绍来的回收员吗？"
+        },
+        {
+          "character": "player",
+          "text": "对，是我。"
+        },
+        {
+          "character": "player",
+          "text": "您是……心如止水？"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "哎，对对对。您好您好。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "医生！医生！回收员来了！"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "……我听见了。"
+        },
+        {
+          "character": "narrator",
+          "text": "（一位穿着白大褂的医生走了过来。）"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "情况都跟你说过了吗？"
+        },
+        {
+          "character": "player",
+          "text": "大概说了一下。具体是要找什么药？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "氯巴占。"
+        },
+        {
+          "character": "player",
+          "text": "氯……什么？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "氯巴占。孩子有癫痫，一直在服用这个药。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "前段时间地下医院撤离，有一批药品在转运的过程中遗失了。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "我查了一下，其中就有我们需要的药。"
+        },
+        {
+          "character": "player",
+          "text": "地下医院？新华医院？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "对。"
+        },
+        {
+          "character": "player",
+          "text": "那地方不是被水淹了吗？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "是通往地铁站的那段通道被淹了。医院里面的情况我们也不清楚。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "不过应该还可以从地面进去。"
+        }
+      ],
+      "branches": [
+        {
+          "all": [
+            "medicine_held"
+          ],
+          "next": "I01-B"
+        }
+      ],
+      "next": "I01-A"
+    },
+    "I01-A": {
+      "title": "正常分支",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "clinic_doctor",
+          "text": "你从江浦路站出去就能看到医院的大门。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "进去以后找二十八号楼，儿科综合楼。那栋楼下面就是原来的地下医院。"
+        },
+        {
+          "character": "player",
+          "text": "那么大个医院，我上哪儿找去啊？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "当时负责转运的人说，最后一批物资没来得及装车。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "你可以去地下的转运区附近找找看。"
+        },
+        {
+          "character": "player",
+          "text": "行吧。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "还有，这个给你。"
+        },
+        {
+          "character": "player",
+          "text": "这是什么？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "你要找的是管制药品。没有这个就过不了检查站。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "记得随身带着。"
+        },
+        {
+          "character": "player",
+          "text": "哦……差点忘了还有这回事。"
+        }
+      ],
+      "next": "I02"
+    },
+    "I01-B": {
+      "title": "提前找到药品",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "player",
+          "text": "等等，您刚才说那个药叫什么来着？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "氯巴占。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "您稍等一下啊。"
+        },
+        {
+          "character": "narrator",
+          "text": "（你在电脑里翻找了一会儿。）"
+        },
+        {
+          "character": "player",
+          "text": "是这个吗？"
+        },
+        {
+          "character": "narrator",
+          "text": "（你向医生展示了检查站的物品暂存记录。）"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "……"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "对。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "找到了？！"
+        },
+        {
+          "character": "player",
+          "text": "啊，之前出去的时候捡到的。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "那……那药呢？"
+        },
+        {
+          "character": "player",
+          "text": "让检查站扣了。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "啊？！"
+        },
+        {
+          "character": "player",
+          "text": "说是没什么……回收凭证？"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "……"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "这个？"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "早知道我就先来找您了。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "你拿着这个，去原来的检查站把药领回来吧。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "太好了……太好了……"
+        }
+      ],
+      "next": "I02"
+    },
+    "I02": {
+      "title": "报酬",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "player",
+          "text": "那咱们说说报酬的事儿？"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "啊，对对对！"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "您放心，之前跟小A说好的价钱，一度都不会少的。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "不过……可能还得麻烦您稍微等一下。"
+        },
+        {
+          "character": "player",
+          "text": "怎么了？"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "我手头的电还差一点，但是已经联系好买家了，最迟明天就能凑齐。"
+        },
+        {
+          "character": "player",
+          "text": "买家？"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "嗯，家里有个以前做生意用的邮件收发模块，现在也用不上了，正好可以……"
+        },
+        {
+          "character": "player",
+          "text": "等一下！"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "啊？"
+        },
+        {
+          "character": "player",
+          "text": "您说什么模块？"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "……邮件收发模块？"
+        },
+        {
+          "character": "player",
+          "text": "能用吗？"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "能用啊。"
+        },
+        {
+          "character": "player",
+          "text": "别卖了。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "直接给我吧。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "啊？"
+        },
+        {
+          "character": "player",
+          "text": "就当报酬了，电也不用给了。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "可是那个模块已经用了好多年了……"
+        },
+        {
+          "character": "player",
+          "text": "没事。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "外壳还有点破……"
+        },
+        {
+          "character": "player",
+          "text": "没事没事。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "那……行？"
+        },
+        {
+          "character": "player",
+          "text": "成交！"
         }
       ],
       "set": [
         "meeting"
       ]
+    },
+    "I02-1": {
+      "title": "与小A的通讯",
+      "style": "message",
+      "lines": [
+        {
+          "character": "player",
+          "text": "她有"
+        },
+        {
+          "character": "small_a",
+          "text": "？"
+        },
+        {
+          "character": "player",
+          "text": "她真有"
+        },
+        {
+          "character": "small_a",
+          "text": "什么玩意"
+        },
+        {
+          "character": "player",
+          "text": "邮件收发模块"
+        },
+        {
+          "character": "small_a",
+          "text": "？"
+        },
+        {
+          "character": "player",
+          "text": "谈好了 拿这个抵工钱"
+        },
+        {
+          "character": "small_a",
+          "text": "……"
+        },
+        {
+          "character": "small_a",
+          "text": "你运气是真好啊"
+        },
+        {
+          "character": "player",
+          "text": "谢谢爹！"
+        },
+        {
+          "character": "small_a",
+          "text": "滚"
+        }
+      ],
+      "contact": "xiao_a"
+    },
+    "I03": {
+      "title": "江浦路",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "阿锈，我们到了。"
+        },
+        {
+          "character": "player",
+          "text": "嗯。"
+        },
+        {
+          "character": "momo",
+          "text": "这里就是新华医院吗？"
+        },
+        {
+          "character": "player",
+          "text": "上面就是了。"
+        },
+        {
+          "character": "momo",
+          "text": "那为什么不从这里进去？"
+        },
+        {
+          "character": "player",
+          "text": "哪儿？"
+        },
+        {
+          "character": "momo",
+          "text": "那里。"
+        },
+        {
+          "character": "narrator",
+          "text": "（钼钼指了指站台远处的指示牌。）"
+        },
+        {
+          "character": "narrator",
+          "text": "「6号口　新华医院儿科综合楼」"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "你再看看底下那行字。"
+        },
+        {
+          "character": "momo",
+          "text": "通道积水，暂停……通行。"
+        },
+        {
+          "character": "momo",
+          "text": "哦。"
+        },
+        {
+          "character": "player",
+          "text": "要是能从这儿进去，人家还花那么多电找我干嘛。"
+        }
+      ]
+    },
+    "I03-Permit": {
+      "title": "出发前确认凭证",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "等会儿。"
+        },
+        {
+          "character": "player",
+          "text": "那张纸呢？"
+        },
+        {
+          "character": "system",
+          "text": "您尚未携带药品回收凭证。"
+        }
+      ],
+      "pause": true,
+      "auto": 0,
+      "choices": [
+        {
+          "label": "返回整备",
+          "next": "",
+          "action": "stay"
+        },
+        {
+          "label": "继续出发",
+          "next": "",
+          "action": "leave"
+        }
+      ]
+    },
+    "I03-Cell": {
+      "title": "备用电芯提醒",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "医院那么大，还是多带两块电芯吧……"
+        },
+        {
+          "character": "system",
+          "text": "江浦路站出售防护服备用电芯。"
+        }
+      ],
+      "pause": true,
+      "auto": 0,
+      "choices": [
+        {
+          "label": "返回整备",
+          "next": "",
+          "action": "stay"
+        },
+        {
+          "label": "继续出发",
+          "next": "",
+          "action": "leave"
+        }
+      ]
+    },
+    "J01": {
+      "title": "新华医院",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "哇。"
+        },
+        {
+          "character": "player",
+          "text": "怎么了？"
+        },
+        {
+          "character": "momo",
+          "text": "好大的医院啊！"
+        },
+        {
+          "character": "player",
+          "text": "这才哪儿到哪儿。"
+        },
+        {
+          "character": "momo",
+          "text": "这里以前住着很多很多病人吗？"
+        },
+        {
+          "character": "player",
+          "text": "应该吧。"
+        },
+        {
+          "character": "momo",
+          "text": "以前有那么多人生病啊……"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "以前人也多啊。"
+        }
+      ],
+      "pause": true
+    },
+    "J02": {
+      "title": "药房",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（货架上空空如也。）"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        }
+      ],
+      "pause": true,
+      "branches": [
+        {
+          "all": [
+            "resident"
+          ],
+          "next": "J02-Talk"
+        }
+      ]
+    },
+    "J02-Talk": {
+      "title": "药房 · 通讯",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "找到了吗？"
+        },
+        {
+          "character": "player",
+          "text": "找到药房了。"
+        },
+        {
+          "character": "momo",
+          "text": "那药呢？"
+        },
+        {
+          "character": "player",
+          "text": "没了。"
+        },
+        {
+          "character": "momo",
+          "text": "一盒都没有吗？"
+        },
+        {
+          "character": "player",
+          "text": "连装药的盒都没有。"
+        }
+      ],
+      "pause": true
+    },
+    "J02-Plan": {
+      "title": "楼层导览图",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（一楼通往东侧楼梯的走廊已经坍塌了。）"
+        },
+        {
+          "character": "narrator",
+          "text": "（或许可以从三楼的连廊绕过去。）"
+        }
+      ],
+      "pause": true
+    },
+    "J03": {
+      "title": "儿童候诊区",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（一辆色彩鲜艳的小巴士停在走廊中央。）"
+        }
+      ],
+      "pause": true,
+      "branches": [
+        {
+          "all": [
+            "resident"
+          ],
+          "next": "J03-Talk"
+        }
+      ]
+    },
+    "J03-Talk": {
+      "title": "儿童候诊区 · 通讯",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "阿锈！"
+        },
+        {
+          "character": "player",
+          "text": "干嘛？"
+        },
+        {
+          "character": "momo",
+          "text": "那是什么？"
+        },
+        {
+          "character": "player",
+          "text": "公交车。"
+        },
+        {
+          "character": "momo",
+          "text": "为什么医院里会有公交车？"
+        },
+        {
+          "character": "player",
+          "text": "给小孩玩的。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "可以开吗？"
+        },
+        {
+          "character": "player",
+          "text": "不可以。"
+        },
+        {
+          "character": "momo",
+          "text": "哦……"
+        },
+        {
+          "character": "player",
+          "text": "怎么，你想要啊？"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "这东西我可搬不回去。"
+        },
+        {
+          "character": "momo",
+          "text": "我知道。"
+        },
+        {
+          "character": "player",
+          "text": "再说了，你都有一辆地铁了，还惦记人家的公交车？"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "也是哦！"
+        }
+      ],
+      "pause": true
+    },
+    "J05": {
+      "title": "地下医院",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（墙面上留着一道清晰的水痕。）"
+        },
+        {
+          "character": "narrator",
+          "text": "（与楼上不同，这里的设施看起来还很新。）"
+        }
+      ],
+      "pause": false,
+      "branches": [
+        {
+          "all": [
+            "resident"
+          ],
+          "next": "J05-Talk"
+        }
+      ]
+    },
+    "J05-Talk": {
+      "title": "地下医院 · 通讯",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "这里好黑。"
+        },
+        {
+          "character": "player",
+          "text": "嗯。"
+        }
+      ],
+      "pause": false
+    },
+    "J04": {
+      "title": "连廊",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "啊，看到刚才进来的地方了！"
+        },
+        {
+          "character": "player",
+          "text": "嗯？"
+        },
+        {
+          "character": "momo",
+          "text": "下面，下面！"
+        },
+        {
+          "character": "player",
+          "text": "哦，还真是。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "我们是不是绕了好大一圈啊？"
+        },
+        {
+          "character": "player",
+          "text": "你才发现啊。"
+        }
+      ],
+      "pause": true
+    },
+    "J05-Notice": {
+      "title": "紧急撤离通知",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "紧急撤离通知"
+        },
+        {
+          "character": "narrator",
+          "text": "因地下通道严重积水，即日起暂停接诊。"
+        },
+        {
+          "character": "narrator",
+          "text": "所有在院人员请听从工作人员安排，有序撤离。"
+        },
+        {
+          "character": "narrator",
+          "text": "请勿擅自返回病区取回个人物品。"
+        }
+      ],
+      "pause": true
+    },
+    "J05-Passage": {
+      "title": "被淹没的通道",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（浑浊的积水淹没了整条通道。）"
+        },
+        {
+          "character": "narrator",
+          "text": "（水面上漂浮着几个空药瓶。）"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "怪不得。"
+        }
+      ],
+      "pause": true
+    },
+    "J06": {
+      "title": "药品转运箱",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（一辆侧翻的运输车横在通道中央。）"
+        },
+        {
+          "character": "narrator",
+          "text": "（旁边散落着几个已经被水浸透的纸箱。）"
+        },
+        {
+          "character": "narrator",
+          "text": "（其中一个箱子的封条还完好地贴在上面。）"
+        }
+      ],
+      "pause": true,
+      "auto": 0,
+      "choices": [
+        {
+          "label": "拾取",
+          "next": "",
+          "action": "take_medicine"
+        },
+        {
+          "label": "取消",
+          "next": "",
+          "action": "stay"
+        }
+      ]
+    },
+    "J06-A": {
+      "title": "已接取任务",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "氯……巴……占……"
+        },
+        {
+          "character": "player",
+          "text": "是这个！"
+        }
+      ],
+      "pause": true,
+      "branches": [
+        {
+          "all": [
+            "resident"
+          ],
+          "next": "J06-A-Talk"
+        },
+        {
+          "all": [
+            "forgot_permit"
+          ],
+          "next": "J06-Forgot"
+        }
+      ]
+    },
+    "J06-A-Talk": {
+      "title": "准备接应",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "找到啦？"
+        },
+        {
+          "character": "player",
+          "text": "找到啦！"
+        },
+        {
+          "character": "momo",
+          "text": "好耶！"
+        },
+        {
+          "character": "player",
+          "text": "行了，准备接我回去吧。"
+        }
+      ],
+      "pause": true,
+      "branches": [
+        {
+          "all": [
+            "forgot_permit"
+          ],
+          "next": "J06-Forgot"
+        }
+      ]
+    },
+    "J06-Forgot": {
+      "title": "忘带凭证",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "坏了。"
+        }
+      ],
+      "pause": true,
+      "branches": [
+        {
+          "all": [
+            "resident"
+          ],
+          "next": "J06-Forgot-Talk"
+        }
+      ]
+    },
+    "J06-Forgot-Talk": {
+      "title": "忘带凭证 · 通讯",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "怎么了？"
+        },
+        {
+          "character": "player",
+          "text": "我好像忘带东西了。"
+        }
+      ],
+      "pause": true
+    },
+    "J06-B": {
+      "title": "未接取任务",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "氯……巴……占？"
+        }
+      ],
+      "pause": true,
+      "branches": [
+        {
+          "all": [
+            "resident"
+          ],
+          "next": "J06-B-Talk"
+        }
+      ]
+    },
+    "J06-B-Talk": {
+      "title": "管制药品",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "什么东西？"
+        },
+        {
+          "character": "player",
+          "text": "不知道，药吧。"
+        },
+        {
+          "character": "momo",
+          "text": "能卖钱吗？"
+        },
+        {
+          "character": "player",
+          "text": "带回去问问呗。"
+        }
+      ],
+      "pause": true
+    },
+    "K01": {
+      "title": "无证回收",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "checkpoint_officer",
+          "text": "等一下。"
+        },
+        {
+          "character": "player",
+          "text": "嗯？"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "这盒药哪儿来的？"
+        },
+        {
+          "character": "player",
+          "text": "捡的。"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "新华医院捡的。"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "回收凭证呢？"
+        },
+        {
+          "character": "player",
+          "text": "什么凭证？"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "药品回收凭证。这是管制药品，没有凭证不能带进去。"
+        },
+        {
+          "character": "player",
+          "text": "哦……"
+        },
+        {
+          "character": "player",
+          "text": "那我现在去办一个？"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "找委托你回收药品的医疗机构开。"
+        }
+      ],
+      "branches": [
+        {
+          "all": [
+            "commissioned_check"
+          ],
+          "next": "K01-B"
+        }
+      ],
+      "next": "K01-A"
+    },
+    "K01-A": {
+      "title": "未接取任务",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "player",
+          "text": "那要是没人委托我呢？"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "……"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "那你捡它干什么？"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "职业习惯。"
+        }
+      ],
+      "next": "K01-Held"
+    },
+    "K01-B": {
+      "title": "已接取任务但忘记携带凭证",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "player",
+          "text": "哦哦哦，有的有的。"
+        },
+        {
+          "character": "player",
+          "text": "放车上了。"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "那你拿来再领。"
+        }
+      ],
+      "next": "K01-Held"
+    },
+    "K01-Held": {
+      "title": "检查站暂存",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "checkpoint_officer",
+          "text": "东西先放我们这儿。拿着凭证来领就行。"
+        },
+        {
+          "character": "player",
+          "text": "行吧。"
+        }
+      ]
+    },
+    "K02": {
+      "title": "持证回收",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "checkpoint_officer",
+          "text": "药品回收凭证。"
+        },
+        {
+          "character": "player",
+          "text": "给。"
+        },
+        {
+          "character": "narrator",
+          "text": "（检查员核对了一下药品包装，在凭证上盖了个章。）"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "行了，走吧。"
+        }
+      ]
+    },
+    "K03": {
+      "title": "领取暂存物品",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "player",
+          "text": "您好，我来领之前扣在这儿的药。"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "凭证。"
+        },
+        {
+          "character": "player",
+          "text": "给。"
+        },
+        {
+          "character": "narrator",
+          "text": "（检查员接过凭证，转身在身后的柜子里翻找了一会儿。）"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "这个？"
+        },
+        {
+          "character": "player",
+          "text": "对对对。"
+        },
+        {
+          "character": "checkpoint_officer",
+          "text": "下次记得带。"
+        },
+        {
+          "character": "player",
+          "text": "好嘞。"
+        }
+      ]
+    },
+    "L01": {
+      "title": "交付药品",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "player",
+          "text": "医生！"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "回来了？"
+        },
+        {
+          "character": "player",
+          "text": "您看看，是这个吧？"
+        }
+      ],
+      "choices": [
+        {
+          "label": "确认交付",
+          "next": "L01-Doctor",
+          "action": "deliver_medicine"
+        },
+        {
+          "label": "取消",
+          "next": "",
+          "action": "stay"
+        }
+      ]
+    },
+    "L01-Doctor": {
+      "title": "交给医生",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（医生接过药盒，仔细检查了一番。）"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "对，就是这个。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "包装也没破……太好了。"
+        },
+        {
+          "character": "clinic_doctor",
+          "text": "辛苦你了。"
+        },
+        {
+          "character": "narrator",
+          "text": "（医生拿着药，匆匆离开了。）"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "谢谢您，实在是太谢谢您了……"
+        },
+        {
+          "character": "player",
+          "text": "没事没事。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "哦，对了！您稍等一下！"
+        },
+        {
+          "character": "narrator",
+          "text": "（她跑开了。）"
+        },
+        {
+          "character": "narrator",
+          "text": "（过了一会儿，她抱着一个纸箱回来了。）"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "之前说好的，您看看。"
+        }
+      ],
+      "choices": [
+        {
+          "label": "领取邮件收发模块",
+          "next": "L01-Reward",
+          "action": "receive_mail_module"
+        },
+        {
+          "label": "稍后领取",
+          "next": "",
+          "action": "stay"
+        }
+      ]
+    },
+    "L01-Reward": {
+      "title": "邮件收发模块",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "system",
+          "text": "获得：邮件收发模块×1"
+        },
+        {
+          "character": "player",
+          "text": "哇！"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "我昨天又试了一下，还能正常用的。"
+        },
+        {
+          "character": "player",
+          "text": "谢谢谢谢！"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "应该是我谢谢您才对……"
+        },
+        {
+          "character": "player",
+          "text": "不不不，我也得谢谢您。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "噗。"
+        }
+      ]
+    },
+    "L02": {
+      "title": "第二天",
+      "style": "message",
+      "lines": [
+        {
+          "character": "still_water",
+          "text": "您好！请问现在方便吗？"
+        },
+        {
+          "character": "player",
+          "text": "方便"
+        },
+        {
+          "character": "still_water",
+          "text": "还没来得及跟您说一声，孩子已经好多了，今天早上还吃了两碗粥。"
+        },
+        {
+          "character": "player",
+          "text": "那就好！"
+        },
+        {
+          "character": "still_water",
+          "text": "他听说是您帮忙找的药，一直吵着要见见您。"
+        },
+        {
+          "character": "still_water",
+          "text": "您下次路过抚顺路站的时候，方便过来一趟吗？"
+        },
+        {
+          "character": "player",
+          "text": "行啊"
+        },
+        {
+          "character": "still_water",
+          "text": "好的，谢谢您！"
+        }
+      ],
+      "contact": "xinru"
+    },
+    "L03": {
+      "title": "小委托人",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "narrator",
+          "text": "（有人敲了敲车窗。）"
+        },
+        {
+          "character": "player",
+          "text": "来了来了。"
+        },
+        {
+          "character": "narrator",
+          "text": "（窗外站着一个小孩。）"
+        },
+        {
+          "character": "clinic_child",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "clinic_child",
+          "text": "妈！"
+        },
+        {
+          "character": "clinic_child",
+          "text": "是这个吗！"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "……什么这个那个的！叫姐姐！"
+        },
+        {
+          "character": "clinic_child",
+          "text": "姐姐好！"
+        },
+        {
+          "character": "player",
+          "text": "你好啊。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "来，跟姐姐说什么来着？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "谢谢姐姐帮我找药！"
+        },
+        {
+          "character": "player",
+          "text": "不客气。"
+        },
+        {
+          "character": "clinic_child",
+          "text": "……"
+        },
+        {
+          "character": "clinic_child",
+          "text": "姐姐，你是回收员吗？"
+        },
+        {
+          "character": "player",
+          "text": "是啊。"
+        },
+        {
+          "character": "clinic_child",
+          "text": "那你什么东西都找得到吗？"
+        },
+        {
+          "character": "player",
+          "text": "那得看你出多少钱了。"
+        },
+        {
+          "character": "clinic_child",
+          "text": "……"
+        },
+        {
+          "character": "narrator",
+          "text": "（小孩低头掏了掏口袋。）"
+        },
+        {
+          "character": "player",
+          "text": "哎哎哎，开玩笑的！"
+        },
+        {
+          "character": "player",
+          "text": "你要找什么？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "我不知道叫什么。"
+        },
+        {
+          "character": "player",
+          "text": "那我怎么找？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "就是那个……修水泵用的。"
+        },
+        {
+          "character": "xinru_guest",
+          "text": "你怎么又跟人家说这个！"
+        },
+        {
+          "character": "player",
+          "text": "水泵？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "嗯。我们那儿的水泵坏了好久了，每天都要出来提水。"
+        },
+        {
+          "character": "player",
+          "text": "你们住哪儿啊？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "就上面那个防空洞。"
+        },
+        {
+          "character": "player",
+          "text": "抚顺路那个？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "对啊。"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "那地方不是早就撤空了吗？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "是啊。"
+        },
+        {
+          "character": "player",
+          "text": "？"
+        },
+        {
+          "character": "clinic_child",
+          "text": "那头进水了嘛。"
+        },
+        {
+          "character": "clinic_child",
+          "text": "我们都搬到另一头去了。"
+        }
+      ]
+    },
+    "MailInstall": {
+      "title": "安装邮件收发模块",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "system",
+          "text": "安装邮件收发模块？"
+        }
+      ],
+      "choices": [
+        {
+          "label": "安装",
+          "next": "MailBound",
+          "action": "install_mail"
+        },
+        {
+          "label": "稍后安装",
+          "next": "",
+          "action": "stay"
+        }
+      ]
+    },
+    "MailBound": {
+      "title": "绑定账户",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "system",
+          "text": "已绑定您的民用通信账户。"
+        },
+        {
+          "character": "system",
+          "text": "已同步复旦大学站通信所代收业务。"
+        }
+      ]
+    },
+    "M01": {
+      "title": "邮件收发模块",
+      "style": "portrait",
+      "lines": [
+        {
+          "character": "momo",
+          "text": "阿锈。"
+        },
+        {
+          "character": "player",
+          "text": "嗯？"
+        },
+        {
+          "character": "momo",
+          "text": "你在等谁的邮件啊？"
+        },
+        {
+          "character": "player",
+          "text": "我爸妈的。"
+        },
+        {
+          "character": "momo",
+          "text": "他们在哪里？"
+        },
+        {
+          "character": "player",
+          "text": "不知道。"
+        },
+        {
+          "character": "momo",
+          "text": "那你怎么给他们发邮件？"
+        },
+        {
+          "character": "player",
+          "text": "所有可能的地方都发一遍呗。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "那要发多少遍啊？"
+        },
+        {
+          "character": "player",
+          "text": "四十六遍。"
+        },
+        {
+          "character": "momo",
+          "text": "哇。"
+        },
+        {
+          "character": "player",
+          "text": "是啊，贵死我了。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "那你给他们写了什么？"
+        },
+        {
+          "character": "player",
+          "text": "没写什么。"
+        },
+        {
+          "character": "player",
+          "text": "就跟他们说，我还活着。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "就这些？"
+        },
+        {
+          "character": "player",
+          "text": "嗯。"
+        },
+        {
+          "character": "momo",
+          "text": "……"
+        },
+        {
+          "character": "momo",
+          "text": "那他们会给你回什么呢？"
+        },
+        {
+          "character": "player",
+          "text": "……"
+        },
+        {
+          "character": "player",
+          "text": "最好也是这几个字吧。"
+        }
+      ],
+      "ending": {
+        "notification": "您有一封新邮件。",
+        "title": "《终末地铁》",
+        "thanks": "感谢游玩！",
+        "body": "本次试玩版的主线剧情到此结束。",
+        "free_play": "您仍然可以继续探索地表、回收物资，或是乘坐地铁前往其他站点。",
+        "resume": "继续游玩",
+        "menu": "返回主菜单"
+      }
     }
   },
   "characters": {
@@ -2236,6 +4050,21 @@
     "medic": {
       "name": "医护人员",
       "portrait": "res://assets/textures/characters/medic.png"
+    },
+    "xinru_guest": {
+      "name": "委托人"
+    },
+    "window_guest": {
+      "name": "？？？"
+    },
+    "clinic_doctor": {
+      "name": "医生"
+    },
+    "clinic_child": {
+      "name": "孩子"
+    },
+    "checkpoint_officer": {
+      "name": "检查员"
     }
   }
 }

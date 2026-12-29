@@ -599,7 +599,11 @@ def validate_dialogue(data):
             require(isinstance(frames,list) and 1<=len(frames)<=128,'动画需要 1–128 帧 PNG')
             for frame in frames:validate_texture(frame)
     require(number(data.get('charactersPerSecond'),0,300) and number(data.get('autoSeconds'),0,120),'检查打字速度和自动换句时间')
-    def rule(r, label):
+    # The first three choices return to gameplay. Only the station story can
+    # run these operations, and ordinary branches still require a real target.
+    terminal_choices = ('stay', 'leave', 'take_medicine')
+    choice_actions = terminal_choices + ('deliver_medicine', 'receive_mail_module', 'install_mail')
+    def rule(r, label, choice=False):
         require(isinstance(r,dict),label+' 条件格式无效')
         for key in ('all','any','none','set','clear','also'):
             values = r.get(key,[])
@@ -614,7 +618,7 @@ def validate_dialogue(data):
             require(isinstance(r['texture'],str) and r['texture'].startswith('res://assets/'),'仅限项目内贴图')
             validate_texture(r['texture'])
         if 'conditions' in r: conditions(r['conditions'])
-        require(r.get('action','') in ('','give_demo_cell','use_gift','take_cell','organize','feed','credit','resend'),label+' 未知动作')
+        require(r.get('action','') in ('','give_demo_cell','use_gift','take_cell','organize','feed','credit','resend') or (choice and r.get('action') in choice_actions),label+' 未知动作')
     layout = read(GAME/'content/dialogue_layout.json')
     limits = {'x':(0,1280-layout['width']), 'y':(42,720-layout['height']),
               'text_x':(0,layout['width']-140), 'text_y':(0,layout['height']-65),
@@ -651,8 +655,11 @@ def validate_dialogue(data):
         for group in ('branches','choices'):
             require(isinstance(node.get(group,[]),list),key+' 跳转需要列表')
             for edge in node.get(group,[]):
-                rule(edge,key)
-                require(edge.get('next') in nodes,key+' 分支目标不存在')
+                rule(edge,key,group=='choices')
+                if edge.get('action') in terminal_choices:
+                    require(edge.get('next') == '',key+' 操作结束后应返回游戏')
+                else:
+                    require(edge.get('next') in nodes,key+' 分支目标不存在')
                 if group=='choices': require(isinstance(edge.get('label'),str) and edge['label'].strip(),key+' 选项没有文字')
     for ev in data['events']:
         rule(ev,'事件')
@@ -678,7 +685,7 @@ def save_dialogue(data):
                 node = nodes[key]
                 if node.get('next'):
                     pending.append(node['next'])
-                pending.extend(edge['next'] for group in ('branches','choices') for edge in node.get(group,[]))
+                pending.extend(edge['next'] for group in ('branches','choices') for edge in node.get(group,[]) if edge['next'])
             orphaned = sorted(new_segments - reachable)
             require(not orphaned,'新增对话段必须接入某一幕：'+'、'.join(orphaned))
         quests = definition.pop('editor_quests', None)

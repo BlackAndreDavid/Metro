@@ -8,6 +8,8 @@ const CLINIC := "抚顺路"
 const DONE := "hospital_med_done"
 const DAY := "checkpoint/delivery_day"
 const REWARD := "hospital_med_rewarded"
+const INSTALLED := "mail_installed"
+const CHECK := "checkpoint/dialogue"
 const PREFIX := "checkpoint/item/"
 const LOCATIONS := {"bag":"背包", "pocket":"口袋", "locker":"储物柜", "preparation":"整备区"}
 
@@ -67,6 +69,18 @@ static func reissue(s) -> String:
 	if not result.is_empty(): s.quest_progress_changed.emit()
 	return result
 
+# Only a change of custody can enqueue an inspection. Keep the outcome through
+# rescue dialogue, station arrival, and a reload before the next cabin frame.
+static func _schedule(s, kind: String, outcome: String) -> void:
+	if kind == DRUG and s.story.get("enabled", false):
+		s.content_flags[CHECK] = outcome
+
+static func station_label(place: String) -> String:
+	return place if place.ends_with("站") else place + "站"
+
+static func needs_search(s) -> bool:
+	return s.has_story("meeting") and available(s, DRUG)
+
 static func begin_trip(s) -> void:
 	s.trip_permits.clear()
 	for kind in Items.permits:
@@ -90,9 +104,11 @@ static func settle(s) -> String:
 		s.content_flags[PREFIX + kind] = {"source":cargo.entry.loot_source, "station":"" if authorized else s.station}
 		if authorized:
 			s.entries(ticket.container).erase(ticket.entry)
+			_schedule(s, kind, "K02")
 			messages.append("检查通过，%s已核销。" % s.item_name(cert))
 		else:
 			s.entries(cargo.container).erase(cargo.entry)
+			_schedule(s, kind, "K01-B" if s.has_story("meeting") else "K01-A")
 			messages.append("%s未通过检查，已由【%s】检查站暂存。凭%s领取。" % [s.item_name(kind), s.station, s.item_name(cert)])
 	return "\n".join(messages)
 
@@ -113,6 +129,7 @@ static func claim(s, kind := DRUG) -> String:
 	box.loot_source = record(s, kind).source
 	cargo[cargo.find(entry)] = box
 	record(s, kind).station = ""
+	_schedule(s, kind, "K03")
 	s.quest_progress_changed.emit()
 	return "%s已核销，已取回%s。" % [s.item_name(entry.kind), s.item_name(kind)]
 
@@ -131,6 +148,27 @@ static func deliver(s) -> String:
 static func reward_pending(s) -> bool:
 	return s.has_story(DONE) and s.content_flags.has(DAY) and not s.has_story(REWARD)
 
+static func restore_delivery(s) -> void:
+	if not s.has_story(DONE) or s.content_flags.has(DAY): return
+	# Some transition saves have only the dialogue completion day.
+	var stamp = s.story.get("day/L01", s.day)
+	s.content_flags[DAY] = int(stamp) if s.valid_index(stamp, 1, s.day) else s.day
+
+static func next_message(s) -> bool:
+	return s.has_story(DONE) and s.day > int(s.content_flags.get(DAY, s.day)) and not s.has_story("done/L02")
+
+# Like the G01 vehicle module, this is a unique onboard upgrade, independent
+# of the backpack, the tradable spare part and the local chat installation.
+static func receive_module(s) -> bool:
+	if s.trip_active or s.station != CLINIC or not reward_pending(s): return false
+	s.mark_story(REWARD)
+	return true
+
+static func install_module(s) -> bool:
+	if s.trip_active or not s.has_story(REWARD) or s.has_story(INSTALLED): return false
+	s.mark_story(INSTALLED)
+	return true
+
 static func update_quest(s, row: Dictionary) -> void:
 	var held := held_at(s)
 	var cert := locate(s, permit())
@@ -143,16 +181,16 @@ static func update_quest(s, row: Dictionary) -> void:
 	if row.done:
 		row.progress_text = "已将氯巴占片交给抚顺路医生。"
 	elif released(s):
-		row.progress_text = "将药品交给抚顺路医生（站内交易窗口）。" if not locate(s, DRUG, true).is_empty() else "从%s取出药品，交给抚顺路医生。" % LOCATIONS.get(box.get("container",""), "车厢")
+		row.progress_text = "返回抚顺路站，见医生并确认交付。" if not locate(s, DRUG, true).is_empty() else "从%s取出药品，交给抚顺路医生。" % LOCATIONS.get(box.get("container",""), "车厢")
 	elif not box.is_empty():
 		row.station_hint = "检查站"
 		row.progress_text = "携药返回检查站。"
 	elif cert.is_empty():
 		row.progress_text = "凭证待领取。请到抚顺路站交易窗口领证。"
-		if not held.is_empty(): row.progress_text = "药品暂存在%s站。" % held + row.progress_text
+		if not held.is_empty(): row.progress_text = "药品暂存在%s。" % station_label(held) + row.progress_text
 	elif not held.is_empty():
 		row.station_hint = held
-		row.progress_text = "带证到【%s】站交易窗口领取暂存药品。" % held
+		row.progress_text = "带证到%s领取暂存药品。" % station_label(held)
 	else:
 		row.station_hint = "江浦路"
 		row.progress_text = "携证前往江浦路新华医院地下医疗区。"

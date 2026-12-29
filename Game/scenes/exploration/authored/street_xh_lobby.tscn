@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="story_zone"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="pickup"]
 [ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="map"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_hall.svg" id="xh_hall"]
@@ -162,11 +163,27 @@ text = "1F  疏散示意图"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="J02_Window" type="Marker2D" parent="Middle"]
+[node name="J02_Window" parent="Middle" instance=ExtResource("story_zone")]
 position = Vector2(854, 874)
+stable_id = "xh_j02_window"
+trigger_mode = 1
+dialogue_id = "J02"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 148.0
+interaction_caption = "调查药房窗口"
 
-[node name="J02_Plan" type="Marker2D" parent="Middle"]
+[node name="J02_Plan" parent="Middle" instance=ExtResource("story_zone")]
 position = Vector2(1519, 874)
+stable_id = "xh_j02_plan"
+trigger_mode = 1
+dialogue_id = "J02-Plan"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 128.0
+interaction_caption = "查看楼层导览图"
 
 [node name="候诊椅" type="Sprite2D" parent="Middle"]
 position = Vector2(2755, 728)
@@ -481,14 +498,46 @@ scale = Vector2(0.82, 0.82)
 texture = ExtResource("xh_case")
 centered = false
 
-[node name="J05_Entry" type="Marker2D" parent="Middle/地库/Middle"]
+[node name="J05_Entry" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
 position = Vector2(360, 375)
+stable_id = "xh_j05_entry"
+dialogue_id = "J05"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 146.0
 
-[node name="J05_Notice" type="Marker2D" parent="Middle/地库/Middle"]
+[node name="J05_Notice" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
 position = Vector2(657, 375)
+stable_id = "xh_j05_notice"
+trigger_mode = 1
+dialogue_id = "J05-Notice"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 105.0
+interaction_caption = "阅读撤离通知"
 
-[node name="J05_Passage" type="Marker2D" parent="Middle/地库/Middle"]
+[node name="J05_Passage" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
 position = Vector2(1100, 375)
+stable_id = "xh_j05_passage"
+trigger_mode = 1
+dialogue_id = "J05-Passage"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 122.0
+interaction_caption = "查看积水通道"
+
+[node name="J06_Pickup" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
+position = Vector2(2200, 375)
+stable_id = "xh_j06_pickup"
+trigger_mode = 2
+event_name = "hospital_box"
+frequency = 1
+presentation = 1
+radius = 24.0
+pickup_kind = "clobazam_tablets"
 
 [node name="xh_b1_med_01" parent="Middle/地库/Middle" instance=ExtResource("pickup")]
 position = Vector2(2200, 375)

@@ -571,7 +571,9 @@ func sleep_and_save() -> void:
 	if err == OK:
 		if state.game_over_reason.is_empty():
 			SoundEvents.play("rest_sleep")
-			show_cabin("已保存 · %s" % state.date_text())
+			var saved := "已保存 · %s" % state.date_text()
+			if state.Recovery.next_message(state): saved += "　心如止水有新消息"
+			show_cabin(saved)
 		else:
 			show_game_over()
 	else:
@@ -694,8 +696,11 @@ func show_computer() -> void:
 	view.chat_resend_requested.connect(story.chat_action_resend)
 	view.chat_add_contact_requested.connect(story.chat_action_add_contact)
 	view.chat_closed.connect(func():
-		if state.station == "抚顺路" and state.has_story("appointment") and not state.has_story("done/I01"):
-			show_cabin()
+		var meeting := state.has_story("appointment") and not state.has_story("meeting")
+		var revisit := state.has_story("done/L02") and not state.has_story("done/L03")
+		if state.station == "抚顺路" and (meeting or revisit):
+			# Let the desktop SubViewport finish handling the closing click.
+			show_cabin.call_deferred()
 	)
 	view.back_requested.connect(show_cabin)
 
@@ -885,6 +890,11 @@ func confirm_departure() -> void:
 		report(NO_AUTHORED_STREET)
 		SoundEvents.play("ui_error")
 		return
+	if story and story.departure_warning(): return
+	depart_prepared()
+
+func depart_prepared() -> void:
+	if state.trip_active: return
 	var previous_debt := state.debt
 	var problem := state.depart(loadout, Rail.station_info(state.station).radiation, state.station)
 	SoundEvents.result("depart_start", problem.is_empty())
@@ -907,16 +917,18 @@ func show_surface(message: String = "") -> void:
 	refresh_surface_light()
 	report(message)
 
-func pick_up_surface_item(slot: int) -> void:
+func pick_up_surface_item(slot: int, inspected := false) -> void:
 	if check_trip_timeout() or (is_instance_valid(surface_block) and not surface_block.can_take(slot)):
 		return
 	var kind := state.ground_kind(slot)
 	if kind.is_empty():
 		return
+	if not inspected and kind == state.Recovery.DRUG and story and story.inspect_box(slot): return
 	if not state.pick_up_ground(slot):
 		SoundEvents.play("ui_error")
 		report("随身储物格没有合适的空位。")
 		return
+	if inspected: state.mark_story("done/J06")
 	var destination := "背包"
 	if state.ItemCatalog.reserved(kind) and state.Recovery.locate(state, kind, true).get("container") == "pocket":
 		destination = "口袋"
@@ -1078,6 +1090,7 @@ func refresh_surface_light() -> void:
 		update_surface_position()
 
 func return_message(message: String) -> String:
+	if state.content_flags.has(state.Recovery.CHECK): return message
 	return message if state.checkpoint_notice.is_empty() else message + "\n" + state.checkpoint_notice
 
 func return_to_cabin() -> void:
@@ -1085,6 +1098,7 @@ func return_to_cabin() -> void:
 		return
 	if not state.extract_at(state.station).is_empty(): return
 	SoundEvents.play("extract_confirm")
+	story.notify("return")
 	show_cabin(return_message("已返回 %s。" % state.station))
 
 func update_trip_clock() -> void:
@@ -1113,6 +1127,7 @@ func check_trip_timeout() -> bool:
 	return true
 
 func return_to_menu() -> void:
+	if has_node("ReturnConfirmation"): return
 	var dialog := ConfirmationDialog.new()
 	dialog.name = "ReturnConfirmation"
 	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
