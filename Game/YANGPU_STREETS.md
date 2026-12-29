@@ -4,7 +4,7 @@
 
 ## 先替换一件素材
 
-例如，替换新华医院外墙时选 `Middle/建筑1/Exterior/外立面`，在 **Texture** 栏放入自己的图。门、院名和楼名是独立节点。需要挪动整栋楼时移动 `Middle/建筑1`，配套的交互框和落点会跟随。再把 `街景光照/室内灯` 移到新位置。
+江浦路外景选 `Middle/院外楼群`、`Middle/院名墙` 或 `Middle/断栏与道闸`，在 **Texture** 栏换图。入口是独立的 `Middle/进入新华医院`。院内打开[庭院](scenes/exploration/authored/street_xh_yard.tscn)，可分别移动科研楼、儿科综合楼、小儿外科楼、连廊、门和车。儿科楼上的楼号、楼名是两个独立 Label。街边与庭院复用楼体，修改单侧外观时请另存贴图。
 
 - 只改这一站时，给新文件起独立名字，再拖给这个实例。共用一份贴图的实例会一起响应同名文件覆盖。
 - 替换用图按表中的像素画布输出，保留透明边。以下 Sprite2D 的原点均在画布左上角。若改尺寸，检查位置、门和灯，必要时同步调整投影范围。
@@ -15,7 +15,7 @@
 | --- | --- | --- |
 | `Middle/地铁站/Art` | 529 × 310 | `exit_slat.svg`、`exit_brick.svg`、`exit_glass.svg`。返程弹窗另读地铁站的 Station Picture |
 | `Middle/树1` 至 `树5` | 600 × 684 | `plane_1.svg`、`plane_2.svg`。透明轮廓用于树影 |
-| `Middle/建筑1/Exterior/外立面` | 1095 × 847 | 见下表。医院的院名与楼名在这个节点下 |
+| `Middle/建筑1/Exterior/外立面` | 1095 × 847 | 适用于带室内剖面的旧主楼，江浦路除外 |
 | `Middle/建筑1/Exterior/门` | 289 × 213 | `doors_0.svg` 至 `doors_3.svg`，负责交互描边 |
 | `Middle/建筑1/Interior/内侧` | 1095 × 847 | 一层可行走，上层为剖面背景 |
 | `Middle/沿街商铺/Exterior` 下的外立面和门 | 490 × 266，125 × 146 | `shop_0.svg` 至 `shop_3.svg` 和 `shop_door.svg` |
@@ -36,7 +36,7 @@
 | [五角场](scenes/exploration/authored/street_wujiaochang.tscn) | 高架网壳、商场广告架 | mall.svg | market.svg |
 | [江湾体育场](scenes/exploration/authored/street_jiangwan_stadium.tscn) | 三拱门、器材仓 | depot.svg | storeroom.svg |
 | [抚顺路](scenes/exploration/authored/street_fushun_road.tscn) | 斜框穿孔板、封板、水桶 | workers_block.svg | living_room.svg |
-| [江浦路](scenes/exploration/authored/street_jiangpu_road.tscn) | 医院白绿横窗、儿科、天桥、救护车 | xinhua.svg | clinic.svg |
+| [江浦路](scenes/exploration/authored/street_jiangpu_road.tscn) | 院名墙、断栏、28 号楼 | xh_stone.svg、xh_pediatrics.svg | 经庭院前往独立楼层 |
 
 ## 调灯
 
@@ -68,8 +68,54 @@
 
 ## 内容边界
 
-九站按游戏横向行走节奏重排，地理距离、室内关系和街面店铺为美术设计。站间乘车沿用线路图。每站设有主街、主楼剖面、商铺和地库。地库沿用庇护和手电筒机制。
+九站按游戏横向行走节奏重排，地理距离、室内关系和街面店铺为美术设计。站间乘车沿用线路图。每站设有主街、商铺和地库。江浦路的主楼改为独立院区，其余七站继续用主楼剖面。地库沿用庇护和手电筒机制。
 
-正式地图为杨浦八站，共 9 条双向步行连接。四平路西侧的「西侧路障」带碰撞和「此路不通」标牌。邮电新村、四川北路和街道 2、3 均保留在磁盘，未登记进正式地图。站口和街道可分开布置。打开[街区总图](../tools/editors/README.md#街区总图)调整格位和连线，图中每格对应一份街景场景。
+正式地图为杨浦八站和四个无站街区，站间 9 对、院区 5 对双向连接。四平路西侧的「西侧路障」带碰撞和「此路不通」标牌。邮电新村、四川北路和街道 2、3 均保留在磁盘，未登记进正式地图。站口和街道可分开布置。打开[街区总图](../tools/editors/README.md#街区总图)调整格位和连线，图中每格对应一份街景场景。
 
-四平路补了树下铜线与地库备用电芯，江浦路有外围换药包，药库用现有密封医疗包占位。监护仪目前是室内画面的一部分。专科药、监护仪回收、避难所交付和水桶数量变化尚待剧情与物品表接入。
+四平路保留树下铜线与地库备用电芯。江浦路外围换药包保留，原药库的一件普通 meds 移至庭院东侧。转运箱是独立画面，任务物品与调查留待接入。
+
+## 防护服备用电芯
+
+四平路地库的保底电芯仍在原处。下表四个点各放一枚普通拾取物，物品为 `suit_cell`，掉落概率为 0.3，关闭「按辐射抽取特殊物资」。在内容编辑器中选中对应场景的「备用电芯」即可调整。坐标相对父节点。
+
+| 站点 | 位置 | 节点 | 局部坐标 |
+|---|---|---|---|
+| 同济大学 | 地库饮用水右侧 | `Middle/地库/Middle/备用电芯` | (1900, 375) |
+| 抚顺路 | 居民楼进门往右 | `Middle/建筑1/Interior/备用电芯` | (492, 0) |
+| 五角场 | 进地库往右，第一辆车与饮用水之间 | `Middle/地库/Middle/备用电芯` | (1410, 375) |
+| 复旦大学 | 办公楼进门往左 | `Middle/建筑1/Interior/备用电芯` | (-320, 0) |
+
+## 新华医院接线
+
+场景基准目录为 res://scenes/exploration/authored/。各地面场景地面 Y=874。B1 挂在一楼的 Middle/地库，局部地面 Y=375。它没有单独的地图格。各行的端点与落脚点均为各场景局部 X，箭头由小地图格决定。
+
+| 地点 | 场景或节点 | 小地图格 | 后续预留节点 |
+|---|---|---|---|
+| A 江浦路 | street_jiangpu_road.tscn | (2,2) | Middle/进入新华医院 |
+| B 庭院 | street_xh_yard.tscn | (3,1) | Middle/J01 (1270,874) |
+| C 一楼 | street_xh_lobby.tscn | (4,1) | Middle/J02_Window (854,874)、Middle/J02_Plan (1519,874) |
+| D 候诊区 | street_xh_waiting.tscn | (4,0) | Middle/J03 (1047,874) |
+| E 连廊 | street_xh_bridge.tscn | (5,0) | Middle/J04 (986,874) |
+| F 地下医院 | C 的 Middle/地库 | 随 C | 下表使用 B1 局部坐标 |
+
+| 连接 | 起端 X / 落脚 X | 对端 X / 落脚 X |
+|---|---|---|
+| xh_gate | A 1000 / 880 | B 1150 / 1270 |
+| xh_peds | B 2040 / 1920 | C 270 / 390 |
+| xh_west | C 1950 / 1830 | D 260 / 380 |
+| xh_corridor | D 1750 / 1630 | E 260 / 380 |
+| xh_east | E 1630 / 1510 | C 2600 / 2720 |
+
+C 东厅 Middle/地库入口 X=3510 进入 F 的 Spawn (360,375)。F 的 Middle/回东厅 X=140 返回 C 的 X=3350。Middle/疏散梯 X=2680 通过 exit_landing 指向 ../../../WestLanding，仅回 C 西厅的 Middle/WestLanding (610,874)。塌方占 X=2180～2420。
+
+下列路径相对 C 的根节点。标记均为 Marker2D，当前不占用交互。
+
+| 预留点 | 节点路径 | 地库局部坐标 |
+|---|---|---|
+| J05 入口 | Middle/地库/Middle/J05_Entry | (360,375) |
+| J05 通知 | Middle/地库/Middle/J05_Notice | (657,375) |
+| J05 通道 | Middle/地库/Middle/J05_Passage | (1100,375) |
+| J06 转运箱贴图左上角 | Middle/地库/Middle/转运箱 | (2095,184) |
+| J06 唯一药品点 | Middle/地库/Middle/xh_b1_med_01 | (2200,375) |
+
+下一步只在 xh_b1_med_01 原位接入任务物品，以实际拾取成功推进 J06。勿将庭院的普通 meds 作为任务药。保留原 H06、抚顺路面谈和 6 号口积水封闭。

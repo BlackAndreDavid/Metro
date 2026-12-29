@@ -593,9 +593,10 @@ func market_offer(side: String, kind: String, location: String = "", charge: int
 	if terms.is_empty():
 		return {}
 	var used: int = market_usage.get(market_key(market_station, side, kind), 0)
-	var multiplier := 1.5 if kind == "aaa" and is_blackout() else market_multiplier(kind)
-	# Preserve the station spread while applying the workbook price once.
-	var data := ItemCatalog.definition(kind)
+	# 旧电芯按新电芯的表价和行情折算，收购额度仍单独计数。
+	var price_kind := "suit_cell" if kind == "old_suit_cell" else kind
+	var multiplier := 1.5 if kind == "aaa" and is_blackout() else market_multiplier(price_kind)
+	var data := ItemCatalog.definition(price_kind)
 	var reference := float(data.get("reference_price", 0))
 	if reference > 0: multiplier *= float(data.price) / reference
 	if side == "demand" and kind == "aaa":

@@ -75,6 +75,7 @@ func check_station_quotes() -> void:
 	for station in state.Markets.STATION_OVERRIDES:
 		var goods: Dictionary = state.Markets.ESSENTIALS.merged(state.Markets.profile(station).stock)
 		var demand: Dictionary = state.Markets.demand(station)
+		check(demand.has("old_suit_cell") == (station == "五角场"), station + " used cell buyer")
 		for kind in goods:
 			if not demand.has(kind): continue
 			for day in range(1, 31):
@@ -98,6 +99,48 @@ func check_station_quotes() -> void:
 		var sale: Dictionary = state.commit_container_trade([], [state.locker[0].id])
 		check(sale.problem.is_empty() and is_equal_approx(sale.sell_total, bid.price)
 			and state.market_offer("demand", kind).remaining == bid.remaining - 1, "Fushun pays and applies daily limit for " + kind)
+
+	state.station = "五角场"
+	var ask_cell: Dictionary = state.market_offer("stock", "suit_cell", "江浦路")
+	var used: Dictionary = state.market_offer("demand", "old_suit_cell")
+	check(used.get("price") == snappedf(ask_cell.price * 0.2, 0.1) and used.remaining == 4, "20% used cell quote")
+	check(state.add_supply("old_suit_cell", "locker"), "store used suit cell")
+	var before: float = state.account
+	var result: Dictionary = state.commit_container_trade([], [_locker_id(state, "old_suit_cell")])
+	check(result.problem.is_empty() and is_equal_approx(state.account, before + used.price)
+		and _locker_id(state, "old_suit_cell") == -1, "sell used cell exactly once")
+	check(state.market_offer("demand", "old_suit_cell").remaining == 3
+		and state.market_offer("stock", "suit_cell", "江浦路") == ask_cell, "independent used cell quota")
+
+
+func check_cell_icons(home) -> void:
+	var s = home.state
+	s.station = "五角场"
+	s.inventory.clear()
+	s.locker.clear()
+	for container in ["locker", "bag"]:
+		s.add_supply("old_suit_cell", container)
+		s.add_supply("suit_cell", container)
+	home.show_trade()
+	await process_frame
+	var trade = home.view
+	var layer = trade._locker_items_layer
+	for container in ["locker", "bag"]:
+		trade._select_sale_source(container)
+		await process_frame
+		var old_card = layer.get_node("Locker_%d" % s.entries(container)[0].id)
+		var new_card = layer.get_node("Locker_%d" % s.entries(container)[1].id)
+		var old_icon: TextureRect = old_card.get_child(1)
+		var new_icon: TextureRect = new_card.get_child(1)
+		check(old_card.selectable and old_icon.material == null and old_icon.modulate == Color("878787"), container + " used cell is dark")
+		check(not new_card.selectable and new_icon.material is ShaderMaterial and new_icon.modulate == Color.WHITE, container + " new cell keeps original art")
+	var id: int = s.inventory[0].id
+	await _drag_vp(layer.get_node("Locker_%d" % id), trade._sell_tray)
+	var chip = trade._sell_tray.get_node("QueuedItems/SellChip_0")
+	var icon: TextureRect = chip.get_child(0)
+	check(icon.material == null and icon.modulate == Color("878787"), "sell tray keeps used cell tint")
+	var queued: TextureRect = layer.get_node("Locker_%d" % id).get_child(1)
+	check(is_equal_approx(queued.modulate.a, 0.28), "queued used cell also dims")
 
 
 func run() -> void:
@@ -232,6 +275,7 @@ func run() -> void:
 	var ret_btn: TextureButton = r.get_node("ReturnBtn")
 	await _click_vp(ret_btn)
 	check(home.screen == "cabin", "return button returns to cabin")
+	await check_cell_icons(home)
 
 	home.queue_free()
 	await process_frame

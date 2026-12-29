@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="325" height="158" viewBox="0 0 325 158">
+<rect x="2" y="123" width="318" height="27" rx="0" fill="#77746a" opacity="1"/>
+<g transform="translate(8 45) scale(1)">
+<rect x="0" y="0" width="5" height="80" rx="0" fill="#5e655d" opacity="1"/>
+<rect x="20" y="0" width="5" height="80" rx="0" fill="#5e655d" opacity="1"/>
+<rect x="40" y="0" width="5" height="80" rx="0" fill="#5e655d" opacity="1"/>
+<rect x="60" y="0" width="5" height="80" rx="0" fill="#5e655d" opacity="1"/>
+<rect x="80" y="0" width="5" height="80" rx="0" fill="#5e655d" opacity="1"/>
+<rect x="0" y="0" width="100" height="9" rx="0" fill="#a6a697" opacity="1"/>
+<rect x="0" y="9" width="100" height="5" rx="0" fill="#454c49" opacity="1"/>
+<rect x="0" y="61" width="100" height="5" rx="0" fill="#474f4f" opacity="1"/>
+</g>
+<path fill="#898976" opacity="1" d="M88 39L146 45 301 120 292 132 85 51Z"/>
+<path fill="none" stroke="#4d5454" stroke-width="5" opacity="1" d="M126 65l-20 69M161 77l-30 54M186 87l-16 45M227 102l-12 32"/>
+<path fill="#914e38" opacity="1" d="M33 131L45 15H84L78 130Z"/>
+<path fill="#e0d7bc" opacity="1" d="M61 29L304 100 300 117 54 42Z"/>
+<path fill="#a45744" opacity="1" d="M79 34l21 6 -5 14 -21 -6Z"/>
+<path fill="#a45744" opacity="1" d="M125 47l21 6 -5 14 -21 -6Z"/>
+<path fill="#a45744" opacity="1" d="M171 60l21 6 -5 14 -21 -6Z"/>
+<path fill="#a45744" opacity="1" d="M217 73l21 6 -5 14 -21 -6Z"/>
+<path fill="#a45744" opacity="1" d="M263 86l21 6 -5 14 -21 -6Z"/>
+<g transform="translate(56 47) scale(1)">
+<rect x="0" y="0" width="2" height="62" rx="0" fill="#754537" opacity="0.5"/>
+<rect x="0" y="0" width="5" height="6" rx="0" fill="#694435" opacity="1"/>
+</g>
+<g transform="translate(64 47) scale(1)">
+<rect x="0" y="0" width="2" height="16" rx="0" fill="#754537" opacity="0.5"/>
+<rect x="0" y="0" width="5" height="6" rx="0" fill="#694435" opacity="1"/>
+</g>
+<g transform="translate(278 144) scale(1)">
+<path fill="#798660" opacity="1" d="M21 0l-1 -19 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M2 0l-10 -31 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-13 0l-8 -24 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-4 0l4 -32 6 31Z"/>
+<path fill="#798660" opacity="1" d="M1 0l-17 -38 6 31Z"/>
+<path fill="#455449" opacity="1" d="M-2 0l-4 -30 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M18 0l14 -28 6 31Z"/>
+<path fill="#455449" opacity="1" d="M20 0l-15 -24 6 31Z"/>
+<path fill="#798660" opacity="1" d="M9 0l10 -25 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M-25 0l13 -34 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M2 0l0 -23 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M7 0l5 -10 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M-5 0l2 -15 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-25 0l-7 -16 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M7 0l-7 -38 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M20 0l-14 -34 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M23 0l-1 -36 6 31Z"/>
+<path fill="#455449" opacity="1" d="M-27 0l-8 -20 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-25 0l16 -27 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-26 0l8 -36 6 31Z"/>
+</g>
+<g transform="translate(32 145) scale(1)">
+<path fill="#353f3d" opacity="1" d="M25 0l8 -17 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M3 0l12 -22 6 31Z"/>
+<path fill="#455449" opacity="1" d="M-16 0l7 -17 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M25 0l-2 -11 6 31Z"/>
+<path fill="#798660" opacity="1" d="M24 0l-7 -21 6 31Z"/>
+<path fill="#455449" opacity="1" d="M-11 0l-1 -19 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M-8 0l-2 -14 6 31Z"/>
+<path fill="#455449" opacity="1" d="M25 0l-9 -31 6 31Z"/>
+<path fill="#455449" opacity="1" d="M-28 0l0 -37 6 31Z"/>
+<path fill="#353f3d" opacity="1" d="M-21 0l5 -14 6 31Z"/>
+<path fill="#798660" opacity="1" d="M10 0l-6 -21 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-21 0l-11 -32 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M15 0l-7 -18 6 31Z"/>
+<path fill="#455449" opacity="1" d="M11 0l1 -27 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M10 0l-15 -34 6 31Z"/>
+<path fill="#798660" opacity="1" d="M-1 0l-3 -29 6 31Z"/>
+<path fill="#455449" opacity="1" d="M14 0l-5 -29 6 31Z"/>
+<path fill="#455449" opacity="1" d="M25 0l-16 -21 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M26 0l-17 -22 6 31Z"/>
+<path fill="#6b714c" opacity="1" d="M-5 0l-11 -29 6 31Z"/>
+</g>
+</svg>

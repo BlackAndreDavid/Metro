@@ -9,7 +9,6 @@ const DragItem = preload("res://scripts/commerce/shop_drag_item.gd")
 
 const LAYOUT_PATH := "res://content/shop_psd_layout.json"
 const TEX_DIR := "res://assets/textures/ui_shop/"
-const OUTLINE_SHADER := preload("res://assets/shaders/shop_item_outline.gdshader")
 const HARD_LIGHT_SHADER := preload("res://assets/shaders/hard_light_box.gdshader")
 
 const CELL_SIZE := 180
@@ -343,11 +342,9 @@ func _set_locker_scroll(y: float) -> void:
 
 func _on_locker_pan_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			_set_locker_scroll(_locker_scroll_y + 90.0)
-			_locker_clip.accept_event()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			_set_locker_scroll(_locker_scroll_y - 90.0)
+		var delta := Helper.locker_wheel_delta(event)
+		if delta != 0.0:
+			_set_locker_scroll(_locker_scroll_y + delta)
 			_locker_clip.accept_event()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			_locker_panning = event.pressed
@@ -418,29 +415,6 @@ func _item_texture(kind: String) -> Texture2D:
 	if state != null and state.ITEM_DEFINITIONS.has(kind):
 		return state.ITEM_DEFINITIONS[kind].texture
 	return null
-
-
-func _make_outlined_sprite(tex: Texture2D, sz: Vector2, rotated: bool, mirrored: bool, alpha: float = 1.0) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = tex
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.size = sz
-	tr.pivot_offset = sz * 0.5
-	if rotated:
-		tr.rotation = PI * 0.5
-		tr.size = Vector2(sz.y, sz.x)
-		tr.position = (sz - tr.size) * 0.5
-		tr.pivot_offset = tr.size * 0.5
-	tr.flip_h = mirrored
-	var mat := ShaderMaterial.new()
-	mat.shader = OUTLINE_SHADER
-	mat.set_shader_parameter("outline_color", Color.WHITE)
-	mat.set_shader_parameter("outline_px", 3.0)
-	mat.set_shader_parameter("item_alpha", alpha)
-	tr.material = mat
-	return tr
 
 
 func _available_stock_after_queue(kind: String) -> int:
@@ -613,7 +587,7 @@ func _render_shop_shelf() -> void:
 		_shop_items_layer.add_child(card)
 
 		if card.item_texture != null:
-			var sp := _make_outlined_sprite(card.item_texture, sz - Vector2(20, 20), bool(g.rot), false, 1.0 if rem > 0 else 0.35)
+			var sp := Helper.make_item_sprite(kind, card.item_texture, sz - Vector2(20, 20), card.rotated, false, 1.0 if rem > 0 else 0.35)
 			sp.position += Vector2(10, 10)
 			card.add_child(sp)
 
@@ -749,7 +723,7 @@ func _render_locker_items() -> void:
 
 		if card.item_texture != null:
 			var alpha := 0.28 if queued else (1.0 if sellable else 0.45)
-			var sp := _make_outlined_sprite(card.item_texture, sz - Vector2(20, 20), bool(p.rotated), bool(entry.get("mirrored", false)), alpha)
+			var sp := Helper.make_item_sprite(kind, card.item_texture, sz - Vector2(20, 20), card.rotated, card.mirrored, alpha)
 			sp.position += Vector2(10, 10)
 			card.add_child(sp)
 
@@ -801,7 +775,7 @@ func _add_tray_chip(parent: Control, node_name: String, kind: String, idx: int, 
 	)
 	var tex := _item_texture(kind)
 	if tex != null:
-		var tr := _make_outlined_sprite(tex, Vector2(96, 86), false, false, 1.0)
+		var tr := Helper.make_item_sprite(kind, tex, Vector2(96, 86))
 		tr.position = Vector2(16, 8)
 		chip.add_child(tr)
 	var lbl := Label.new()

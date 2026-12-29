@@ -78,7 +78,10 @@ func run() -> void:
 	check(cell_name.visible and cell_name.text == street_one.display_name
 		and cell_name.get_node("HideTimer").wait_time == 1.8, "departure briefly shows the current cell name")
 	var id_one := street_one.identity()
-	check(native.rooms.size() == 8 and native.passages.size() == 9 and native.warnings.is_empty(), "eight streets and nine paired paths")
+	var original_links := ["walk_sp_tj", "walk_sp_fs", "walk_tj_gq", "walk_tj_jp", "walk_gq_wj", "walk_wj_jw", "walk_gq_fd", "walk_fd_jw", "walk_fs_jp"]
+	var hospital_links := ["xh_gate", "xh_peds", "xh_west", "xh_corridor", "xh_east"]
+	check(native.street_stations.size() == 8 and native.passages.has_all(original_links) and native.warnings.is_empty(), "eight station streets and nine original paired paths")
+	check(native.rooms.size() == 12 and native.passages.size() == 14 and native.passages.has_all(hospital_links), "four side streets and five hospital pairs")
 	check(street_one.display_name == "四平路站" and street_one.get_node("Middle/地铁站/Art").texture.resource_path.ends_with("/exit_slat.svg"),
 		"start at the Siping Road station entrance")
 	check(native.camera_x == native.camera_bound(native.player_x), "first camera snaps to authored arrival")

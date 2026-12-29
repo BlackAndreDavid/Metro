@@ -425,6 +425,12 @@ position = Vector2(521.6, 0)
 stable_id = "object_9668ce981534"
 item_kind = "ram_stick"
 
+[node name="备用电芯" parent="Middle/建筑1/Interior" index="4" instance=ExtResource("28_4g115")]
+position = Vector2(-320, 0)
+stable_id = "suit_cell_fudan"
+item_kind = "suit_cell"
+spawn_chance = 0.3
+
 [node name="树1" type="Sprite2D" parent="Middle" unique_id=1766656450]
 position = Vector2(-196, 374)
 scale = Vector2(0.73, 0.73)
@@ -687,6 +693,7 @@ texture_scale = 0.84
 [editable path="Middle/地库入口"]
 [editable path="Middle/建筑1"]
 [editable path="Middle/建筑1/Interior/可用内存条"]
+[editable path="Middle/建筑1/Interior/备用电芯"]
 [editable path="Middle/障碍物"]
 [editable path="Middle/前往国权路"]
 [editable path="Middle/前往江湾体育场"]

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="211" height="236" viewBox="0 0 211 236">
+<rect x="0" y="0" width="211" height="236" rx="0" fill="#3b5359" opacity="1"/>
+<rect x="9" y="10" width="193" height="215" rx="0" fill="#d4cfb8" opacity="1"/>
+<rect x="13" y="17" width="184" height="55" rx="0" fill="#8e4c40" opacity="1"/>
+<rect x="27" y="97" width="139" height="4" rx="0" fill="#797a6b" opacity="1"/>
+<rect x="27" y="110" width="140" height="4" rx="0" fill="#797a6b" opacity="1"/>
+<rect x="27" y="123" width="146" height="4" rx="0" fill="#797a6b" opacity="1"/>
+<rect x="27" y="136" width="107" height="4" rx="0" fill="#797a6b" opacity="1"/>
+<rect x="27" y="149" width="143" height="4" rx="0" fill="#797a6b" opacity="1"/>
+<rect x="27" y="162" width="142" height="4" rx="0" fill="#797a6b" opacity="1"/>
+<ellipse cx="157" cy="184" rx="26" ry="26" fill="#954837"/>
+<ellipse cx="157" cy="184" rx="20" ry="20" fill="#cdc7ab"/>
+<path fill="#9d5642" opacity="1" d="M138 185l15 -14 14 17 -12 8Z"/>
+<path fill="#958967" opacity="1" d="M9 226L51 204 64 226Z"/>
+</svg>

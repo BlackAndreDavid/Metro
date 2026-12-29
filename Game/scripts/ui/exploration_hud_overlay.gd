@@ -292,11 +292,8 @@ func _refresh_grid(grid: BagGrid) -> void:
 		Helper.rarity_plate(grid.items, rect, _state.rarity_color(entry.kind))
 		if tex:
 			var turn: bool = _state.Equipment.icon_rotated(grid.container, entry.kind, entry.rotated)
-			var sp := Helper.make_outlined_sprite(tex, rect.size - Vector2(14, 14), turn, entry.get("mirrored", false), Color.WHITE, 2.5)
+			var sp := Helper.make_item_sprite(entry.kind, tex, rect.size - Vector2(14, 14), turn, entry.get("mirrored", false), 1.0, 2.5)
 			sp.position += rect.position + Vector2(7, 7)
-			if entry.kind == "old_suit_cell":
-				sp.material = null
-				sp.modulate = Color("878787")
 			grid.items.add_child(sp)
 	grid.queue_redraw()
 

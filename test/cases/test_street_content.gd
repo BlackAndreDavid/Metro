@@ -93,6 +93,28 @@ func check_loot() -> void:
 	check(Loot.special_pickup(s,point,"forced",3)=="controller", "manual 100 percent red")
 	point.free()
 
+func check_suit_cells(surface) -> void:
+	var rooms := {
+		"street_siping_road": "地库/Middle", "street_tongji_university": "地库/Middle",
+		"street_wujiaochang": "地库/Middle", "street_fushun_road": "建筑1/Interior",
+		"street_fudan_university": "建筑1/Interior",
+	}
+	var s = home.state
+	var found := 0
+	for id in surface.rooms:
+		var street = surface.rooms[id]
+		for point in surface.loot_slots:
+			if not street.is_ancestor_of(point) or point.item_kind != "suit_cell": continue
+			found += 1
+			check(rooms.has(id) and point.get_parent() == street.get_node_or_null("Middle/" + rooms[id]), id + " intended indoor cell")
+			var rate := 1.0 if id == "street_siping_road" else 0.3
+			check(not point.special_loot and not point.story_pickup and is_equal_approx(point.spawn_chance, rate), id + " ordinary suit cell")
+			var slot: int = surface.loot_slots[point]
+			var rolled: bool = s.station_roll(surface.LOOT[slot].id, "native-scene-loot", 9999) < roundi(rate * 10000)
+			check(s.ground_kind(slot) == ("suit_cell" if rolled else ""), id + " daily availability")
+			rooms.erase(id)
+	check(found == 5 and rooms.is_empty(), "one guaranteed cell and four alternating cells")
+
 func check_zones() -> void:
 	var s = home.state
 	var d = home.story
@@ -106,6 +128,7 @@ func check_zones() -> void:
 	home.confirm_departure()
 	await tick()
 	var surface = home.surface_block
+	check_suit_cells(surface)
 	var original_street = surface.current_street
 	var special_count := 0
 	for room in surface.rooms.values():

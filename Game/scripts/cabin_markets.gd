@@ -3,6 +3,8 @@ extends RefCounted
 
 const ESSENTIALS := {"aaa": [12.0, 5], "water": [6.0, 3], "ration": [8.0, 3]}
 const BATTERY_BUYBACK := {"aaa": [8.0, 5]}
+const SUIT_CELL_STOCK := [30.0, 4]
+const USED_CELL_BUYBACK := [SUIT_CELL_STOCK[0] * 0.2, SUIT_CELL_STOCK[1]]
 const CHARGERS := [
 	"邮电新村", "四平路", "海伦路", "江浦路", "大连路", "上海火车站", "汉中路",
 	"人民广场", "世纪大道", "西藏南路", "虹桥路", "龙阳路", "龙华中路", "宁国路", "国权路",
@@ -94,7 +96,7 @@ const STATION_OVERRIDES := {
 	"江浦路": {
 		"name": "江浦路医疗补给站",
 		"facility": "医疗站 · 生活补给与医疗收购",
-		"stock": {"water": [6.0, 5], "ration": [8.0, 5], "item_1": [20.0, 4], "aaa": [12.0, 5]},
+		"stock": {"water": [6.0, 5], "ration": [8.0, 5], "item_1": [20.0, 4], "aaa": [12.0, 5], "suit_cell": SUIT_CELL_STOCK},
 		"demand": {"gauze": [22.0, 6], "dressing_pack": [50.0, 4], "meds": [112.0, 3], "water": [5.0, 4], "ration": [7.0, 4], "aaa": [8.0, 5]},
 	},
 	"同济大学": {
@@ -134,6 +136,7 @@ const STATION_OVERRIDES := {
 		"demand": {
 			"book": [40.0, 3], "relic": [148.0, 2], "circuit": [102.0, 2], "controller": [192.0, 1], "powercore": [206.0, 1], "aaa": [9.0, 5],
 			"old_phone": [80.0, 2], "pocket_camera": [100.0, 1], "ram_stick": [36.0, 2], "music_cd": [35.0, 3],
+			"old_suit_cell": USED_CELL_BUYBACK,
 		},
 	},
 }

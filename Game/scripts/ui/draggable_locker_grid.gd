@@ -120,10 +120,14 @@ func _layout_pages() -> void:
 	var widest := maxi(_split_column, grid_cols - _split_column)
 	cell_size = maxi(1, floori(minf(size.x / widest, size.y / grid_rows)))
 
+func _stack_height() -> int:
+	return grid_rows * cell_size * (2 if _split_column < grid_cols else 1)
+
 func _page_origin(second: bool) -> Vector2:
 	var columns := grid_cols - _split_column if second else _split_column
-	var margin := (size - Vector2(columns, grid_rows) * cell_size) * 0.5
-	return margin.floor() + (Vector2.DOWN * size.y if second else Vector2.ZERO)
+	# Keep rows touching even when a wide item shifts the split and shrinks the cells.
+	var top := maxf(0.0, (size.y - _stack_height()) * 0.5)
+	return Vector2((size.x - columns * cell_size) * 0.5, top + (grid_rows * cell_size if second else 0)).floor()
 
 func get_scroll_offset() -> Vector2:
 	return _scroll_offset
@@ -165,7 +169,7 @@ func refresh() -> void:
 	var full_sz := size if container_name == "pocket" else Vector2(gs * cell_size)
 	if vertical_locker:
 		_layout_pages()
-		full_sz = Vector2(size.x, size.y * (2 if _split_column < grid_cols else 1))
+		full_sz = Vector2(size.x, maxf(size.y, _stack_height()))
 	_content.size = full_sz
 	_cells_layer.size = full_sz
 	_sel_layer.size = full_sz
@@ -220,11 +224,8 @@ func refresh() -> void:
 			card.tooltip_text += " · %d%%" % entry.cell_charge
 		if tex != null:
 			var turn: bool = state.Equipment.icon_rotated(container_name, entry.kind, entry.rotated)
-			var sp := Helper.make_outlined_sprite(tex, card.size - Vector2(20, 20), turn, bool(entry.get("mirrored", false)), Color.WHITE, 3.0, alpha)
+			var sp := Helper.make_item_sprite(entry.kind, tex, card.size - Vector2(20, 20), turn, bool(entry.get("mirrored", false)), alpha)
 			sp.position += Vector2(10, 10)
-			if entry.kind == "old_suit_cell":
-				sp.material = null
-				sp.modulate = Color("878787")
 			card.add_child(sp)
 		_items_layer.add_child(card)
 
@@ -244,14 +245,11 @@ func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-			var step := Vector2(90, 0) if event.shift_pressed else Vector2(0, 90)
-			if get_viewport().gui_is_dragging():
-				accept_event()
-				return
-			if vertical_locker: step = Vector2.DOWN * size.y * event.factor
-			set_scroll_offset(_scroll_offset + step * direction)
+		var wheel := Helper.locker_wheel_delta(event)
+		if wheel != 0.0:
+			if not get_viewport().gui_is_dragging():
+				var axis := Vector2.RIGHT if event.shift_pressed and not vertical_locker else Vector2.DOWN
+				set_scroll_offset(_scroll_offset + axis * wheel)
 			accept_event()
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -302,7 +300,7 @@ func _cell_for(local: Vector2, data: Dictionary) -> Vector2i:
 		return Vector2i(GearLayout.column_at(local.x, cell_size, grid_cols) - grab.x, 0)
 	var point := local + _scroll_offset
 	if vertical_locker:
-		var second := point.y >= size.y
+		var second := _split_column < grid_cols and point.y >= _page_origin(true).y
 		var cell := Vector2i(((point - _page_origin(second)) / cell_size).floor()) - grab
 		var columns := grid_cols - _split_column if second else _split_column
 		if cell.x < 0 or cell.x >= columns: return Vector2i(-1,-1)

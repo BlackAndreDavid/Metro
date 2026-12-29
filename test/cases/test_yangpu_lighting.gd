@@ -46,9 +46,9 @@ func run() -> void:
 		var street = entrance.get_parent().get_parent()
 		scene.change_street(street, entrance.arrival(street))
 		var rig := street.get_node("街景光照") as Rig
-		var building = street.get_node("Middle/建筑1")
+		var building = street.get_node_or_null("Middle/建筑1")
 		var entry = street.get_node("Middle/地库入口")
-		var texture: Texture2D = building.get_node("Exterior/外立面").texture
+		var texture: Texture2D = street.get_node("Middle/院外楼群").texture if station == "江浦路" else building.get_node("Exterior/外立面").texture
 		check(texture.resource_path.ends_with(".svg") and not buildings.has(texture), station + " has an independent vector facade")
 		buildings[texture] = true
 		check(scene.player_feet_y() == street.floor_y and rig != null, station + " lands at ground level")
@@ -73,12 +73,21 @@ func run() -> void:
 		scene.refresh_scene()
 		check(not rig.get_node("坡道灯").enabled and fx.get_shader_parameter("slope_lamp").w == 0.0, "local switch disables both beam and source")
 		rig.local_lamps = true
-		scene.player_x = building.position.x
-		scene.interact()
-		check(scene.inside == building and fx.get_shader_parameter("in_room") and rig.get_node("室内灯").enabled, station + " enters cutaway")
-		scene.player_x = building.position.x
-		scene.interact()
-		check(scene.inside == null and not rig.get_node("室内灯").enabled, station + " leaves cutaway")
+		if station == "江浦路":
+			check(building == null and not rig.has_node("室内灯"), "old clinic cutaway and lamp removed")
+			scene.player_x = street.get_node("Middle/进入新华医院").position.x
+			scene.interact()
+			check(scene.inside == null and scene.current_street.identity() == "street_xh_yard" and scene.is_bright(), "gate opens outdoor courtyard")
+			scene.player_x = scene.current_street.get_node("Middle/返回江浦路").position.x
+			scene.interact()
+			check(scene.current_street == street and not fx.get_shader_parameter("in_room"), "return to street daylight")
+		else:
+			scene.player_x = building.position.x
+			scene.interact()
+			check(scene.inside == building and fx.get_shader_parameter("in_room") and rig.get_node("室内灯").enabled, station + " enters cutaway")
+			scene.player_x = building.position.x
+			scene.interact()
+			check(scene.inside == null and not rig.get_node("室内灯").enabled, station + " leaves cutaway")
 		var shop = street.get_node("Middle/沿街商铺")
 		scene.player_x = shop.position.x
 		scene.interact()

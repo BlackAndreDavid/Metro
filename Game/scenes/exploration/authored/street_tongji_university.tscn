@@ -178,6 +178,12 @@ text = "出  口"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="备用电芯" parent="Middle/地库/Middle" index="8" instance=ExtResource("29_d345o")]
+position = Vector2(1900, 375)
+stable_id = "suit_cell_tongji"
+item_kind = "suit_cell"
+spawn_chance = 0.3
+
 [node name="街坊1" type="Sprite2D" parent="Middle" unique_id=123170020]
 self_modulate = Color(0.86, 0.94, 0.96, 0.89)
 position = Vector2(-255, 250)
@@ -698,6 +704,7 @@ texture_scale = 0.84
 [editable path="Middle/地库/Middle/饮用水"]
 [editable path="Middle/地库/Middle/地库出口"]
 [editable path="Middle/地库/Middle/钼钼"]
+[editable path="Middle/地库/Middle/备用电芯"]
 [editable path="Middle/沿街商铺"]
 [editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]

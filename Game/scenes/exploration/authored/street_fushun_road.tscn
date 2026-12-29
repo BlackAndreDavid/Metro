@@ -456,6 +456,12 @@ text = "出  口"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="备用电芯" parent="Middle/建筑1/Interior" index="3" instance=ExtResource("12_u6oax")]
+position = Vector2(492, 0)
+stable_id = "suit_cell_fushun"
+item_kind = "suit_cell"
+spawn_chance = 0.3
+
 [node name="树1" type="Sprite2D" parent="Middle" unique_id=1124962707]
 position = Vector2(-244, 265)
 scale = Vector2(0.89, 0.89)
@@ -728,6 +734,7 @@ texture_scale = 0.84
 [editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]
 [editable path="Middle/建筑1"]
+[editable path="Middle/建筑1/Interior/备用电芯"]
 [editable path="Middle/障碍物"]
 [editable path="Middle/前往四平路"]
 [editable path="Middle/前往江浦路"]
