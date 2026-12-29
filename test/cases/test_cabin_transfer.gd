@@ -604,7 +604,19 @@ func check_ground_and_scroll() -> void:
 	home.queue_free()
 	await tick()
 
+func check_bag_lamp_source() -> void:
+	var state = load("res://scripts/cabin_state.gd").new()
+	var lamp: Dictionary = state.entry_at("locker", Vector2i.ZERO)
+	var cell: Dictionary = state.entry_at("bag", Vector2i.ZERO)
+	cell.charge = 37
+	cell.loot_source = "point/test_room/cell"
+	check(state.auto_place({"source":"locker","id":lamp.id}, "bag").is_empty(), "move empty lamp into bag")
+	var target := Vector2i(lamp.x, lamp.y)
+	check(state.place({"source":"bag","id":cell.id,"rotated":false}, "bag", target), "install found battery in bag")
+	check(lamp.cell_charge == 37 and lamp.get("cell_source") == cell.loot_source and state.find_entry("bag", cell.id).is_empty(), "bag lamp keeps charge and pickup source after consuming the cell")
+
 func run() -> void:
+	check_bag_lamp_source()
 	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
 	home.set_meta("content_preview", true)

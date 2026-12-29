@@ -498,12 +498,14 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if target in ["active","backpack"]:return Equipment.apply(self,selection,target,cell)
 	var id: int = selection.id
 	var entry := picked(source, id)
-	var lamp := _empty_lamp_for_drop(entry, source, target, cell)
-	if target == "battery" or (target == "pocket" and not lamp.is_empty()):
+	var target_lamp := _empty_lamp_for_drop(entry, source, target, cell)
+	if target == "battery" or (target == "pocket" and not target_lamp.is_empty()):
 		install_battery(entry, source)
 		return true
-	if not lamp.is_empty():
-		lamp.cell_charge = entry.charge
+	if not target_lamp.is_empty():
+		target_lamp.cell_charge = entry.charge
+		if entry.has("loot_source"):
+			target_lamp.cell_source = entry.loot_source
 		entries(source).erase(entry)
 		return true
 	if source == "battery":
