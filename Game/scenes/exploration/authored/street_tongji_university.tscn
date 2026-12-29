@@ -536,17 +536,6 @@ texture = ExtResource("38_la21q")
 position = Vector2(910, 874)
 stable_id = "road_water"
 
-[node name="中国地图" parent="Middle" unique_id=1785217641 instance=ExtResource("39_rp802")]
-position = Vector2(2280, 874)
-event_name = "wall_map"
-radius = 110.0
-require_interact = true
-interaction_caption = "查看中国地图"
-
-[node name="墙贴" type="Sprite2D" parent="Middle/中国地图" unique_id=1846526375]
-position = Vector2(0, -131)
-texture = ExtResource("27_o7m4p")
-
 [node name="废墟" parent="Middle" unique_id=276812323 instance=ExtResource("39_rp802")]
 position = Vector2(3380, 874)
 radius = 115.0

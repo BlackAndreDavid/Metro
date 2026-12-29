@@ -268,6 +268,8 @@ func notify(kind: String) -> void:
 	if kind.begins_with("pickup/"):
 		trip.pickup = true
 		if kind=="pickup/suit_cell" and state.sheltered_ms>=0 and state.has_story("independent"): state.mark_story("cell")
+	# F03 的资格以拾取时为准。通用拾取进度已记录，派发时仍会再核对剧情条件。
+	if kind in ["money", "pickup/money", "pickup/banknote"] and not can_play_surface_event(kind): return
 	if kind == "shelter":
 		trip.shelter = true
 		if state.has_story("independent"): state.mark_story("explored")

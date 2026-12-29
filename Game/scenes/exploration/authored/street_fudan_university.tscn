@@ -45,6 +45,8 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/verge.svg" id="42_6kb00"]
 [ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="43_0fcju"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/lamp.tscn" id="44_yhyup"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="45_wall_map"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/中国地图_教学挂图.png" id="46_wall_map"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u86d8"]
 resource_local_to_scene = true
@@ -418,6 +420,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="饮用水" parent="Middle/建筑1/Interior" index="2"]
+position = Vector2(380, 0)
 item_kind = "circuit"
 
 [node name="可用内存条" parent="Middle/建筑1/Interior" index="3" unique_id=489188707 instance=ExtResource("28_4g115")]
@@ -430,6 +433,16 @@ position = Vector2(-320, 0)
 stable_id = "suit_cell_fudan"
 item_kind = "suit_cell"
 spawn_chance = 0.3
+
+[node name="中国地图" parent="Middle/建筑1/Interior" index="5" unique_id=1785217641 instance=ExtResource("45_wall_map")]
+position = Vector2(240, -186)
+event_name = "wall_map"
+trigger_mode = 1
+radius = 70.0
+interaction_caption = "查看中国地图"
+
+[node name="墙贴" type="Sprite2D" parent="Middle/建筑1/Interior/中国地图" unique_id=1846526375]
+texture = ExtResource("46_wall_map")
 
 [node name="树1" type="Sprite2D" parent="Middle" unique_id=1766656450]
 position = Vector2(-196, 374)

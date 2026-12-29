@@ -43,7 +43,7 @@ python test/tools/run_tests.py --godot "C:\Godot\Godot_v4.7.2-stable_win64.exe"
 | `cases/test_cabin_player.gd`、`test_carriage_ui.gd` | 人物移动、车厢热点、固定交互和无装修入口 |
 | `cases/test_cabin_transfer.gd`、`test_save_management.gd` | 储物转移、旧家具物品迁移与重存 |
 | `cases/test_story_dialogue.gd`、`test_story_lesson.gd` | 钼钼交谈、右侧立绘、开场带教与线路限制 |
-| [cases/test_story_news.gd](cases/test_story_news.gd) | 30 天行情与横幅顺序、读档，钼钼入住前后同济纸币、墙图、废墟的交互与任务显示 |
+| [cases/test_story_news.gd](cases/test_story_news.gd) | 30 天行情与横幅顺序、读档，同济地库邀请后同趟捡纸币、撤离与救援、入住后再拾取、同济废墟、复旦办公楼挂图及通话排队、任务显示 |
 | [cases/test_emergency_charging.gd](cases/test_emergency_charging.gd) | 线路差额、应急双倍价、取消与欠费、存读档、停电日、站内充电和手电筒电池 |
 | `cases/test_commerce_flow.gd`、`test_item_sheet.gd` | 站点买卖、物品表定价、网格原图与占格核验、拖拽、结算与返回 |
 | `cases/test_art_tools.py` | 区域中位数、像素块多数色、动画帧对齐、筛选和文生图离线契约 |

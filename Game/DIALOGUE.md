@@ -73,15 +73,17 @@
 
 车厢左上角横幅与当日新闻页共用 [CabinState](scripts/cabin_state.gd) 的 `news()`。当日新闻弹窗里相邻两条之间空一行，车厢横幅保持单行滚动。顺序是行情、供电、积水抢修公告，开局第 1 至 3 天每轮最后接东北邮件简讯。改 `MAIL_DAYS` 可以调整天数。修改 `MARKET_EVENTS` 的物品编号、百分数与事由，报价和文案同步变化。试玩的 6 条行情按 ±10% 调整所有站点对应的买卖价。每日抽取使用存档种子和天数，进出界面不会重新抽取。供电播报使用试玩区常规充电站的开站配额，第 5 天及其倍数停电，前一天预告。
 
-D14 取名入住后，从[同济大学站](scenes/exploration/authored/street_tongji_university.tscn)出站向右走。剧情均使用随行字幕，按空格推进或等自动播放。当前通话期间触发的新通话会排队，播完后在本存档中不再重复。
+D14 取名入住后，可在[同济大学](scenes/exploration/authored/street_tongji_university.tscn)和[复旦大学](scenes/exploration/authored/street_fudan_university.tscn)触发随行通话。按空格推进或等自动播放。其他通话进行中时，满足条件的新通话排队一次。每段读完后沿用本存档的完成记录。
 
-| 场景中 Middle 下的节点 | 触发方式 | 内容编辑器 |
+| 地点与节点 | 触发方式 | 内容编辑器 |
 | --- | --- | --- |
-| 百元纸币（地库入口左侧） | 靠近按 E，背包或口袋成功收下才播放 | F03，`pickup/banknote` |
-| 中国地图（地库和教学楼之间的墙贴） | 靠近按 E 查看 | F04，`wall_map` |
-| 废墟（教学楼东侧碎砖） | 靠近按 E 查看 | F05，`ruins` |
+| 同济教学楼内 · 百元纸币 | 入住后新拾取，成功放入背包或口袋 | F03，`pickup/banknote` |
+| 复旦办公楼内 · 中国地图 | 进门往右走到黑板前，按 E 查看 | F04，`wall_map` |
+| 同济教学楼东侧 · 废墟 | 靠近按 E 查看 | F05，`ruins` |
 
-纸币暂借项目内卡片图标，地图暂用墙贴。可以直接移动这些节点，在 [story_zone.tscn](scenes/exploration/authored/pieces/story_zone.tscn) 实例上改 `Radius`、`Interaction Caption`、`Event Name`。取消 `Require Interact` 会改为走入范围触发。地面拾取物勾选 `Story Pickup` 后，只在 `pickup/物品ID` 入口满足条件的出勤生成。
+百元纸币是普通拾取物，保持 `Story Pickup` 关闭。D08 同行时仍能捡走，未入住时不会为 F03 排队。入住、移仓、整理或读档不会补播。满包或放置失败仍可重试。
+
+[教学挂图](assets/textures/authored/yangpu/中国地图_教学挂图.png)在复旦场景的 `Middle/建筑1/Interior/中国地图/墙贴`，原尺寸 156 × 106。移动时拖动「中国地图」父节点，随它一起移动的交互区半径为 70。保留「按 E 交互」，频率和表现选「沿用剧情」。入住前和看完后仍可见，旧档同济的 `done/F04` 继续有效。地图不占物品格。
 
 ## 应急补电
 
