@@ -120,7 +120,7 @@ func run() -> void:
 	native.refresh_scene()
 	check(is_equal_approx(native.camera_x, street_one.camera_limits.x + street_one.view_width / 2.0) and native.player_x < native.camera_x,
 		"centered following still honors the authored left camera limit")
-	var road_item = street_one.get_node("Middle/路边饮用水")
+	var road_item = street_one.get_node("Middle/树下铜线")
 	var style := preload("res://resources/pickup_marker.tres")
 	var art: Sprite2D = road_item.get_node("Art")
 	var bounds: Rect2 = road_item.area_bounds(street_one, "Interaction/Shape")
@@ -370,12 +370,18 @@ func run() -> void:
 	var area := home.surface_block as Native
 	var origin = area.current_street
 	var link = origin.get_node("Middle/前往国权路")
+	var guoquan = area.destination(link)[0]
+	area.player_x = link.position.x
+	area.interact()
+	check(area.current_street == guoquan, "normal suit reaches Guoquan from Tongji")
+	origin = area.current_street
+	link = origin.get_node("Middle/前往复旦大学")
 	var blocked_room = area.destination(link)[0]
 	var seen := area.visited.duplicate()
 	area.player_x = link.position.x
 	check(area.interaction().get("prompt", "").contains("高级防护服"), "high radiation exit explains suit requirement")
 	area.interact()
-	check(area.current_street == origin and area.visited == seen, "normal suit cannot walk into Guoquan Road")
+	check(area.current_street == origin and area.visited == seen, "normal suit cannot walk into Fudan from Guoquan")
 	area.change_street(blocked_room, blocked_room.spawn())
 	check(area.current_street == origin and area.visited == seen, "direct room switch also respects radiation")
 	home.return_to_cabin()
@@ -394,7 +400,7 @@ func run() -> void:
 		check(area.current_street == origin, "normal suit cannot walk into %s" % pair[1])
 		home.return_to_cabin()
 
-	home.state.station = "国权路"
+	home.state.station = "复旦大学"
 	home.use_hotspot("gear")
 	var prep = home.gear_page().root3840
 	var balance: float = home.state.account
@@ -410,6 +416,10 @@ func run() -> void:
 		and prep.get_node("StartLbl").get_theme_color("font_color") == Color.WHITE, "available departure uses red background and white label")
 	home.confirm_departure()
 	area = home.surface_block as Native
+	link = area.current_street.get_node("Middle/前往国权路")
+	area.player_x = link.position.x
+	area.interact()
+	check(area.current_street.display_name.contains("国权路"), "advanced suit can leave Fudan for Guoquan")
 	link = area.current_street.get_node("Middle/前往五角场")
 	var allowed_room = area.destination(link)[0]
 	area.player_x = link.position.x
@@ -431,7 +441,7 @@ func run() -> void:
 		home.state.station = station_name
 		home.loadout.heavy = false
 		home.use_hotspot("gear")
-		if station_name in ["抚顺路", "江浦路"]:
+		if station_name in ["抚顺路", "江浦路", "复旦大学", "五角场"]:
 			check(home.gear_page().root3840.get_node("StartBtn").disabled, "%s blocks normal suit at preparation" % station_name)
 			var cash: float = home.state.account
 			home.confirm_departure()

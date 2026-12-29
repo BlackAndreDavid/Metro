@@ -5,10 +5,13 @@ const District = preload("res://scenes/exploration/authored/street_district.tres
 const Piece = preload("res://scripts/exploration/street_piece.gd")
 const Street = preload("res://scripts/exploration/street_map.gd")
 const StreetLighting = preload("res://scripts/exploration/street_lighting.gd")
+const StoryZone = preload("res://scripts/exploration/story_zone.gd")
+const AutoRepair = preload("res://scripts/auto_repair.gd")
 const Pickup = preload("res://scenes/exploration/authored/pieces/pickup.tscn")
+const Vehicle = preload("res://scenes/exploration/authored/pieces/car.tscn")
 const PIECES := {
 	"building": "building_1", "cabinet": "cabinet", "enemy": "enemy", "pickup": "pickup",
-	"npc": "npc", "vehicle": "car", "obstacle": "obstacle", "lamp": "lamp",
+	"npc": "npc", "vehicle": "car", "story_zone": "story_zone", "special_pickup": "special_pickup", "obstacle": "obstacle", "lamp": "lamp",
 }
 const TRANSFORMS := ["position", "scale", "rotation_degrees", "visible", "z_index"]
 const ROOM_FIELDS := ["display_name", "walk_range", "floor_y", "daylight", "view_width",
@@ -18,9 +21,10 @@ const FIELD_NAMES := {
 	Piece.Kind.BUILDING: ["title", "interior_walk", "room_light"],
 	Piece.Kind.STATION: ["station_message", "station_picture"],
 	Piece.Kind.LINK: ["title", "link_prompt"],
-	Piece.Kind.VEHICLE: ["title"],
+	Piece.Kind.VEHICLE: ["title", "vehicle_parts"],
 	Piece.Kind.CABINET: ["title", "loot_rolls", "spawn_chance", "loot_weights"],
-	Piece.Kind.PICKUP: ["title", "item_kind", "loot_rolls", "spawn_chance", "loot_weights"],
+	Piece.Kind.PICKUP: ["title", "item_kind", "spawn_chance", "special_loot", "loot_weights",
+		"red_low", "red_medium", "red_high", "red_weights"],
 	Piece.Kind.ENEMY: ["title", "enemy_id", "initial_facing"],
 	Piece.Kind.NPC: ["title", "character_id"],
 }
@@ -63,11 +67,25 @@ func run() -> void:
 	if not error.is_empty():
 		result({"error": error}, 1)
 	else:
-		# Use the prefab's editable defaults for a pickup before its first save.
+		# Preview the real scene defaults before the first save.
 		var pickup := Pickup.instantiate() as Piece
 		var pickup_fields := field_values(pickup)
 		pickup.free()
-		result({"scene": scene.resource_path, "nodes": nodes, "palette": PIECES.keys(), "pickup_fields": pickup_fields})
+		var car := Vehicle.instantiate() as Piece
+		var sprite := car.get_node("Art") as Sprite2D
+		var vehicle := {
+			"fields": field_values(car),
+			"sprite": {"fields": field_values(sprite), "art": sprite_art(sprite)},
+			"interaction": rect_values(car.area_bounds(car, "Interaction/Shape")),
+			"arrival": encode(car.get_node("Arrival").position)
+		}
+		car.free()
+		var dialogues := {}
+		var book: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/dialogue.json"))
+		if book is Dictionary:
+			for id in book.nodes: dialogues[id] = book.nodes[id].get("title", id)
+		result({"scene": scene.resource_path, "nodes": nodes, "palette": PIECES.keys(),
+			"pickup_fields": pickup_fields, "vehicle": vehicle, "dialogues": dialogues})
 
 func editable_fields(node: Node2D) -> Array:
 	var fields := TRANSFORMS.duplicate()
@@ -75,8 +93,13 @@ func editable_fields(node: Node2D) -> Array:
 		fields.append_array(ROOM_FIELDS)
 	if node is StreetLighting:
 		fields.append("street_saturation")
+	if node is StoryZone:
+		fields.append_array(["trigger_mode", "dialogue_id", "event_name", "interaction_caption", "radius",
+			"pickup_kind", "frequency", "presentation", "resident_only", "required_flag", "required_item"])
 	if node is Piece:
 		fields.append_array(FIELD_NAMES.get(node.kind, []))
+		if node.kind == Piece.Kind.PICKUP and node.story_pickup:
+			fields = TRANSFORMS + ["title", "item_kind", "spawn_chance"]
 	if node is Sprite2D:
 		fields.append_array(SPRITE_FIELDS)
 	if node is CollisionShape2D:
@@ -108,6 +131,11 @@ func field_values(node: Node2D) -> Dictionary:
 			_: fields[field] = encode(node.get(field))
 	return fields
 
+func sprite_art(sprite: Sprite2D) -> Dictionary:
+	if sprite.texture == null: return {}
+	return {"rect": rect_values(sprite.get_rect()), "texture_size": encode(sprite.texture.get_size()),
+		"frames": [sprite.hframes, sprite.vframes], "frame": sprite.frame, "opacity": sprite.self_modulate.a}
+
 func describe(room: Street, node: Node2D, nodes: Array) -> void:
 	var path := str(room.get_path_to(node))
 	var fields := field_values(node)
@@ -116,14 +144,16 @@ func describe(room: Street, node: Node2D, nodes: Array) -> void:
 		"can_add": can_add(room, node), "can_delete": can_delete(room, node)}
 	if node is StreetLighting:
 		info.street_tones = StreetLighting.STREET_TONES.map(func(c: Color): return [c.r, c.g, c.b])
+	if node is StoryZone:
+		info.kind = "STORY_ZONE"
+		info.title = node.dialogue_id if not node.dialogue_id.is_empty() else node.event_name
 	if node is Piece:
 		info.kind = Piece.Kind.keys()[node.kind]
 		info.stable_id = node.stable_id
 		info.title = node.label_text()
 		if node.kind == Piece.Kind.STATION: info.title = node.station_name
 	if node is Sprite2D and node.texture != null:
-		info.art = {"rect": rect_values(node.get_rect()), "texture_size": encode(node.texture.get_size()),
-			"frames": [node.hframes, node.vframes], "frame": node.frame, "opacity": node.self_modulate.a}
+		info.art = sprite_art(node)
 	if node is Polygon2D:
 		info.polygon = Array(node.polygon).map(func(point): return encode(point + node.offset))
 		info.color = "#" + node.color.to_html()
@@ -153,6 +183,7 @@ func can_add(room: Street, node: Node2D) -> bool:
 		or (node.name == &"Interior" and node.get_parent() is Piece and node.get_parent().kind == Piece.Kind.BUILDING))
 
 func can_delete(room: Street, node: Node2D) -> bool:
+	if node is StoryZone: return node.owner == room
 	return node is Piece and node.owner == room and node.kind in [
 		Piece.Kind.BUILDING, Piece.Kind.CABINET, Piece.Kind.ENEMY, Piece.Kind.PICKUP,
 		Piece.Kind.NPC, Piece.Kind.VEHICLE, Piece.Kind.OBSTACLE, Piece.Kind.DECORATION]
@@ -180,8 +211,9 @@ func apply_changes(room: Street, changes: Array) -> String:
 					return "放置坐标无效。"
 				if change.has("fields"):
 					var label: Variant = change.get("name")
-					if change.piece != "pickup" or not label is String or label.is_empty() or label.length() > 100 or label.validate_node_name() != label:
-						return "拾取物名称无效。"
+					if change.piece not in ["pickup", "vehicle"] or not label is String or label.is_empty() or label.length() > 100 or label.validate_node_name() != label:
+						return "放置的物件名称无效。"
+				if change.has("fields") and change.piece == "pickup":
 					if pickup_ids.is_empty():
 						var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/items.json"))
 						if not catalog is Dictionary: return "无法读取物品目录。"
@@ -191,7 +223,8 @@ func apply_changes(room: Street, changes: Array) -> String:
 					if not pickup_ids.has(fields.get("item_kind")):
 						return "物品已删除或不存在，请重新读取物品目录。"
 				var path := "res://scenes/exploration/authored/pieces/%s.tscn" % PIECES[change.piece]
-				var added := load(path).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Piece
+				var added := load(path).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE) as Node2D
+				if added is StoryZone: added.event_name = ""
 				if change.has("fields"): added.name = change.name
 				for field in fields:
 					if field not in editable_fields(added):
@@ -258,6 +291,9 @@ func set_field(node: Node2D, field: String, value: Variant) -> String:
 		node.set(field, value)
 	elif (current is float or current is int) and numeric(value):
 		if field == "street_saturation" and (value < 0 or value > 1): return "街景饱和度须在 0 到 1 之间。"
+		if field in ["red_low", "red_medium", "red_high"] and (value < 0 or value > 100): return "红色物资概率须在 0 到 100 之间。"
+		if field in ["trigger_mode", "frequency", "presentation"] and (value != floor(value) or value < 0 or value > (3 if field == "frequency" else 2)): return "对话触发选项无效。"
+		if field == "radius" and value < 1: return "触发半径至少为 1。"
 		if field == "spawn_chance" and (value < 0 or value > 1): return "概率须在 0 到 1 之间。"
 		if field == "loot_rolls" and (value < 1 or value > 16): return "掉落次数须在 1 到 16 之间。"
 		if field == "z_index" and absf(value) > 4096: return "超出 Godot 绘制层级范围。"
@@ -265,14 +301,24 @@ func set_field(node: Node2D, field: String, value: Variant) -> String:
 		if field in ["view_width", "camera_response"] and value <= 0: return "此参数须大于零。"
 		node.set(field, int(value) if current is int else float(value))
 	elif current is String and value is String and value.length() <= 1024:
+		if field == "dialogue_id" and value != "":
+			var book: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/dialogue.json"))
+			if not book is Dictionary or not book.nodes.has(value): return "未找到对白节点，请先在剧情页保存。"
 		node.set(field, value)
-	elif field == "loot_weights" and value is Dictionary and value.size() <= 128:
+	elif field == "vehicle_parts" and value is Dictionary:
+		var parts := {}
+		for id in value:
+			if not AutoRepair.DEFAULT_PARTS.has(id) or not numeric(value[id]) or value[id] < 0 or value[id] != floor(value[id]):
+				return "汽车零件数量须为非负整数。"
+			parts[id] = int(value[id])
+		node.vehicle_parts = parts
+	elif field in ["loot_weights", "red_weights"] and value is Dictionary and value.size() <= 128:
 		var weights: Dictionary[String, float] = {}
 		for id in value:
 			if not id is String or id.is_empty() or not numeric(value[id]) or value[id] <= 0:
 				return "物资权重须为正数。"
 			weights[id] = value[id]
-		node.loot_weights = weights
+		node.set(field, weights)
 	else:
 		return "属性类型不匹配：" + field
 	return ""

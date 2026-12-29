@@ -166,7 +166,11 @@ func check_outing() -> void:
 			if not state.add_supply("aaa", target): break
 	press(KEY_E)
 	await tick()
-	check(story.active_id.is_empty() and state.supply_count("banknote") == 0, "failed pickup cannot start a story")
+	check(story.active_id=="PackFull" and state.supply_count("banknote") == 0 and not state.has_story("done/F03"), "full bag hint does not consume the banknote or start its story")
+	await finish_call("PackFull")
+	press(KEY_E)
+	await tick()
+	check(story.active_id.is_empty(), "pack hint only plays once")
 	state.inventory.assign(old_bag)
 	state.pocket.assign(old_pocket)
 	press(KEY_E)

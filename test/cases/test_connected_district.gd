@@ -85,6 +85,8 @@ func run() -> void:
 	home.state.account = 2000
 	home.state.car_power = 300
 	home.use_hotspot("gear")
+	# This traversal covers every link, including the high-radiation streets.
+	home.gear_page().root3840.get_node("SuitHeavyBtn").pressed.emit()
 	home.confirm_departure()
 	await process_frame
 	game = home.surface_block

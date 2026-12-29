@@ -3,6 +3,7 @@ extends "res://scripts/surface_block.gd"
 
 signal station_confirmation_requested(station: String, message: String, picture: Texture2D)
 signal map_cell_entered(display_name: String)
+signal zone_requested(marker: Node2D)
 
 const SoundEvents = preload("res://scripts/core/sound_events.gd")
 const STEP_BANK = preload("res://scripts/core/sound_bank.gd").EVENTS
@@ -21,6 +22,7 @@ var passages: Dictionary = {}
 var map_positions: Dictionary = {}
 var garage_entries: Dictionary = {}
 var room_keys: Dictionary = {}
+var vehicle_ids := {}
 var loot_slots: Dictionary = {}
 var loot_pieces: Array[Piece] = []
 var drop_slots: Array[int] = []
@@ -68,6 +70,7 @@ func setup(owner_state: RefCounted, ui_font: Font) -> void:
 	LOOT.clear()
 	state.trip_loot.clear()
 	state.trip_loot_keys.clear()
+	state.vehicle_totals.clear()
 	for scene in district.streets:
 		if scene != null:
 			register_street(scene)
@@ -141,23 +144,40 @@ func register_street(scene: PackedScene) -> void:
 			garage_entries[piece] = garage
 			if not room_pieces.has(garage):
 				var garage_id := garage.street_id if not garage.street_id.is_empty() else str(street.get_path_to(garage))
-				register_area(garage, id + "/garage/" + garage_id)
+				register_area(garage, id + "/garage/" + garage_id, street)
 
-func register_area(room: Street, key: String) -> void:
+func register_area(room: Street, key: String, parent_street: Street = null) -> void:
 	room_keys[room] = key
 	var found: Array[Piece] = []
 	find_pieces(room, found)
 	room_pieces[room] = found
 	enemies_by_room[room] = []
+	var radiation := 1
+	for source: Piece in room_pieces.get(parent_street, found):
+		if source.kind == Piece.Kind.STATION:
+			radiation = maxi(radiation, Rail.station_info(source.station_name).radiation)
+	var special_ids := {}
 	for piece in found:
 		var id := key + "/" + piece_key(room, piece)
 		match piece.kind:
+			Piece.Kind.VEHICLE:
+				var car_id := "street/" + id
+				if state.vehicle_totals.has(car_id):
+					car_id += "/" + str(room.get_path_to(piece))
+				vehicle_ids[piece] = car_id
+				state.vehicle_totals[car_id] = piece.vehicle_parts.duplicate()
 			Piece.Kind.PICKUP:
+				var special := piece.special_loot and not piece.story_pickup
+				if special:
+					if special_ids.has(id): id += "/" + str(room.get_path_to(piece))
+					special_ids[id] = true
 				var available: bool = state.station_roll(id, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
 				if piece.story_pickup:
 					available = available and story_available.is_valid() and story_available.call("pickup/" + piece.item_kind)
+				if special and available:
+					piece.item_kind = LootTable.special_pickup(state, piece, id, radiation)
 				loot_slots[piece] = LOOT.size()
-				add_loot(piece, {"id": id}, piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
+				add_loot(piece, {"id": id, "special": special}, piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
 			Piece.Kind.CABINET:
 				cabinet_ids[piece] = id
 				var choices: Array = []
@@ -181,7 +201,7 @@ func set_garage_child_visible(shown: bool) -> void:
 func add_loot(piece: Piece, point: Dictionary, item: String) -> void:
 	loot_pieces.append(piece)
 	LOOT.append(point)
-	state.trip_loot_keys.append("street-loot/" + point.id)
+	state.trip_loot_keys.append(("street-special/" if point.get("special", false) else "street-loot/") + point.id)
 	state.trip_loot.append(item)
 
 func drop_cargo(selection: Dictionary) -> bool:
@@ -538,10 +558,25 @@ func refresh_outlines() -> void:
 			piece.set_interaction_highlighted(false)
 	outlined_pieces = current
 
+func zone_key(marker: Node2D) -> String:
+	var room := active_area()
+	var key: String = marker.stable_id if not marker.stable_id.is_empty() else str(room.get_path_to(marker))
+	return "zone/" + str(room_keys[room]) + "/" + key
+
+func on_surface_pickup(slot: int, kind: String) -> void:
+	if not is_inside_tree() or slot < 0 or slot >= loot_pieces.size(): return
+	var piece: Piece = loot_pieces[slot]
+	if not belongs_here(piece): return
+	for marker in get_tree().get_nodes_in_group("metro_story_zones"):
+		if marker.trigger_mode != marker.Mode.PICKUP or story_distance(marker) == INF: continue
+		if not marker.pickup_kind.is_empty() and marker.pickup_kind != kind: continue
+		if absf(marker.to_local(piece.global_position).x) <= marker.radius:
+			zone_requested.emit(marker)
+
 func story_distance(marker: Node2D) -> float:
 	if not is_instance_valid(current_street) or not marker.is_visible_in_tree() or not belongs_here(marker):
 		return INF
-	return absf(player_x - current_street.to_local(marker.global_position).x)
+	return absf(marker.to_local(current_street.to_global(Vector2(player_x, floor_in_street()))).x)
 
 func interaction() -> Dictionary:
 	if interactions_blocked(): return {}
@@ -589,16 +624,16 @@ func interaction() -> Dictionary:
 		for marker in get_tree().get_nodes_in_group("metro_story_zones"):
 			if not marker.require_interact: continue
 			var proximity := story_distance(marker)
-			if proximity <= marker.radius and proximity < distance and story_available.call(marker.event_name):
+			if proximity <= marker.radius and proximity < distance and story_available.call(marker):
 				distance = proximity
-				result = {"story_event": marker.event_name, "caption": marker.interaction_caption}
+				result = {"story_event": marker.event_name, "zone": marker, "caption": marker.interaction_caption}
 	return result
 
 func interact() -> void:
 	var selected := interaction()
 	if selected.is_empty(): return
 	if selected.has("story_event"):
-		state.story_event.emit(selected.story_event)
+		zone_requested.emit(selected.zone)
 		moved.emit()
 		return
 	var piece: Piece = selected.piece
@@ -654,13 +689,18 @@ func interact() -> void:
 	moved.emit()
 
 func vehicle_key(piece: Piece) -> String:
-	var area := active_area()
-	return "street/" + str(room_keys[area]) + "/" + piece_key(area, piece)
+	return vehicle_ids.get(piece, "")
 
 func nearby_vehicle() -> String:
+	var nearest := ""
+	var distance := INF
 	for piece: Piece in room_pieces.get(active_area(), []):
-		if piece.kind == Piece.Kind.VEHICLE and in_reach(piece): return vehicle_key(piece)
-	return ""
+		if piece.kind != Piece.Kind.VEHICLE or not in_reach(piece): continue
+		var dx := absf(player_x - piece.area_bounds(current_street, "Interaction/Shape").get_center().x)
+		if dx < distance:
+			distance = dx
+			nearest = vehicle_key(piece)
+	return nearest
 
 func cell() -> Vector2i:
 	return Vector2i.ZERO

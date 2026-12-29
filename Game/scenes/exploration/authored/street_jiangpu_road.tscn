@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/special_pickup.tscn" id="special"]
 [ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="1_xuu3v"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clouds.svg" id="2_tesje"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/distant_flats.svg" id="3_e71j8"]
@@ -7,7 +8,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/kerb.svg" id="5_b3tme"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage.tscn" id="6_j8s42"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/basement.svg" id="7_krhcu"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/salvage_car.svg" id="8_gyg55"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/arrow_box.svg" id="9_mu0su"]
 [ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="10_27y2p"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="11_ply57"]
@@ -149,10 +149,6 @@ texture = ExtResource("7_krhcu")
 
 [node name="灯光" parent="Middle/地库/Middle" index="1"]
 visible = false
-
-[node name="Art" parent="Middle/地库/Middle/汽车" index="0"]
-position = Vector2(-167, -128)
-texture = ExtResource("8_gyg55")
 
 [node name="饮用水" parent="Middle/地库/Middle" index="3"]
 position = Vector2(1602, 399)
@@ -588,6 +584,10 @@ scale = Vector2(1, 0.99387234)
 [node name="Art" parent="Middle/障碍物" index="0"]
 position = Vector2(0, -272)
 texture = ExtResource("41_4j31s")
+
+[node name="特殊物资" parent="Middle" instance=ExtResource("special")]
+position = Vector2(2640, 874)
+stable_id = "special_01"
 
 [node name="路边饮用水" parent="Middle" unique_id=906836499 instance=ExtResource("11_ply57")]
 position = Vector2(910, 874)

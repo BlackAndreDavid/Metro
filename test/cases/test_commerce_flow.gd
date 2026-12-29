@@ -67,7 +67,41 @@ func _locker_id(state, kind: String) -> int:
 	return -1
 
 
+func check_station_quotes() -> void:
+	var state = preload("res://scripts/cabin_state.gd").new()
+	state.world_seed = 20261229
+	state.account = 1000.0
+	state.locker.clear()
+	for station in state.Markets.STATION_OVERRIDES:
+		var goods: Dictionary = state.Markets.ESSENTIALS.merged(state.Markets.profile(station).stock)
+		var demand: Dictionary = state.Markets.demand(station)
+		for kind in goods:
+			if not demand.has(kind): continue
+			for day in range(1, 31):
+				state.day = day
+				var ask: Dictionary = state.market_offer("stock", kind, station)
+				var bid: Dictionary = state.market_offer("demand", kind, station)
+				check(ask.price > bid.price, "%s %s day %d cannot profit on an immediate resale" % [station, kind, day])
+	state.station = "同济大学"
+	var balance: float = state.account
+	var buy: Dictionary = state.commit_container_trade(["circuit"], [])
+	check(buy.problem.is_empty() and state.locker.size() == 1, "buy a circuit into the locker")
+	if not state.locker.is_empty():
+		var sale: Dictionary = state.commit_container_trade([], [state.locker[0].id])
+		check(sale.problem.is_empty() and state.account < balance and state.locker.is_empty(), "same-station circuit resale loses the spread")
+	state.station = "抚顺路"
+	for kind in ["copper", "tools", "circuit", "controller", "powercore", "bolts", "tire", "steel_plate"]:
+		var bid: Dictionary = state.market_offer("demand", kind)
+		check(not bid.is_empty() and bid.price > 0 and bid.remaining > 0, "Fushun buys " + kind)
+		if bid.is_empty(): continue
+		check(state.add_supply(kind, "locker"), "seed loot to sell " + kind)
+		var sale: Dictionary = state.commit_container_trade([], [state.locker[0].id])
+		check(sale.problem.is_empty() and is_equal_approx(sale.sell_total, bid.price)
+			and state.market_offer("demand", kind).remaining == bid.remaining - 1, "Fushun pays and applies daily limit for " + kind)
+
+
 func run() -> void:
+	check_station_quotes()
 	var capture_dir := OS.get_environment("METRO_CAPTURE_DIR")
 	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()

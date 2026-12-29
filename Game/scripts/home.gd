@@ -383,7 +383,7 @@ func use_hotspot(kind: String) -> void:
 			state.sync_carried_tools()
 			show_gear()
 		"news":
-			show_computer()
+			show_news()
 
 func show_bag() -> void:
 	if _is_live_psd_cabin():
@@ -679,6 +679,8 @@ func _after_map(message := "") -> void:
 func show_news() -> void:
 	ensure_map_scene()
 	map_scene.enter("", true)
+	if screen == "cabin" and map_scene.screen == "news" and story.active_id == "B10News":
+		state.mark_story("news_read")
 
 func show_computer() -> void:
 	SoundEvents.play("terminal_boot")
@@ -952,7 +954,9 @@ func show_vehicle(vehicle_id: String) -> void:
 			var caption_right := "已拆除" if taken else "缺少扳手" if not equipped else "需汽修 %d 级" % required if state.auto_repair_level < required else "拆下并收纳"
 			var dimensions := state.footprint(kind)
 			plate(frame, Rect2(19, y, 451, 39), Color("2e283e"), BORDER)
-			label(frame, "%s   %d×%d 格" % [state.item_name(kind), dimensions.x, dimensions.y], Rect2(29, y, 250, 39), 15, state.rarity_color(kind) if not taken else MUTED)
+			var remaining := state.vehicle_remaining(vehicle_id, kind)
+			var total := state.vehicle_capacity(vehicle_id, kind)
+			label(frame, "%s  %d/%d   %d×%d 格" % [state.item_name(kind), remaining, total, dimensions.x, dimensions.y], Rect2(29, y, 277, 39), 15, state.rarity_color(kind) if not taken else MUTED)
 			var button := action(frame, caption_right, Rect2(315, y + 3, 148, 33), take_vehicle_part.bind(vehicle_id, kind))
 			button.disabled = not equipped or taken or state.auto_repair_level < required
 			y += 43

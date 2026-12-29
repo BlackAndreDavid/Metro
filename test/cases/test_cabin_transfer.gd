@@ -311,7 +311,7 @@ func check_flashlight() -> void:
 	var vehicle: String = street.nearby_vehicle()
 	if is_instance_valid(home.vehicle_panel):
 		home.take_vehicle_part(vehicle,"bolts")
-		check(state.supply_count("bolts")==1 and state.vehicle_part_taken(vehicle,"bolts"),"garage salvage transfers one real part")
+		check(state.supply_count("bolts")==1 and state.vehicle_remaining(vehicle,"bolts") == 9,"garage salvage transfers one real part")
 	await key(KEY_2)
 	check(not is_instance_valid(home.vehicle_panel),"second press closes vehicle")
 	var absent = state.find_entry("pocket",wrench.id)

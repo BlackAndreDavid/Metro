@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/kerb.svg" id="5_21dix"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage.tscn" id="6_mpksk"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/basement.svg" id="7_hcjfb"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/salvage_car.svg" id="8_r1xxi"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/arrow_box.svg" id="9_wq2qw"]
 [ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="10_6jh00"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/classrooms.svg" id="11_br1nr"]
@@ -148,10 +147,6 @@ texture = ExtResource("7_hcjfb")
 
 [node name="灯光" parent="Middle/地库/Middle" index="1"]
 visible = false
-
-[node name="Art" parent="Middle/地库/Middle/汽车" index="0"]
-position = Vector2(-167, -128)
-texture = ExtResource("8_r1xxi")
 
 [node name="饮用水" parent="Middle/地库/Middle" index="3"]
 position = Vector2(1602, 399)

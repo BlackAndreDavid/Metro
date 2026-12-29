@@ -309,6 +309,7 @@ func _build_hotspots() -> void:
 
 	# Overlapping smaller hotspots (laptop, bag) come AFTER larger ones (main_door) for clean z-order hit testing
 	var specs := [
+		["news", func(): home.use_hotspot("news")],
 		["wall_screen", func(): home.show_skills("")],
 		["main_door", func(): home.use_hotspot("gear")],
 		["trade_window", func(): home.use_hotspot("trade")],
@@ -322,9 +323,9 @@ func _build_hotspots() -> void:
 	for spec in specs:
 		var key: String = spec[0]
 		var cb: Callable = spec[1]
-		if not hits.has(key):
+		if key != "news" and not hits.has(key):
 			continue
-		var hr := _rect_from(hits[key])
+		var hr := _left_clip.get_rect() if key == "news" else _rect_from(hits[key])
 
 		if hlabels.has(key):
 			var hl_meta: Dictionary = hlabels[key]

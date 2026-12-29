@@ -28,6 +28,7 @@ var connector_layer: Control
 var screen := "map"
 var selected_station := ""
 var active := false
+var cabin_news := false
 var _source: WeakRef
 var _resume: Callable
 var _previous_scene: Node
@@ -101,6 +102,7 @@ func enter(destination: String = "", news_first: bool = false) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	active = true
 	selected_station = destination
+	cabin_news = news_first and source.screen == "cabin"
 	show()
 	if news_first:
 		show_news()
@@ -150,10 +152,15 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if is_instance_valid(emergency_panel):
 			_close_emergency()
 		elif screen == "news":
-			show_map()
+			close_news()
 		else:
 			exit()
 		get_viewport().set_input_as_handled()
+
+
+func close_news() -> void:
+	if cabin_news: exit()
+	else: show_map()
 
 
 func show_news() -> void:
@@ -165,7 +172,7 @@ func show_news() -> void:
 	card.name = "NewsCard"
 	var title_lbl := label(card, "当日新闻", Rect2(28, 20, 430, 48), 30)
 	title_lbl.add_theme_font_override("font", font_bold)
-	var close_btn := action(card, "关闭", Rect2(550, 25, 66, 36), show_map)
+	var close_btn := action(card, "关闭", Rect2(550, 25, 66, 36), close_news)
 	close_btn.add_theme_font_override("font", font_bold)
 	var date_lbl := label(card, "%s    地面天气 · %s" % [state.date_text(), state.weather()], Rect2(28, 75, 522, 25), 16, MINT)
 	date_lbl.add_theme_font_override("font", font_medium)

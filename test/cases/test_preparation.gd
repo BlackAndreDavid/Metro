@@ -44,7 +44,7 @@ func check_tool_slots()->void:
 	check(not s.salvage_vehicle_part("test","bolts").is_empty(),"wrench does not bypass training")
 	s.auto_repair_level=1
 	check(s.salvage_vehicle_part("test","bolts").is_empty() and s.supply_count("bolts")==1,"trained player can use a wrench in bag")
-	check(not s.salvage_vehicle_part("test","bolts").is_empty() and not s.salvage_vehicle_part("test","engine").is_empty(),"duplicate and advanced parts remain locked")
+	check(s.salvage_vehicle_part("test","bolts").is_empty() and s.vehicle_remaining("test","bolts")==8 and not s.salvage_vehicle_part("test","engine").is_empty(),"second bolt available while advanced parts remain locked")
 	check(s.equip_wrench().is_empty() and s.item_rect(s.find_entry("pocket",tool.id))==Rect2i(1,0,3,1),"shortcut equips horizontally")
 	check(s.salvage_vehicle_part("test","tire").is_empty(),"slotted wrench permits trained salvage")
 	s.end_trip()

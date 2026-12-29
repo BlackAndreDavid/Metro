@@ -28,6 +28,8 @@ func configure(home: Control) -> void:
 	$StreetFrame/SurfaceBlock.map_cell_entered.connect(show_cell_name)
 	if home.story:
 		$StreetFrame/SurfaceBlock.story_available = home.story.can_play_surface_event
+		$StreetFrame/SurfaceBlock.zone_requested.connect(home.story.notify_zone)
+		home.state.surface_pickup.connect($StreetFrame/SurfaceBlock.on_surface_pickup)
 	$StreetFrame/SurfaceBlock.setup(home.state, home.font)
 	$StreetFrame/SurfaceBlock.pickup_requested.connect(home.pick_up_surface_item)
 	$StreetFrame/SurfaceBlock.extraction_requested.connect(home.extract_from_block)

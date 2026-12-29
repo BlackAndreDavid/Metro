@@ -109,7 +109,8 @@ def main():
 
     def drag_item(query, item_id, x, y, **options):
         search_items(query)
-        card = "document.querySelector('#streetPickupList [data-pickup-id=" + item_id + "]')"
+        selector = "data-piece=vehicle" if item_id == "vehicle" else "data-pickup-id=" + item_id
+        card = "document.querySelector('#streetPickupList [" + selector + "]')"
         assert js("!!" + card), query
         js(card + ".scrollIntoView({block:'nearest'})")
         QTest.qWait(80)
@@ -221,16 +222,77 @@ def main():
         js("$('streetEntrance').click()")
         assert js("!selectedStreetNode().can_add && !EditorSession.hasChanges()")
         # Every non-deleted item can be placed by hand, including entries excluded from random loot.
-        palette = "Array.from(document.querySelectorAll('#streetPickupList button'),b=>b.dataset.pickupId)"
+        palette = "Array.from(document.querySelectorAll('#streetPickupList [data-pickup-id]'),b=>b.dataset.pickupId)"
         available = js("S.project.items.filter(v=>!v.deleted).map(v=>v.runtime_id||v.id)")
         assert js(palette) == available
-        assert js("$('streetPickupCount').textContent") == str(len(available))
+        assert js("$('streetPickupCount').textContent") == str(len(available)+1)
         reserved = js("S.project.items.filter(v=>!v.deleted&&v.enabled===false).map(v=>v.runtime_id||v.id)")
         search_items("预留")
         assert js(palette) == reserved
-        assert js("$('streetPickupCount').textContent") == f"{len(reserved)} / {len(available)}"
+        assert js("$('streetPickupCount').textContent") == f"{len(reserved)} / {len(available)+1}"
         search_items("")
         capture("pickup-list.png")
+        # Cars use the same pointer and floor snapping, without becoming inventory items.
+        wait("document.querySelector('#streetPickupList [data-piece=vehicle] img')?.naturalWidth > 0")
+        assert js("document.querySelector('#streetPickupList [data-piece=vehicle] img').src.includes('salvage_car.svg')")
+        drag_item("汽车", "vehicle", 1100, 800, cancel=True)
+        assert not js("EditorSession.hasChanges()")
+        drag_item("车辆", "vehicle", 1100, 780, preview="vehicle-drag.png")
+        car = js("selectedStreetNode()")
+        assert car["pending"] and car["kind"] == "VEHICLE" and car["parent"] == "Middle"
+        assert "item_kind" not in car["fields"] and car["fields"]["vehicle_parts"]["bolts"] == 10
+        assert abs(car["fields"]["position"][0]-1100)<2 and car["fields"]["position"][1]==874
+        car_image = "Array.from(document.querySelectorAll('#streetCanvas [data-node] image')).find(el=>el.closest('[data-node]').dataset.node===StreetEditor.selected)"
+        assert js(car_image + ".getAttribute('href').includes('salvage_car.svg')")
+        assert js("""(()=>{const hit = Array.from(document.querySelectorAll('#streetCanvas rect.street-hit'))
+            .find(el => el.dataset.node === StreetEditor.selected);
+            return hit && ['x','y','width','height'].map(key => Number(hit.getAttribute(key)));})()""") == [-85,-120,170,120]
+        shortcut()
+        assert not js("EditorSession.hasChanges()")
+        shortcut(Qt.Key.Key_Y)
+        assert js("selectedStreetNode().kind==='VEHICLE' && !!"+car_image)
+        drag_from(car_image,40)
+        assert js("selectedStreetNode().fields.position[0]>1180 && StreetEditor.changes.length===1")
+        js("""(()=>{const field=document.querySelector('[data-street-field="vehicle_parts.bolts"]');
+               field.value=6;field.dispatchEvent(new Event('change',{bubbles:true}))})()""")
+        car = js("selectedStreetNode()")
+        assert car["fields"]["vehicle_parts"]["bolts"]==6
+        capture("vehicle-placed.png")
+        js("$('streetFit').click()")
+        drag_item("car","vehicle",2700,1275)
+        second = js("selectedStreetNode()")
+        assert second["parent"]=="Middle/地库/Middle" and second["fields"]["position"][1]==375
+        assert second["fields"]["vehicle_parts"]["bolts"]==10
+        js("$('streetRemove').click()")
+        assert js("StreetEditor.changes.length===1")
+        shortcut()
+        assert js("StreetEditor.changes.length===2")
+        shortcut(Qt.Key.Key_S)
+        wait("!EditorSession.busy && !EditorSession.hasChanges()")
+        saved_cars=editor.street_scene('四平路')['nodes']
+        garage_car = "Middle/地库/Middle/汽车"
+        saved_nodes = {n["path"]: n for n in saved_cars}
+        garage_art = saved_nodes[garage_car + "/Art"]["fields"]
+        assert garage_art["texture"].endswith("/yangpu/salvage_car.svg")
+        car_ids=set()
+        for draft in [car,second]:
+            real=next(n for n in saved_cars if n["path"]==draft["path"])
+            assert real["kind"]=="VEHICLE" and real["stable_id"]
+            assert real["fields"]["vehicle_parts"]==draft["fields"]["vehicle_parts"]
+            assert any(n["path"]==real["path"]+"/Interaction/Shape" and n.get("bounds") for n in saved_cars)
+            for child in ("/Art", "/Interaction", "/Interaction/Shape", "/Arrival"):
+                original = saved_nodes[garage_car + child]
+                placed = saved_nodes[real["path"] + child]
+                assert placed["fields"] == original["fields"] and placed.get("bounds") == original.get("bounds")
+            car_ids.add(real["stable_id"])
+        assert len(car_ids)==2
+        js("$('streetEntrance').click()")
+        js("selectStreetNode("+json.dumps(car["path"])+")")
+        drag_from("Array.from(document.querySelectorAll('#streetCanvas [data-node] image')).find(el=>el.closest('[data-node]').dataset.node===StreetEditor.selected+'/Art')",30)
+        assert js("selectedStreetNode().kind==='VEHICLE' && StreetEditor.changes[0].path===StreetEditor.selected")
+        shortcut()
+        assert not js("EditorSession.hasChanges()")
+        print("VEHICLE_DRAG_OK",flush=True)
         drag_item("螺丝", "bolts", 1100, 800, cancel=True)
         drag_item("螺丝", "bolts", -300, 760)
         assert not js("EditorSession.hasChanges()")

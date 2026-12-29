@@ -15,9 +15,11 @@ const BACK_ARROW = preload("res://assets/textures/authored/street/link_back.png"
 @export var kind: Kind = Kind.DECORATION:
 	set(value):
 		kind = value
+		if kind == Kind.VEHICLE and vehicle_parts.is_empty():
+			vehicle_parts = preload("res://scripts/auto_repair.gd").DEFAULT_PARTS.duplicate()
 		notify_property_list_changed()
 @export var title := ""
-## 每个拾取点用独立编号。留空时用场景节点路径。
+## 每辆车和每个拾取点用独立编号。留空时用场景节点路径。
 @export var stable_id := ""
 @export var pair_id := ""
 @export var other_street_id := ""
@@ -36,6 +38,14 @@ const BACK_ARROW = preload("res://assets/textures/authored/street/link_back.png"
 @export_range(0.0, 1.0, 0.01) var spawn_chance := 1.0
 @export_range(1, 16) var loot_rolls := 1
 @export var loot_weights: Dictionary[String, float] = {}
+## 单辆汽车各零件的初始数量。设为 0 可放置已缺件的车。
+@export var vehicle_parts: Dictionary = {}
+## 地面物资按所在街区的辐射等级抽取。剧情拾取物始终使用固定物品。
+@export var special_loot := false
+@export_range(0, 100, 0.1) var red_low := 0.0
+@export_range(0, 100, 0.1) var red_medium := 3.0
+@export_range(0, 100, 0.1) var red_high := 20.0
+@export var red_weights: Dictionary[String, float] = {"powercore": 1.0, "controller": 1.0}
 @export var enemy_id := "mutant_rat"
 @export_enum("朝左:-1", "朝右:1") var initial_facing := -1
 @export var character_id := "mechanic"
@@ -110,7 +120,9 @@ func _validate_property(property: Dictionary) -> void:
 	var kinds := {"pair_id": [Kind.LINK], "other_street_id": [Kind.LINK], "link_prompt": [Kind.LINK], "link_art_direction": [Kind.LINK], "exit_landing": [Kind.GARAGE_EXIT],
 		"station_name": [Kind.STATION], "station_message": [Kind.STATION], "station_picture": [Kind.STATION],
 		"garage_path": [Kind.GARAGE_ENTRY], "item_kind": [Kind.PICKUP], "spawn_chance": [Kind.PICKUP, Kind.CABINET],
-		"story_pickup": [Kind.PICKUP],
+		"story_pickup": [Kind.PICKUP], "vehicle_parts": [Kind.VEHICLE],
+		"special_loot": [Kind.PICKUP], "red_low": [Kind.PICKUP], "red_medium": [Kind.PICKUP],
+		"red_high": [Kind.PICKUP], "red_weights": [Kind.PICKUP],
 		"loot_rolls": [Kind.PICKUP, Kind.CABINET], "loot_weights": [Kind.PICKUP, Kind.CABINET],
 		"enemy_id": [Kind.ENEMY], "initial_facing": [Kind.ENEMY], "character_id": [Kind.NPC],
 		"interior_walk": [Kind.BUILDING], "room_light": [Kind.BUILDING], "preview_interior": [Kind.BUILDING]}

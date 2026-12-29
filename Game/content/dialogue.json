@@ -4,6 +4,15 @@
   "autoSeconds": 2.1,
   "events": [
     {
+      "id": "PackFull",
+      "trigger": "small_bag_full",
+      "none": [
+        "pack_hint_seen"
+      ],
+      "priority": 35,
+      "once": true
+    },
+    {
       "id": "A01",
       "trigger": "cabin",
       "priority": 50,
@@ -791,7 +800,7 @@
         },
         {
           "character": "small_a",
-          "text": "没事多看看电脑上的新闻。"
+          "text": "没事多看看车上左上角的新闻。"
         },
         {
           "character": "player",
@@ -805,6 +814,39 @@
       "next": "B11",
       "wait": "at_tongji",
       "guide": "导航选同济大学站，开车过去"
+    },
+    "B10News": {
+      "title": "查看当日新闻",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "system",
+          "text": "点击查看当日新闻"
+        }
+      ],
+      "guide_only": true,
+      "wait": "news_read",
+      "guide": "点击查看当日新闻",
+      "focus": "news",
+      "next": "B11"
+    },
+    "PackFull": {
+      "title": "背包放不下了",
+      "style": "radio",
+      "lines": [
+        {
+          "character": "player",
+          "text": "……又放不下了。"
+        },
+        {
+          "character": "player",
+          "text": "这包也太小了吧。"
+        },
+        {
+          "character": "player",
+          "text": "回去看看哪一站有大点的背包卖好了。"
+        }
+      ]
     },
     "B11": {
       "title": "同济大学站",

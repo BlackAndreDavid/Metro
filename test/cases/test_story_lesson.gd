@@ -79,7 +79,7 @@ func run() -> void:
 	check(d.active_id=="A09" and s.story.waiting,"must actually pick up")
 	var street=home.surface_block.current_street
 	check(street.scene_file_path.ends_with("/street_siping_road.tscn"),"first outing uses the authored Siping street")
-	var water=street.get_node("Middle/路边饮用水")
+	var water=street.get_node("Middle/建筑1/Interior/饮用水")
 	var slot=home.surface_block.loot_slots[water]
 	check(s.pick_up_ground(slot),"real successful pickup")
 	await tick()
@@ -166,7 +166,29 @@ func run() -> void:
 	check(not move.disabled and move.material == null, "Tongji departure restored after switching selections")
 	home.map_scene.travel()
 	await tick()
-	check(d.active_id=="B11" and s.station=="同济大学","travel")
+	check(d.active_id=="B10News" and s.station=="同济大学","travel leads to news guide")
+	var cabin = home.view.get_node("CabinArtwork")
+	var led = cabin._hits_layer.get_node("Hit_news")
+	check(led.get_rect()==cabin._left_clip.get_rect() and d.ui.prompt.text=="点击查看当日新闻" and d.ui.cabin_frame.visible,"news guide targets ticker")
+	await tick(8)
+	var point: Vector2 = led.get_global_rect().get_center() / 3.0
+	check(root.get_visible_rect().has_point(point),"guided LED is on screen")
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	root.push_input(motion,true)
+	for pressed in [true,false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = point
+		click.global_position = point
+		root.push_input(click,true)
+	await tick()
+	check(home.map_scene.screen=="news" and s.has_story("news_read"),"LED opens daily news")
+	home.map_scene.close_news()
+	await tick()
+	check(d.active_id=="B11" and home.screen=="cabin" and not home.map_scene.active,"return directly to station lesson")
 	flush("B11")
 	check(d.active_id=="B11","old trade cannot satisfy new trade")
 	home.show_trade()

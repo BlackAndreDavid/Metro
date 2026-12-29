@@ -86,6 +86,9 @@ const STATION_OVERRIDES := {
 		"demand": {
 			"water": [5.0, 5], "ration": [7.0, 5], "item_1": [16.0, 4], "meds": [70.0, 2], "aaa": [8.0, 5],
 			"light_bulbs": [12.0, 2], "laundry_soap": [10.0, 5], "old_blanket": [24.0, 1],
+			"copper": [30.0, 3], "tools": [58.0, 2], "circuit": [90.0, 2],
+			"controller": [180.0, 1], "powercore": [190.0, 1],
+			"bolts": [8.0, 4], "tire": [18.0, 2], "steel_plate": [36.0, 2],
 		},
 	},
 	"江浦路": {
@@ -142,6 +145,14 @@ static func profile(station: String) -> Dictionary:
 		if station in STATION_GROUPS[group]:
 			return PROFILES[group]
 	return PROFILES.community
+
+# 同站既卖又收时保留拾荒收购价。基础售价至少高 1 度，再统一应用物品表和每日行情。
+static func stock_terms(station: String, kind: String) -> Array:
+	var terms: Array = ESSENTIALS.get(kind, []) if ESSENTIALS.has(kind) else profile(station).stock.get(kind, [])
+	if terms.is_empty(): return []
+	var bid: Array = demand(station).get(kind, [])
+	if bid.is_empty(): return terms
+	return [maxf(terms[0], bid[0] + 1.0), terms[1]]
 
 static func demand(station: String) -> Dictionary:
 	if STATION_OVERRIDES.has(station):

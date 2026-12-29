@@ -30,7 +30,7 @@ const RARITY := {
 const RARITY_NAMES := ["普通", "少见", "稀有", "珍稀"]
 const RARITY_COLORS := [Color("60cf98"), Color("f3ce57"), Color("ff914c"), Color("fa5864")]
 const EPOCH := "2026-07-11T00:00:00"
-const CABIN_SAVE_VERSION := 23
+const CABIN_SAVE_VERSION := 24
 const ItemCatalog = preload("res://scripts/items/item_catalog.gd")
 static var ITEM_DEFINITIONS: Dictionary = {}
 const MAX_CARRIAGES := 3
@@ -76,6 +76,9 @@ var technologies: Dictionary = {}
 var locker: Array[Dictionary] = []
 var wide_bag := false
 var collected: Dictionary = {}
+# Keep authored totals separate from permanent, per-vehicle removal counts.
+var vehicle_totals := {}
+var vehicle_removed := {}
 var gear: Dictionary = {}
 var next_id := 1
 var active_item: Dictionary = {}
@@ -88,6 +91,7 @@ var content_flags: Dictionary = {}
 # Older saves without campaign progress stay in free play.
 var story: Dictionary = {}
 signal story_event(kind: String)
+signal surface_pickup(slot: int, kind: String)
 signal quest_progress_changed
 var story_clock_ms := -1
 
@@ -493,6 +497,7 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		flashlight_drain = 0.0
 		return true
 	var pose := drop_pose(selection, target, cell)
+	var fresh_pickup := source == "ground" and not trip_drops.has(id)
 	if source == "ground" and trip_drops.has(id):
 		# Picking our own item back up must not mint a new item or replay a story trigger.
 		trip_drops.erase(id)
@@ -501,7 +506,6 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		if not collected.has(key):
 			collected[key] = []
 		collected[key].append(collection_slot(id))
-		story_event.emit("pickup/" + str(entry.kind))
 		entry = make_entry(entry.kind, cell, selection.rotated)
 	elif source != target:
 		if source == "active": active_item = {}
@@ -515,6 +519,9 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	entry.mirrored = selection.get("mirrored",entry.get("mirrored",false))
 	if source in ["backpack","pocket","active","bag","preparation"] or target in ["backpack","pocket","active","bag","preparation"]: sync_carried_tools()
 	elif trip_active and gear.get("inventory_tools",false): sync_carried_tools()
+	if fresh_pickup:
+		surface_pickup.emit(id, entry.kind)
+		story_event.emit("pickup/" + str(entry.kind))
 	return true
 
 func make_entry(kind: String, cell: Vector2i, rotated: bool) -> Dictionary:
@@ -553,8 +560,15 @@ func equip_wrench() -> String:
 		if item.kind == "wrench": return auto_place({"source":"bag", "id":item.id}, "pocket")
 	return "未携带扳手。"
 
+func vehicle_capacity(vehicle_id: String, kind: String) -> int:
+	return maxi(0, int(vehicle_totals.get(vehicle_id, AutoRepair.DEFAULT_PARTS).get(kind, 0)))
+
+func vehicle_remaining(vehicle_id: String, kind: String) -> int:
+	var taken := int(vehicle_removed.get(vehicle_id, {}).get(kind, 0))
+	return maxi(0, vehicle_capacity(vehicle_id, kind) - taken)
+
 func vehicle_part_taken(vehicle_id: String, kind: String) -> bool:
-	return kind in collected.get("vehicle/" + vehicle_id, [])
+	return vehicle_remaining(vehicle_id, kind) == 0
 
 func salvage_vehicle_part(vehicle_id: String, kind: String) -> String:
 	if not trip_active or remaining_ms() == 0:
@@ -564,24 +578,18 @@ func salvage_vehicle_part(vehicle_id: String, kind: String) -> String:
 	var level := AutoRepair.required_level(kind)
 	if level == 0 or auto_repair_level < level:
 		return "尚未掌握这项拆解。"
-	if vehicle_part_taken(vehicle_id, kind):
-		return "这辆车上的该零件已经拆过。"
+	if vehicle_id.is_empty() or vehicle_part_taken(vehicle_id, kind):
+		return "这辆车的该零件已经拆完。"
 	if not add_supply(kind, "bag"):
 		return "背包没有合适的空位。"
-	var vehicle_key := "vehicle/" + vehicle_id
-	var taken: Array = collected.get(vehicle_key, [])
-	taken.append(kind)
-	collected[vehicle_key] = taken
+	var taken: Dictionary = vehicle_removed.get(vehicle_id, {})
+	taken[kind] = int(taken.get(kind, 0)) + 1
+	vehicle_removed[vehicle_id] = taken
 	return ""
 
 func market_offer(side: String, kind: String, location: String = "", charge: int = FULL_CHARGE) -> Dictionary:
 	var market_station := station if location.is_empty() else location
-	var catalog: Dictionary
-	if side == "stock":
-		catalog = Markets.ESSENTIALS if Markets.ESSENTIALS.has(kind) else Markets.profile(market_station).stock
-	else:
-		catalog = Markets.demand(market_station)
-	var terms: Array = catalog.get(kind, [])
+	var terms: Array = Markets.stock_terms(market_station, kind) if side == "stock" else Markets.demand(market_station).get(kind, [])
 	if terms.is_empty():
 		return {}
 	var used: int = market_usage.get(market_key(market_station, side, kind), 0)
@@ -777,6 +785,8 @@ func pick_up_ground(slot: int) -> bool:
 	for target in ["bag","pocket"]:
 		var placement:=first_free_placement(kind,target,mirrored)
 		if not placement.is_empty():return place({"source":"ground","id":slot,"rotated":placement.rotated,"mirrored":mirrored},target,placement.cell)
+	if trip_active and backpack_item.get("kind") == "small_backpack" and not has_story("pack_hint_seen") and not has_story("done/PackFull"):
+		story_event.emit("small_bag_full")
 	return false
 
 func give_starter_supplies() -> void:
@@ -895,6 +905,7 @@ func recharge_battery(id: int) -> String:
 
 func next_day() -> void:
 	super.next_day()
+	collected.clear()
 	market_usage.clear()
 	charger_used.clear()
 	car_power = overnight_power()
@@ -1008,6 +1019,7 @@ func save_next_day(path: String) -> Error:
 		return ERR_BUSY
 	var data := save_data()
 	data.day = day + 1
+	data.daily_special = []
 	data.charger_used = {}
 	data.car_power = overnight_power()
 	data.merge(survival_after_day(), true)
@@ -1016,7 +1028,6 @@ func save_next_day(path: String) -> Error:
 		return err
 	next_day()
 	restore_vitals(data)
-	collected.clear()
 	return OK
 
 func save_current(path: String) -> Error:
@@ -1035,6 +1046,8 @@ func save_data() -> Dictionary:
 		"car_power": car_power, "world_seed": world_seed, "charger_used": charger_used,
 		"auto_repair_level": auto_repair_level,
 		"story": story.duplicate(true),
+		"vehicle_removed": vehicle_removed.duplicate(true),
+		"daily_special": collected.keys().filter(func(id): return str(id).begins_with("street-special/")),
 		"content_flags": content_flags.duplicate(true),
 		"carriage_count": carriage_count,
 	}
@@ -1121,6 +1134,15 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 		if not progress[key] is String and not progress[key] is bool and not valid_index(progress[key], 0, 10000000): return false
 	if version >= 3 and not valid_car_state(data):
 		return false
+	var removed: Variant = data.get("vehicle_removed", {})
+	var daily: Variant = data.get("daily_special", [])
+	if not removed is Dictionary or not daily is Array: return false
+	for id in removed:
+		if not id is String or id.is_empty() or not removed[id] is Dictionary: return false
+		for part in removed[id]:
+			if not AutoRepair.DEFAULT_PARTS.has(part) or not valid_index(removed[id][part], 0, 100000): return false
+	for id in daily:
+		if not id is String or not id.begins_with("street-special/"): return false
 	if not valid_index(data.get("auto_repair_level", 0), 0, AutoRepair.COURSES.size()):
 		return false
 	if version >= 4 and not valid_index(data.get("carriage_count"), 1, MAX_CARRIAGES):
@@ -1244,6 +1266,9 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	collected.clear()
 	market_usage.clear()
 	story = progress.duplicate(true)
+	vehicle_totals.clear()
+	vehicle_removed = removed.duplicate(true)
+	for id in daily: collected[id] = [0]
 	content_flags = data.get("content_flags", {}).duplicate(true) if data.get("content_flags", {}) is Dictionary else {}
 	flashlight_drain = 0.0
 	restore_vitals({} if needs_upgrade else data)

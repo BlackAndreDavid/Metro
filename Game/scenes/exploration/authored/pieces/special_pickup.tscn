@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="pickup"]
+
+[node name="特殊物资" instance=ExtResource("pickup")]
+title = "特殊物资"
+special_loot = true
+loot_weights = Dictionary[String, float]({"circuit": 1.0, "copper": 3.0, "tools": 2.0})

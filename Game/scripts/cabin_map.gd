@@ -87,7 +87,7 @@ static func station_lines(station: String) -> Array:
 	result.sort()
 	return result
 
-const RADIATION_OVERRIDES := {"抚顺路": 3, "江浦路": 3}
+const RADIATION_OVERRIDES := {"复旦大学": 3, "国权路": 2, "抚顺路": 3, "江浦路": 3}
 
 static func station_info(station: String) -> Dictionary:
 	var index := STATIONS.keys().find(station)

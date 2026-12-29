@@ -29,6 +29,8 @@ var tutorial := false
 var log_open := false
 var suspended := {}
 var seen_zones := {}
+var queued_zones := {}
+var zone_style := ""
 var early := {}
 var active_id := ""
 var enabled := false
@@ -107,6 +109,9 @@ func bind_state() -> void:
 	last_selected = ""
 	session.clear()
 	trip.clear()
+	seen_zones.clear()
+	queued_zones.clear()
+	zone_style = ""
 	pending.clear()
 	suspended.clear()
 	early.clear()
@@ -142,6 +147,7 @@ func matches(key: String) -> bool:
 		"fudan": return state.station == "复旦大学"
 		"fushun": return state.station == "抚顺路"
 		"at_tongji": return state.station == "同济大学"
+		"news_read": return page() == "cabin" and state.has_story("news_read")
 		"eligible":
 			var surface = home.surface_block
 			return is_instance_valid(surface) and surface.get("active_garage") != null \
@@ -188,7 +194,50 @@ func choose_event(trigger: String) -> Dictionary:
 			best = rule
 	return best
 
-func can_play_surface_event(trigger: String) -> bool:
+func zone_rule(marker) -> Dictionary:
+	if not enabled or not is_instance_valid(home.surface_block): return {}
+	if marker.resident_only and not state.has_story("resident"): return {}
+	if marker.required_flag != "" and not matches(marker.required_flag): return {}
+	if marker.required_item != "" and carry(marker.required_item).is_empty(): return {}
+	var key: String = home.surface_block.zone_key(marker)
+	var last := int(p.get(key, -1))
+	if (marker.frequency == 1 and last >= 0) or (marker.frequency == 2 and last == state.day): return {}
+	var best := {}
+	var registered := false
+	for original in book.events:
+		if marker.dialogue_id != "":
+			if original.id != marker.dialogue_id: continue
+		elif marker.event_name.is_empty() or (original.trigger != marker.event_name and marker.event_name not in original.get("also", [])):
+			continue
+		registered = true
+		var candidate: Dictionary = original.duplicate()
+		# An explicit per-zone frequency replaces only the global repeat limits.
+		if marker.frequency != 0:
+			candidate.erase("once")
+			candidate.erase("cooldown_days")
+		if reason(candidate).is_empty() and (best.is_empty() or candidate.priority > best.priority):
+			best = candidate
+	if not registered and book.nodes.has(marker.dialogue_id):
+		best = {"id": marker.dialogue_id, "priority": 50}
+	if best.is_empty() or not book.nodes.has(best.id) or best.id in [active_id, p.get("root", "")]: return {}
+	if marker.dialogue_id == "" and marker.frequency == 0 and marker.presentation == 0:
+		if marker.event_name in pending: return {}
+		best.source = marker.event_name
+	else:
+		if key in pending: return {}
+		best.source = key
+		best.zone_style = ["", "radio", "portrait"][marker.presentation]
+		best.priority = mini(best.priority, 59)
+	return best
+
+func notify_zone(marker) -> void:
+	var rule := zone_rule(marker)
+	if rule.is_empty(): return
+	if rule.has("zone_style"): queued_zones[rule.source] = rule
+	notify(rule.source)
+
+func can_play_surface_event(trigger: Variant) -> bool:
+	if trigger is Node2D: return not zone_rule(trigger).is_empty()
 	if not enabled or trigger in pending: return false
 	var rule := choose_event(trigger)
 	return not rule.is_empty() and rule.id != active_id
@@ -212,6 +261,7 @@ func notify(kind: String) -> void:
 	if kind in ["depart","timeout","return"]:
 		elapsed = 0
 		seen_zones.clear()
+		queued_zones.clear()
 		early.clear()
 		if kind == "return": state.mark_story("returned")
 		pending.clear()
@@ -338,12 +388,12 @@ func surface_tick(delta: float) -> void:
 		p.erase("organize")
 		show_current()
 	for marker in get_tree().get_nodes_in_group("metro_story_zones"):
-		if marker.require_interact: continue
+		if marker.trigger_mode != marker.Mode.ENTER: continue
 		if surface.story_distance(marker) > marker.radius:
 			seen_zones.erase(marker)
-		elif not seen_zones.has(marker) and can_play_surface_event(marker.event_name):
+		elif not seen_zones.has(marker) and can_play_surface_event(marker):
 			seen_zones[marker] = true
-			notify(marker.event_name)
+			notify_zone(marker)
 
 func dispatch() -> void:
 	var selected := {}
@@ -355,8 +405,9 @@ func dispatch() -> void:
 		if trigger == "shelter" and state.sheltered_ms < 0:
 			pending.erase(trigger)
 			continue
-		var rule := choose_event(trigger)
-		if rule.is_empty():
+		var rule: Dictionary = queued_zones[trigger] if queued_zones.has(trigger) else choose_event(trigger)
+		if rule.is_empty() or (queued_zones.has(trigger) and not reason(rule).is_empty()):
+			queued_zones.erase(trigger)
 			pending.erase(trigger)
 			continue
 		if selected.is_empty() or selected.priority < rule.priority:
@@ -367,18 +418,26 @@ func dispatch() -> void:
 		if source == "shelter" and tutorial and active_id in ["A09","A10"] and not ui.blocking: pass
 		elif selected.priority < 60 or ui.blocking: return
 	pending.erase(source)
+	queued_zones.erase(source)
 	begin(selected)
 
 func begin(rule: Dictionary) -> void:
 	if not book.nodes.has(rule.id): return
 	cancel()
 	p.root = rule.id
+	if rule.id == "PackFull": state.mark_story("pack_hint_seen")
+	if rule.has("zone_style"):
+		p[rule.source] = state.day
+		zone_style = rule.zone_style
 	tutorial = rule.id[0] in ["A","B"]
 	p.lesson = tutorial
 	trace = "触发 " + rule.id
 	goto_node(rule.id)
 
 func goto_node(id: String) -> void:
+	# Both the arrival event and the map lesson lead to B11.
+	if id == "B11" and not state.has_story("news_read") and not state.has_story("independent"):
+		id = "B10News"
 	if not book.nodes.has(id):
 		push_warning("剧情节点不存在 " + id)
 		cancel()
@@ -393,7 +452,7 @@ func goto_node(id: String) -> void:
 		if id == "H06":
 			state.mark_story("contact/xinru")
 			state.mark_story("chat_opened/xinru")
-	p.waiting = false
+	p.waiting = current().get("guide_only", false)
 	if not action(current().get("action",""),id): return
 	show_current()
 
@@ -455,6 +514,7 @@ func present_line(data: Dictionary, index: int) -> void:
 		if not entry.has("texture"):
 			entry.texture = character.get("portrait", "")
 		entry.merge(sentence.get("presentation", {}), true)
+		if zone_style != "": entry.style = zone_style
 		var animations: Dictionary = character.get("animations", {})
 		var animation_name: String = entry.get("animation", character.get("default_animation", ""))
 		entry.character_animation = animations.get(animation_name, {})
@@ -473,6 +533,7 @@ func present_line(data: Dictionary, index: int) -> void:
 		text = parts[-1]
 		is_player = speaker in ["你", "主角", "{阿锈}"]
 		entry.merge(data.get("overrides", {}).get(str(index), {}), true)
+		if zone_style != "": entry.style = zone_style
 	if not entry.has("speed"): entry.speed = book.charactersPerSecond
 	if entry.style == "radio" and not entry.has("auto"): entry.auto = book.autoSeconds
 	var who := str(p["阿锈"]) if is_player and p.has("阿锈") else resolve(speaker)
@@ -750,6 +811,7 @@ func cancel() -> void:
 	ui.reset()
 	for key in ["node","root","line","waiting","lesson","organize"]: p.erase(key)
 	active_id = ""
+	zone_style = ""
 	chat_contact = ""
 	tutorial = false
 	choices = []
