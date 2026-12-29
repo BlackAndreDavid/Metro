@@ -219,6 +219,7 @@ func check_flashlight() -> void:
 	var state = home.state
 	state.station = "四平路"
 	state.account = 1800
+	check(state.add_supply("wrench", "locker"), "stock a wrench for equipment and vehicle tests")
 	home.use_hotspot("gear")
 	await tick()
 	var screen = home.gear_page().root3840
@@ -480,6 +481,7 @@ func check_ground_and_scroll() -> void:
 	var s = home.state
 	s.station = "四平路"
 	s.account = 1200
+	check(s.add_supply("wrench", "locker"), "stock a wrench for scrolling")
 	var last = s.make_entry("aaa", Vector2i(11, 6), false)
 	last.charge = 37
 	s.locker.append(last)

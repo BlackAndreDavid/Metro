@@ -3,8 +3,8 @@ extends RefCounted
 const STATION := "同济大学"
 const COURSES := [
 	{"name": "基础拆装", "fee": 20, "parts": ["tire", "bolts"]},
-	{"name": "车身维修", "fee": 45, "parts": ["steel_plate"]},
-	{"name": "电气与动力", "fee": 80, "parts": ["car_battery", "engine"]},
+	{"name": "车身维修", "fee": 60, "parts": ["steel_plate"]},
+	{"name": "电气与动力", "fee": 180, "parts": ["car_battery", "engine"]},
 ]
 const DEFAULT_PARTS := {"bolts": 10, "tire": 4, "steel_plate": 4, "car_battery": 1, "engine": 1}
 const PART_NAMES := {

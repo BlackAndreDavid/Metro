@@ -140,7 +140,7 @@ func configure(owner_home: Control, message: String = "") -> void:
 	var start_hit := Helper.rect_from(_layout.get("start_hit", [1639, 1904, 580, 119]))
 	var start_lbl := add_lbl(r, "StartLbl", "出发探索", start_hit, "Bold", 72.0, 100, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	start_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var start_button := Helper.make_invisible_btn(r, "StartBtn", start_hit, func(): home.confirm_departure(), [start_lbl])
+	var start_button := Helper.make_invisible_btn(r, "StartBtn", start_hit, func(): _leave_page.call_deferred(home.confirm_departure), [start_lbl])
 	if home.has_authored_street(home.state.station):
 		var face := Polygon2D.new()
 		face.name = "StartFace"
@@ -159,7 +159,7 @@ func configure(owner_home: Control, message: String = "") -> void:
 	var back_r := Rect2(194, 118, 250, 92)
 	var back_bg := add_tex(r, "BackBadge", TEX_DIR + "badge_locker.png", back_r)
 	var back_lbl := add_lbl(r, "BackLbl", "返回", Rect2(back_r.position.x + 8, back_r.position.y + 4, back_r.size.x - 16, back_r.size.y - 8), "Medium", HINT_FONT_SIZE, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
-	Helper.make_invisible_btn(r, "BackBtn", back_r, func(): home.show_cabin(""), [back_bg, back_lbl])
+	Helper.make_invisible_btn(r, "BackBtn", back_r, func(): _leave_page.call_deferred(home.show_cabin), [back_bg, back_lbl])
 
 	_status_lbl = add_lbl(r, "StatusLbl", message, Rect2(1380, 1730, 1020, 64), "Medium", 32.0, 50, Color("f7931e"), HORIZONTAL_ALIGNMENT_CENTER)
 	home.status = _status_lbl
@@ -177,6 +177,12 @@ func configure(owner_home: Control, message: String = "") -> void:
 	dmat.set_shader_parameter("opacity_a", float(ops[0]))
 	dmat.set_shader_parameter("opacity_b", float(ops[1]))
 	da.material = dmat
+
+
+func _leave_page(action: Callable) -> void:
+	# Finish dispatching the SubViewport click and ignore extra clicks on a retired page.
+	if is_inside_tree():
+		action.call()
 
 
 func _on_equipment_clicked(_container: String, entry: Dictionary) -> void:

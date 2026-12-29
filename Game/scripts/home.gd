@@ -41,7 +41,7 @@ var wrench_button: Button
 var vehicle_panel: Control
 var home_backdrop: Control
 var settings_panel: CanvasLayer
-var settings_opened_ms := 0
+var settings_paused_clock := false
 var settings_was_paused := false
 var story_settings_hidden := false
 var focused_carriage := 0
@@ -184,6 +184,11 @@ func _input(event: InputEvent) -> void:
 		dismiss_rules()
 	elif event.keycode == KEY_ESCAPE and is_instance_valid(active_overlay_ui):
 		close_overlay_ui()
+	elif event.keycode == KEY_ESCAPE and screen == "surface":
+		# Let the open container or extraction dialog handle its own cancel first.
+		if surface_block.inspecting_container or surface_block.interacting_npc:
+			return
+		show_settings()
 	elif event.keycode == KEY_ESCAPE and screen not in ["cabin", "surface", "game_over"]:
 		show_cabin()
 	else:
@@ -412,7 +417,7 @@ func show_rules(message: String) -> void:
 		["用电与欠费", "行车每站耗 %d 度，车厢每日耗 %d 度。充电、购物和防护服租金可挂账。" % [state.travel_cost_per_stop(), state.daily_power_cost()]],
 		["限时探索", "每次出站限时 %d 秒。装备手电并装入七号电池，暗处按 1 照明。地库暂停计时，按 C 换防护服电芯。" % state.trip_limit()],
 		["防护服与撤离", "普通服租金 %d 度，高级服租金 %d 度，另付押金 %d 度。押金须用余额支付，撤离退还。超时丢失背包，押金不退。" % [state.suit_rent(false), state.suit_rent(true), state.HEAVY_DEPOSIT]],
-		["休息与存档", "点击床铺可睡到次日并保存。连续两天欠费未结清会结束本轮。"],
+		["休息与存档", "点击床铺可睡到次日并保存。%s会结束本轮。" % state.DEBT_END_REASON],
 	]
 	for index in range(rules.size()):
 		var y := 83 + index * 89
@@ -558,7 +563,7 @@ func show_rest() -> void:
 	var panel := modal("休息与存档", Rect2(340, 180, 600, 360))
 	label(panel, "醒来日期   %s" % state.date_text(1), Rect2(24, 85, 480, 34), 20, MINT)
 	var after := state.survival_after_day()
-	label(panel, "待还欠费 %s 度     结算后连续欠费 %d / 2 天" % [energy_text(state.debt), after.days_in_debt],
+	label(panel, "待还欠费 %s 度     结算后连续欠费 %d / %d 天" % [energy_text(state.debt), after.days_in_debt, state.DEBT_DAY_LIMIT],
 		Rect2(24, 145, 552, 32), 16, MUTED)
 	label(panel, "车厢每日耗电 %d 度     结算后车内剩余 %s 度" % [state.daily_power_cost(), energy_text(state.overnight_power())],
 		Rect2(24, 189, 552, 32), 16, MUTED)
@@ -1138,7 +1143,10 @@ func show_settings() -> void:
 	if is_instance_valid(home_backdrop):
 		home_backdrop.dragging = false
 	settings_panel = SETTINGS.instantiate()
-	settings_opened_ms = Time.get_ticks_msec()
+	# Only resume a clock that this panel actually paused.
+	settings_paused_clock = state.trip_active and state.sheltered_ms < 0 and state.story_clock_ms < 0
+	if settings_paused_clock:
+		state.story_pause(true)
 	settings_was_paused = get_tree().paused
 	settings_panel.closed.connect(close_settings)
 	settings_panel.return_requested.connect(return_to_menu)
@@ -1148,8 +1156,9 @@ func show_settings() -> void:
 func close_settings() -> void:
 	if not is_instance_valid(settings_panel):
 		return
-	if state.trip_active and state.story_clock_ms < 0:
-		state.trip_deadline_ms += Time.get_ticks_msec() - settings_opened_ms
+	if settings_paused_clock:
+		state.story_pause(false)
+		settings_paused_clock = false
 	get_tree().paused = settings_was_paused
 	settings_panel.queue_free()
 	settings_panel = null

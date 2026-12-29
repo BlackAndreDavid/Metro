@@ -41,7 +41,9 @@ const EXTRA_DAILY_COST := 2.0
 const CAR_CAPACITY := 500.0
 const CAR_START_POWER := 100.0
 const HEAVY_DEPOSIT := 200
-const ACCOUNT_START_POWER := 100.0
+const ACCOUNT_START_POWER := 20.0
+const DEBT_DAY_LIMIT := 3
+const DEBT_END_REASON := "连续三天欠费未结清"
 const STATION_CHARGE_CAP := 200
 const TRAVEL_COST_PER_STOP := 30
 const BATTERY_FILL_COST := 2.0
@@ -145,7 +147,7 @@ func _init() -> void:
 	backpack_item={"id":0,"kind":"small_backpack","x":0,"y":0,"rotated":false,"mirrored":false}
 	account = ACCOUNT_START_POWER
 	give_starter_supplies()
-	give_preparation_tools()
+	give_preparation_tools(true)
 	backpack_item.id=next_id;next_id+=1
 
 func date_unix(extra_days: int = 0) -> int:
@@ -1011,7 +1013,7 @@ func survival_after_day() -> Dictionary:
 		"days_in_debt": overdue_days,
 		"drank_today": false,
 		"ate_today": false,
-		"game_over_reason": "连续两天欠费未结清" if overdue_days >= 2 else "",
+		"game_over_reason": DEBT_END_REASON if overdue_days >= DEBT_DAY_LIMIT else "",
 	}
 
 func save_next_day(path: String) -> Error:
@@ -1090,7 +1092,7 @@ func valid_vitals(data: Dictionary) -> bool:
 	if not (amount is float or amount is int) or not is_finite(amount) or amount < 0:
 		return false
 	return (valid_index(data.get("installed_charge"), NO_CELL, FULL_CHARGE)
-		and valid_index(data.get("days_in_debt"), 0, 2)
+		and valid_index(data.get("days_in_debt"), 0, DEBT_DAY_LIMIT)
 		and valid_index(data.get("days_without_water"), 0, 2)
 		and valid_index(data.get("days_without_food"), 0, 3)
 		and data.get("drank_today") is bool and data.get("ate_today") is bool
@@ -1486,8 +1488,9 @@ func _restore_item(item: Dictionary, destinations: Array) -> bool:
 		return true
 	return false
 
-func give_preparation_tools() -> void:
+func give_preparation_tools(new_game := false) -> void:
 	for kind in TOOL_CAPABILITIES:
+		if new_game and kind == "wrench": continue
 		if kind in ["flashlight","wrench"]:
 			if supply_count(kind) == 0: add_supply(kind, "locker")
 		else:

@@ -21,6 +21,11 @@ var _warm_started := false
 
 
 func _ready() -> void:
+	# Godot reads the project theme before importing fonts on a clean checkout.
+	# Bind them on the shared theme once the game starts, before the first scene.
+	var project_theme: Theme = load("res://assets/ui/metro_theme.tres")
+	project_theme.default_font = preload("res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf")
+	project_theme.set_font("font", "Button", preload("res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf"))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if DisplayServer.get_name() != "headless":
 		call_deferred("start_background_preload")

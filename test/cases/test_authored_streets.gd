@@ -361,6 +361,7 @@ func run() -> void:
 	check(dialog != null and dialog.get_node("Modal/Title").text.contains(station.station_name), "station target comes from its scene instance")
 	var target: String = station.station_name
 	if dialog != null: dialog.get_node("Modal/OkBtn").pressed.emit()
+	await process_frame
 	check(home.screen == "cabin" and home.state.station == target,
 		"station confirmation returns to the selected station (%s, %s, %s)" % [home.screen, home.state.station, home.status.text if is_instance_valid(home.status) else ""])
 	home.state.station = "同济大学"
@@ -449,6 +450,7 @@ func run() -> void:
 		if Rail.station_info(station_name).radiation >= 3: home.choose_gear("heavy", true)
 		confirm = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 		confirm.pressed.emit()
+		await process_frame
 		var station_surface := home.surface_block as Native
 		var opens_copy: bool = station_surface != null and station_surface.current_street.scene_file_path.get_file() == station_scenes[station_name]
 		var message: String = home.status.text if is_instance_valid(home.status) else home.screen
@@ -460,8 +462,10 @@ func run() -> void:
 		station_surface.player_x = station_piece.area_bounds(station_surface.current_street, "Interaction/Shape").get_center().x
 		press_e()
 		dialog = home.view.get_node_or_null("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840") as Control
-		if dialog != null: dialog.get_node("Modal/OkBtn").pressed.emit()
-		check(dialog != null and home.screen == "cabin" and home.state.station == station_name,
+		var opened := dialog != null
+		if opened: dialog.get_node("Modal/OkBtn").pressed.emit()
+		await process_frame
+		check(opened and home.screen == "cabin" and home.state.station == station_name,
 			"%s station interaction returns to that station's cabin" % station_name)
 	home.state.station = "南京东路"
 	home.use_hotspot("gear")

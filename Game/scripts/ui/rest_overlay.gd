@@ -40,7 +40,7 @@ func configure(owner_home: Control) -> void:
 
 	var after: Dictionary = state.survival_after_day()
 	add_lbl(r, "DebtL", "待还欠费 %s 度" % home.energy_text(state.debt), Rect2(1358, 836, 520, 48), "Medium", 36.0, 100, COLOR_INK)
-	add_lbl(r, "DebtR", "结算后连续欠费 %d/2 天" % int(after.days_in_debt), Rect2(1900, 836, 600, 48), "Medium", 36.0, 100, COLOR_INK, HORIZONTAL_ALIGNMENT_RIGHT)
+	add_lbl(r, "DebtR", "结算后连续欠费 %d/%d 天" % [int(after.days_in_debt), state.DEBT_DAY_LIMIT], Rect2(1900, 836, 600, 48), "Medium", 36.0, 100, COLOR_INK, HORIZONTAL_ALIGNMENT_RIGHT)
 	add_lbl(r, "DateInfo", "醒来日期  %s" % state.date_text(1), Rect2(1358, 667, 1140, 48), "Medium", 36.0, 100, COLOR_INK)
 	add_lbl(r, "PowerInfo", "车厢耗电 %d 度/天 · 次日电量 %s 度" % [int(state.daily_power_cost()), home.energy_text(state.overnight_power())], Rect2(1358, 751, 1140, 48), "Medium", 36.0, 100, COLOR_INK)
 

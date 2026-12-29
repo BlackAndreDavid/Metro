@@ -74,7 +74,9 @@ Godot --display-driver x11 --rendering-method gl_compatibility --audio-driver Du
 
 新增目录的真实鼠标检查：`python test/tools/check_content_catalogs_browser.py`。同样使用隔离项目，截图输出至 `results/catalog-ui/`。
 
-旧 `test_exploration_hud.gd` 调用已移除的 `preview_shared_map()`，`test_settings_input.gd` 仍使用老版设置按钮和面板路径。这两套旧用例不能直接用于验收新版界面。
+`test_settings_input.gd` 检查全局中文字体、设置按钮、探索 Esc 的取消顺序与暂停计时，用实际鼠标事件连点整备返回、出发和撤离确认。`test_exploration_hud.gd` 使用四平路树下铜线检查室外拾取。模拟点击切页按钮后应等待一帧再检查新页面。
+
+验证首次导入时，在没有 `Game/.godot` 的独立副本中直接运行统一入口。`check_tester.py` 也会对独立副本按原项目配置导入一次。全局主题在资源扫描前只加载样式，游戏启动时由 `UiAssetCache` 设置常规体和按钮粗体。
 
 `cases/test_network_runtime.gd` 验证 JSON 地图读取、原有路线、修改连接、折点与环线及贴图加载。
 

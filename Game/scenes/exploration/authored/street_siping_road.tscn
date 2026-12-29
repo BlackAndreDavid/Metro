@@ -315,6 +315,11 @@ scale = Vector2(0.61, 0.61)
 texture = ExtResource("20_blnwr")
 centered = false
 
+[node name="柜台灯泡" parent="Middle/沿街商铺/Interior" index="4" instance=ExtResource("11_waxyj")]
+position = Vector2(-100, 0)
+stable_id = "siping_shop_bulbs"
+item_kind = "light_bulbs"
+
 [node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("21_5jvhp")]
 position = Vector2(535, 874)
 station_name = "四平路"
@@ -435,6 +440,12 @@ theme_override_font_sizes/font_size = 25
 text = "出  口"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="旧毛毯" parent="Middle/建筑1/Interior" index="3" instance=ExtResource("11_waxyj")]
+position = Vector2(-250, 0)
+stable_id = "siping_house_blanket"
+item_kind = "old_blanket"
+spawn_chance = 0.3
 
 [node name="树1" type="Sprite2D" parent="Middle" unique_id=697329359]
 position = Vector2(-244, 347)
@@ -720,9 +731,11 @@ texture_scale = 0.84
 [editable path="Middle/地库/Middle/钼钼"]
 [editable path="Middle/地库/Middle/汽车2"]
 [editable path="Middle/沿街商铺"]
+[editable path="Middle/沿街商铺/Interior/柜台灯泡"]
 [editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]
 [editable path="Middle/建筑1"]
+[editable path="Middle/建筑1/Interior/旧毛毯"]
 [editable path="Middle/障碍物"]
 [editable path="Middle/西侧路障"]
 [editable path="Middle/前往同济大学"]

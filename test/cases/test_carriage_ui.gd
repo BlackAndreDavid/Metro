@@ -72,6 +72,7 @@ func run() -> void:
 	var rest: Control = home.active_overlay_ui.root3840
 	check(not rest.has_node("WaterL") and not rest.has_node("FoodL") and not rest.has_node("WarnBadge"), "no meal indicators or reminders at bedtime")
 	check(rest.has_node("PowerInfo") and rest.has_node("DebtR"), "power and debt settlement remain visible")
+	check(rest.get_node("DebtR").text.contains("0/3"), "rest preview shows the three-day debt limit")
 	if not capture_dir.is_empty():
 		await process_frame
 		root.get_texture().get_image().save_png(capture_dir.path_join("rest-clean.png"))
@@ -96,13 +97,26 @@ func run() -> void:
 	var old_slot := reopened.save_data()
 	old_slot.merge({"days_without_water": 2, "days_without_food": 3, "game_over_reason": "连续两天未喝水、连续三天未进食"}, true)
 	check(reopened.write_save(save_path, old_slot) == OK and isolated.load_cabin(save_path, isolated.Rail.STATIONS.keys()), "loads v20 hunger and thirst save")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	check(isolated.game_over_reason.is_empty() and isolated.days_without_water == 0 and isolated.days_without_food == 0, "loading an old slot clears hunger and thirst penalties")
 	isolated.debt = 3.0
-	isolated.days_in_debt = 1
-	var overdue: String = isolated.survival_after_day().game_over_reason
-	isolated.restore_vitals({"game_over_reason": "连续两天未喝水、" + overdue})
-	check(not overdue.is_empty() and isolated.game_over_reason == overdue, "current and old debt penalties survive")
+	for night in [1, 2]:
+		check(isolated.save_next_day(save_path) == OK and isolated.days_in_debt == night
+			and isolated.game_over_reason.is_empty(), "unpaid night %d still allows play" % night)
+	check(reopened.load_cabin(save_path, isolated.Rail.STATIONS.keys()) and reopened.days_in_debt == 2
+		and reopened.debt == 3.0 and reopened.game_over_reason.is_empty(), "reload before the final unpaid night")
+	reopened.debt = 0.0
+	check(reopened.save_next_day(save_path) == OK and reopened.days_in_debt == 0
+		and reopened.game_over_reason.is_empty(), "full repayment resets the streak")
+	reopened.debt = 1.0
+	check(reopened.survival_after_day().days_in_debt == 1, "a new debt starts at one")
+	isolated.debt = 0.1
+	check(isolated.save_next_day(save_path) == OK and isolated.days_in_debt == 3
+		and isolated.game_over_reason == "连续三天欠费未结清", "any unpaid balance on night three ends the run")
+	check(reopened.load_cabin(save_path, isolated.Rail.STATIONS.keys()) and reopened.days_in_debt == 3
+		and reopened.game_over_reason == isolated.game_over_reason, "third-night game over survives reload")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	isolated.restore_vitals({"game_over_reason": "连续两天未喝水、连续两天欠费未结清"})
+	check(isolated.game_over_reason == "连续两天欠费未结清", "preserve the historical reason on an already ended save")
 
 	# Pan right to expose charging, locker, bed
 	cabin.camera_x = cabin.max_scroll_x

@@ -71,15 +71,15 @@ func run() -> void:
 	# Resume an isolated exploration for pickup and light rules.
 	home.show_cabin();home.confirm_departure();await process_frame
 	street=home.surface_block;street.set_process(false)
-	var water=street.current_street.get_node("Middle/路边饮用水")
-	var slot:int=street.loot_slots[water]
+	var pickup=street.current_street.get_node("Middle/树下铜线")
+	var slot:int=street.loot_slots[pickup]
 	check(not home.state.ground_kind(slot).is_empty(),"outdoor loose spawn has loot")
-	street.place_player(water.position.x)
+	street.place_player(pickup.position.x)
 	home.state.flashlight_on=true;street.update_interaction_visuals()
 	check(not home.state.flashlight_on and street.can_take(slot),"outdoors auto switches off flashlight and permits pickup")
-	check(street.interaction().get("piece")==water and water.visible,"the loose item uses its authored interaction")
+	check(street.interaction().get("piece")==pickup and pickup.visible,"the loose item uses its authored interaction")
 	home.pick_up_surface_item(slot);street.update_interaction_visuals()
-	check(home.state.ground_kind(slot).is_empty() and not water.visible,"loose pickup transfers once and hides sprite")
+	check(home.state.ground_kind(slot).is_empty() and not pickup.visible,"loose pickup transfers once and hides sprite")
 	var building=street.current_street.get_node("Middle/建筑1")
 	street.place_player(building.area_bounds(street.current_street,"Interaction/Shape").get_center().x)
 	street.interact()
@@ -113,6 +113,7 @@ func run() -> void:
 	home.state.car_power = home.state.CAR_CAPACITY
 	second_street.interact()
 	home.view.get_node("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840/Modal/OkBtn").pressed.emit()
+	await process_frame
 	check(home.screen == "cabin" and home.state.station == "四平路" and not home.state.trip_active,"using another portal returns to the cabin at that station")
 	home.queue_free();await process_frame
 	print("EXPLORATION_HUD: %d checks, %d failures"%[checks,failures]);if failures==0:print("EXPLORATION_HUD_OK")

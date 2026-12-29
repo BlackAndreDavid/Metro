@@ -25,6 +25,7 @@ func cargo_point(grid: Control,entry: Dictionary)->Vector2:
 	return grid.global_position+(Vector2(entry.x,entry.y)+Vector2(.5,.5))*grid.cell_size
 func check_tool_slots()->void:
 	var s:=State.new()
+	check(s.add_supply("wrench","locker"),"stock a wrench for tool slot tests")
 	var tool:Dictionary=s.locker.filter(func(e):return e.kind=="wrench")[0]
 	var lamp:Dictionary=s.locker.filter(func(e):return e.kind=="flashlight")[0]
 	var w:={"source":"locker","id":tool.id,"rotated":false}
@@ -100,7 +101,7 @@ func run()->void:
 	check_rental_and_cells()
 	check_tool_slots()
 	var state:=State.new()
-	check(state.grid_size("preparation")==State.PREPARATION and state.preparation.size()==2 and state.supply_count("flashlight")==1 and state.locker.any(func(e):return e.kind=="wrench"),"both starter tools in the shared locker")
+	check(state.grid_size("preparation")==State.PREPARATION and state.preparation.size()==2 and state.supply_count("flashlight")==1 and state.supply_count("wrench")==0,"starter lamp only, no free wrench")
 	var lamp: Dictionary = state.locker.filter(func(e):return e.kind=="flashlight")[0]
 	var aaa: Dictionary = state.entry_at("bag",Vector2i.ZERO)
 	check(state.installed_charge == state.NO_CELL and not state.carried_tools().light,"new lamp has no installed battery")
@@ -169,6 +170,7 @@ func run()->void:
 	var home=load("res://scenes/game/home.tscn").instantiate()
 	home.use_authored_cabin = false
 	root.add_child(home);await process_frame
+	check(home.state.add_supply("wrench","locker"),"stock a wrench for legacy drag and drop")
 	var stored:Dictionary=home.state.locker.filter(func(e):return e.kind=="wrench")[0]
 	home.state.auto_place({"source":"locker","id":stored.id},"preparation")
 	home.show_cabin();home.use_hotspot("gear");await process_frame

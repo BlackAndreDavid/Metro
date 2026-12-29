@@ -98,18 +98,24 @@ func confirm_station(station: String, message: String, _picture: Texture2D) -> v
 	var body := message + ("\n车厢接应耗电 %d 度。" % cost if cost > 0 else "")
 	var overlay := ConfirmOverlayScript.new()
 	overlay.name = "ConfirmExtractOverlay"
+	overlay.close_on_escape = true
 	overlay.z_index = 40
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(overlay)
 	overlay.configure(station, body)
 	controller.surface_block.interacting_npc = true
-	overlay.confirmed.connect(func() -> void:
-		controller.surface_block.interacting_npc = false
-		overlay.queue_free()
-		controller.extract_from_block(station))
+	# Extraction removes this page and its SubViewport. Finish the click first.
+	overlay.confirmed.connect(_confirm_extraction.bind(overlay, station), CONNECT_DEFERRED)
 	overlay.canceled.connect(func() -> void:
 		controller.surface_block.interacting_npc = false
 		overlay.queue_free())
+
+func _confirm_extraction(overlay: Control, station: String) -> void:
+	if not is_inside_tree() or overlay.is_queued_for_deletion():
+		return
+	controller.surface_block.interacting_npc = false
+	overlay.queue_free()
+	controller.extract_from_block(station)
 
 func show_npc(id: String) -> void:
 	controller.story.start_character_encounter(id)

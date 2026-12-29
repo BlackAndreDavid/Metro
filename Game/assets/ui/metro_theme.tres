@@ -1,8 +1,5 @@
 [gd_resource type="Theme" format=3 uid="uid://bt3r4yqdenbjx"]
 
-[ext_resource type="FontFile" uid="uid://prosufg3dbuc" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="font_bold"]
-[ext_resource type="FontFile" uid="uid://dfjgvg70bbq68" path="res://assets/fonts/HarmonyOS_Sans_SC_Regular.ttf" id="font_regular"]
-
 [sub_resource type="StyleBoxFlat" id="panel"]
 content_margin_left = 12.0
 content_margin_top = 9.0
@@ -68,13 +65,11 @@ border_width_bottom = 1
 border_color = Color(0.79, 0.61, 0.83, 1)
 
 [resource]
-default_font = ExtResource("font_regular")
 default_font_size = 17
 Button/colors/font_color = Color(0.95, 0.95, 0.96, 1)
 Button/colors/font_disabled_color = Color(0.59, 0.59, 0.61, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
 Button/colors/font_pressed_color = Color(1, 1, 1, 1)
-Button/fonts/font = ExtResource("font_bold")
 Button/styles/disabled = SubResource("panel")
 Button/styles/hover = SubResource("hover")
 Button/styles/normal = SubResource("normal")

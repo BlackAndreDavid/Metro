@@ -24,6 +24,7 @@ func tick() -> void:
 
 func check_salvage() -> void:
 	var state := State.new()
+	check(state.add_supply("wrench", "locker"), "old save owns a wrench")
 	var old := state.save_data().duplicate(true)
 	old.version = 23
 	old.erase("vehicle_removed")

@@ -43,7 +43,7 @@ func run() -> void:
 
 	# 1. Non-Tongji station locks enrollment and hints to go to Tongji University
 	home.state.station = "四平路"
-	home.state.account = 200.0
+	home.state.account = 260.0
 	home.state.auto_repair_level = 0
 	home.show_skills()
 	await process_frame
@@ -69,10 +69,10 @@ func run() -> void:
 	await _click_vp(btn1)
 	await process_frame
 	check(home.state.auto_repair_level == 1, "clicking enroll advances auto_repair_level to 1")
-	check(is_equal_approx(home.state.account, 180.0), "level 1 deducts 20度")
+	check(is_equal_approx(home.state.account, 240.0), "level 1 deducts 20度")
 	check(r.get_node("CoursesLayer/CourseBadge_1").text == "已学会", "level 1 badge switches to 已学会")
 	check(r.get_node("CoursesLayer/ThumbIcon_1") != null, "level 1 learned displays thumb icon")
-	check(r.get_node("CoursesLayer/CourseBadge_2").text == "45度", "level 2 badge displays live fee 45度")
+	check(r.get_node("CoursesLayer/CourseBadge_2").text == "60度", "level 2 badge displays live fee 60度")
 	check(r.get_node("LeftWheelsLayer/WheelLeft_1") != null, "level 1 shows wheel_l1")
 	check(r.get_node("LeftWheelsLayer/WheelConnect_12") != null, "level 1 shows axle connect 1->2")
 	check(r.get_node("LeftWheelsLayer").get_node_or_null("WheelLeft_2") == null, "level 2 wheel hidden while only available")
@@ -86,13 +86,13 @@ func run() -> void:
 	# 3. Enroll level 2 & 3
 	await _click_vp(r.get_node("CoursesLayer/EnrollBtn_2"))
 	await process_frame
-	check(home.state.auto_repair_level == 2 and is_equal_approx(home.state.account, 135.0), "level 2 deducts 45度")
+	check(home.state.auto_repair_level == 2 and is_equal_approx(home.state.account, 180.0), "level 2 deducts 60度")
 	check(r.get_node("LeftWheelsLayer/WheelLeft_2") != null and r.get_node("LeftWheelsLayer/WheelConnect_23") != null, "level 2 shows wheel_l2 and connect 2->3")
-	check(r.get_node("CoursesLayer/CourseBadge_3").text == "80度", "level 3 badge displays live fee 80度")
+	check(r.get_node("CoursesLayer/CourseBadge_3").text == "180度", "level 3 badge displays live fee 180度")
 
 	await _click_vp(r.get_node("CoursesLayer/EnrollBtn_3"))
 	await process_frame
-	check(home.state.auto_repair_level == 3 and is_equal_approx(home.state.account, 55.0), "level 3 deducts 80度")
+	check(home.state.auto_repair_level == 3 and is_zero_approx(home.state.account), "level 3 deducts 180度")
 	check(r.get_node("LeftWheelsLayer/WheelLeft_3") != null and r.get_node("CoursesLayer/ThumbIcon_3") != null, "level 3 shows wheel_l3 and thumb icon")
 
 	# 4. Return button goes back to cabin

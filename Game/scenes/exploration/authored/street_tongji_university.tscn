@@ -284,6 +284,11 @@ centered = false
 [node name="货架拾取" parent="Middle/沿街商铺/Interior" index="2"]
 item_kind = "book"
 
+[node name="柜台螺丝" parent="Middle/沿街商铺/Interior" index="4" instance=ExtResource("29_d345o")]
+position = Vector2(-100, 0)
+stable_id = "tongji_shop_bolts"
+item_kind = "bolts"
+
 [node name="地铁站" parent="Middle" unique_id=930423602 instance=ExtResource("19_si1xj")]
 position = Vector2(535, 874)
 station_name = "同济大学"
@@ -416,7 +421,11 @@ vertical_alignment = 1
 [node name="通信电路板" parent="Middle/建筑1/Interior" index="3" unique_id=931871208 instance=ExtResource("29_d345o")]
 position = Vector2(500.6, 0)
 stable_id = "object_9007e2e38842"
-item_kind = "circuit"
+item_kind = "copper"
+special_loot = true
+loot_weights = Dictionary[String, float]({"copper": 7.0, "tools": 2.0, "circuit": 1.0})
+red_medium = 0.0
+red_high = 0.0
 
 [node name="百元纸币" parent="Middle/建筑1/Interior" index="4" unique_id=1173941715 instance=ExtResource("29_d345o")]
 position = Vector2(-181.6, 0)
@@ -699,6 +708,7 @@ texture_scale = 0.84
 [editable path="Middle/地库/Middle/地库出口"]
 [editable path="Middle/地库/Middle/钼钼"]
 [editable path="Middle/沿街商铺"]
+[editable path="Middle/沿街商铺/Interior/柜台螺丝"]
 [editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]
 [editable path="Middle/建筑1"]

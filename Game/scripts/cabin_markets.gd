@@ -102,7 +102,7 @@ const STATION_OVERRIDES := {
 		"facility": "学校 · 汽修培训",
 		"stock": {"copper": [27.0, 4], "bolts": [8.0, 6], "steel_plate": [36.0, 3], "circuit": [82.0, 2], "tools": [52.0, 3], "wrench": [35.0, 2], "crowbar": [30.0, 2], "flashlight": [25.0, 2]},
 		"demand": {
-			"copper": [34.0, 4], "bolts": [10.0, 6], "steel_plate": [42.0, 3], "tire": [22.0, 3], "car_battery": [72.0, 2], "engine": [124.0, 1], "circuit": [96.0, 2], "tools": [64.0, 3], "wrench": [40.0, 2],
+			"copper": [34.0, 4], "bolts": [10.0, 4], "steel_plate": [42.0, 3], "tire": [22.0, 2], "car_battery": [72.0, 2], "engine": [124.0, 1], "circuit": [96.0, 2], "tools": [64.0, 3], "wrench": [40.0, 2],
 			"light_bulbs": [12.0, 2], "old_phone": [64.0, 1], "ram_stick": [45.0, 3],
 		},
 	},

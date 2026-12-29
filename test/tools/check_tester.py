@@ -42,16 +42,6 @@ with tempfile.TemporaryDirectory(prefix='metro-tester-') as scratch:
    log=imported.stdout+imported.stderr
    (OUTPUT/log_name).write_text(log)
    assert imported.returncode==0 and 'ERROR:' not in log,log
-  # Godot loads the custom theme before importing its fonts on a clean checkout.
-  # Bootstrap only the scratch copy, then check the original settings as well.
-  settings=game/'project.godot'
-  original=settings.read_bytes()
-  if b'theme/custom=' in original:
-   try:
-    settings.write_bytes(b''.join(line for line in original.splitlines(keepends=True) if not line.startswith(b'theme/custom=')))
-    import_project('bootstrap.log')
-   finally:
-    settings.write_bytes(original)
   import_project('import.log')
   shutil.copy2(ROOT/'test/tools/tester_runtime_driver.gd',game/'tester_runtime_driver.gd')
   game_log=(OUTPUT/'runtime.log').open('w',encoding='utf-8')
