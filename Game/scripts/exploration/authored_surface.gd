@@ -150,14 +150,26 @@ func register_area(room: Street, key: String, parent_street: Street = null) -> v
 	room_keys[room] = key
 	var found: Array[Piece] = []
 	find_pieces(room, found)
-	room_pieces[room] = found
+	room_pieces[room] = found.duplicate()
 	enemies_by_room[room] = []
 	var radiation := 1
 	for source: Piece in room_pieces.get(parent_street, found):
 		if source.kind == Piece.Kind.STATION:
 			radiation = maxi(radiation, Rail.station_info(source.station_name).radiation)
 	var special_ids := {}
+	var seen_ids := {}
 	for piece in found:
+		if piece.kind in [Piece.Kind.PICKUP, Piece.Kind.CABINET]:
+			var problem := piece.loot_error()
+			if piece.refresh_policy != 0:
+				if seen_ids.has(piece.stable_id): problem = "稳定编号重复：" + piece.stable_id
+				if parent_street != null and room.street_id.is_empty(): problem = "嵌套地库缺少稳定编号。"
+				seen_ids[piece.stable_id] = true
+			if not problem.is_empty():
+				warnings.append(key + "/" + str(room.get_path_to(piece)) + " " + problem)
+				piece.hide()
+				room_pieces[room].erase(piece)
+				continue
 		var id := key + "/" + piece_key(room, piece)
 		match piece.kind:
 			Piece.Kind.VEHICLE:
@@ -167,15 +179,18 @@ func register_area(room: Street, key: String, parent_street: Street = null) -> v
 				vehicle_ids[piece] = car_id
 				state.vehicle_totals[car_id] = piece.vehicle_parts.duplicate()
 			Piece.Kind.PICKUP:
+				var roll_key: String = state.Refresh.roll_key(state, piece, id)
 				var special := piece.special_loot and not piece.story_pickup
 				if special:
-					if special_ids.has(id): id += "/" + str(room.get_path_to(piece))
+					if special_ids.has(id):
+						id += "/" + str(room.get_path_to(piece))
+						roll_key = id
 					special_ids[id] = true
-				var available: bool = state.station_roll(id, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
+				var available: bool = state.station_roll(roll_key, "native-scene-loot", 9999) < roundi(piece.spawn_chance * 10000)
 				if piece.story_pickup:
 					available = available and story_available.is_valid() and story_available.call("pickup/" + piece.item_kind)
 				if special and available:
-					piece.item_kind = LootTable.special_pickup(state, piece, id, radiation)
+					piece.item_kind = LootTable.special_pickup(state, piece, roll_key, radiation)
 				loot_slots[piece] = LOOT.size()
 				add_loot(piece, {"id": id, "special": special}, piece.item_kind if available and state.ITEM_DEFINITIONS.has(piece.item_kind) else "")
 			Piece.Kind.CABINET:
@@ -186,7 +201,8 @@ func register_area(room: Street, key: String, parent_street: Street = null) -> v
 						choices.append({"kind": kind, "weight": piece.loot_weights[kind]})
 				for index in piece.loot_rolls:
 					var point := {"id": "%s/%d" % [id, index], "cabinet": id, "roll": index, "chance": piece.spawn_chance, "choices": choices}
-					add_loot(piece, point, LootTable.roll(state, point, state.station, index))
+					var origin: String = state.station if piece.refresh_policy == 0 else state.Refresh.roll_key(state, piece, id)
+					add_loot(piece, point, LootTable.roll(state, point, origin, index))
 			Piece.Kind.ENEMY:
 				register_enemy(room, piece, id)
 			Piece.Kind.NPC:
@@ -201,8 +217,8 @@ func set_garage_child_visible(shown: bool) -> void:
 func add_loot(piece: Piece, point: Dictionary, item: String) -> void:
 	loot_pieces.append(piece)
 	LOOT.append(point)
-	state.trip_loot_keys.append(("street-special/" if point.get("special", false) else "street-loot/") + point.id)
-	state.trip_loot.append(item)
+	state.trip_loot_keys.append(state.Refresh.register(state, piece, point))
+	state.trip_loot.append(item if piece.refresh_policy == 0 else state.ItemCatalog.runtime_id(item))
 
 func drop_cargo(selection: Dictionary) -> bool:
 	if not inspecting_pack or not is_instance_valid(current_street) or inspecting_vehicle or inspecting_container or interacting_npc:
@@ -549,7 +565,9 @@ func refresh_outlines() -> void:
 					if inside == null: continue
 				Piece.Kind.NPC:
 					if piece.character_id == "momo" or not characters.has(piece.character_id): continue
-				Piece.Kind.STATION, Piece.Kind.BUILDING, Piece.Kind.VEHICLE, Piece.Kind.CABINET: pass
+				Piece.Kind.CABINET:
+					if not piece.required_flag.is_empty() and not state.has_story(piece.required_flag): continue
+				Piece.Kind.STATION, Piece.Kind.BUILDING, Piece.Kind.VEHICLE: pass
 				_: continue
 			current.append(piece)
 			piece.set_interaction_highlighted(true)
@@ -600,7 +618,9 @@ func interaction() -> Dictionary:
 				if state.ground_kind(loot_slots[piece]).is_empty(): continue
 				caption = "拾取 " + state.item_name(piece.item_kind)
 			Piece.Kind.VEHICLE: caption = "检查汽车"
-			Piece.Kind.CABINET: caption = "打开 " + caption
+			Piece.Kind.CABINET:
+				if not piece.required_flag.is_empty() and not state.has_story(piece.required_flag): continue
+				caption = "打开 " + caption
 			Piece.Kind.NPC:
 				if not characters.has(piece.character_id): continue
 				# The child already has a separate name tag above her head.

@@ -9,6 +9,8 @@ const LOBBY := "street_xh_lobby"
 const WAITING := "street_xh_waiting"
 const BRIDGE := "street_xh_bridge"
 
+const Recovery = preload("res://scripts/core/medicine_recovery.gd")
+var ordered := OS.get_environment("METRO_XH_ORDER") == "normal" or "--ordered" in OS.get_cmdline_user_args()
 var h
 var s
 var g
@@ -45,7 +47,8 @@ func key(code: Key) -> void:
 
 func photo(label: String) -> void:
 	if shots.is_empty(): return
-	if label == "05_shop":
+	if label in ["05_shop", "held", "claim", "confirm", "give", "claimed"]:
+		await create_timer(1.0).timeout
 		await create_timer(0.6).timeout
 		for i in 360:
 			if h.quest_toast.current.is_empty() and h.quest_toast.pending.is_empty(): break
@@ -195,7 +198,10 @@ func basement(shortcut: bool) -> void:
 			if not shots.is_empty(): await create_timer(0.35).timeout
 		await photo("04_b1")
 		await walk(2200)
-		check(g.interaction().is_empty(), "no false item interaction")
+		await photo("b1_med")
+		check(g.interaction().get("piece") == g.active_garage.get_node("Middle/xh_b1_med_01"), "B1 transfer case prompt")
+		key(KEY_E)
+		check(not s.Recovery.locate(s, s.Recovery.DRUG, true).is_empty() and g.interaction().is_empty(), "E takes only one box")
 		key(KEY_1)
 		if real_time: check(s.installed_charge < lamp_before, "beam drains installed cell in shelter")
 	await walk(2680 if shortcut else 140)
@@ -235,12 +241,78 @@ func inspect_hospital() -> void:
 				check(other.size() == 2 and piece.other_street_id == other[0].identity(), "paired link " + piece.name)
 	var b1 = g.rooms[LOBBY].get_node("Middle/地库")
 	var box = b1.get_node("Middle/xh_b1_med_01")
-	check(box is Marker2D and box.position == Vector2(2200, 375), "single inert transfer case marker")
-	check(g.room_pieces[b1].size() == 2, "only two exits in B1")
+	check(box is Piece and box.position == Vector2(2200, 375) and box.kind == Piece.Kind.PICKUP and box.item_kind == s.Recovery.DRUG, "single B1 transfer case pickup")
+	check(g.room_pieces[b1].size() == 3 and s.trip_loot.count(s.Recovery.DRUG) == 1, "one medicine and two exits in B1")
 	for door in g.room_pieces[b1]:
-		check(door.kind == Piece.Kind.GARAGE_EXIT, "no station, loot or NPC underground")
+		if door != box: check(door.kind == Piece.Kind.GARAGE_EXIT, "only the two exits beside the medicine")
 	check(b1.get_node("Middle/疏散梯").get_node(b1.get_node("Middle/疏散梯").exit_landing) == g.rooms[LOBBY].get_node("Middle/WestLanding"), "west egress")
 
+
+func travel(destination: String) -> void:
+	var steps: int = s.Rail.route(s.station, destination).size() - 1
+	check(s.travel_to(destination, steps), "travel to " + destination)
+	h.show_cabin()
+
+func meeting() -> void:
+	travel("抚顺路")
+	s.mark_story("online")
+	s.mark_story("appointment")
+	var rule: Dictionary = h.story.choose_event("cabin")
+	check(rule.get("id") == "I01", "appointment selects I01 at clinic")
+	if rule.get("id") != "I01": return
+	h.story.begin(rule)
+	h.story.advance()
+	check(s.has_story("meeting") and s.has_story("done/I01") and not Recovery.locate(s, Recovery.permit(), true).is_empty(), "meeting gives real certificate")
+
+func press_service(title: String) -> void:
+	for button in h.view._demand_list.find_children("*", "Button", true, false):
+		if button.text == title:
+			check(button.is_visible_in_tree(), "visible " + title)
+			if shots.is_empty():
+				button.pressed.emit()
+				return
+			# 3840 design surface presented through the trade SubViewport.
+			var center: Vector2 = button.get_global_rect().get_center() * Vector2(root.size) / Vector2(button.get_viewport().size)
+			var motion := InputEventMouseMotion.new()
+			motion.position = center
+			root.push_input(motion, true)
+			for down in [true, false]:
+				var click := InputEventMouseButton.new()
+				click.button_index = MOUSE_BUTTON_LEFT
+				click.position = center
+				click.pressed = down
+				root.push_input(click, true)
+				await process_frame
+			return
+	check(false, "missing " + title)
+
+func delivery() -> void:
+	if not ordered:
+		check(Recovery.held_at(s) == "江浦路" and Recovery.locate(s, Recovery.DRUG).is_empty() and not s.has_story("meeting"), "early recovery held by actual checkpoint")
+		meeting()
+		travel("江浦路")
+		h.use_hotspot("trade")
+		await photo("claim")
+		await press_service("凭证领取暂存药品")
+		await photo("claimed")
+		h.show_cabin()
+	else:
+		check(s.checkpoint_notice.contains("已核销"), "certified extraction notice")
+	check(Recovery.released(s) and Recovery.locate(s, Recovery.permit()).is_empty(), "one cleared box, certificate consumed")
+	travel("抚顺路")
+	h.use_hotspot("trade")
+	await photo("give")
+	await press_service("交给医生 · 氯巴占片")
+	await photo("confirm")
+	await press_service("取消")
+	if not shots.is_empty(): await create_timer(0.2).timeout
+	check(Recovery.can_deliver(s), "cancelling delivery preserves box")
+	await press_service("交给医生 · 氯巴占片")
+	if not shots.is_empty(): await create_timer(0.2).timeout
+	var before: float = s.account
+	await press_service("确认交付")
+	check(Recovery.reward_pending(s) and s.content_flags[Recovery.DAY] == s.day and Recovery.locate(s, Recovery.DRUG).is_empty() and s.account == before, "delivery once and leave reward pending")
+	print("HOSPITAL ROUTE ", "ordered" if ordered else "early", " day=", s.day)
 
 func run() -> void:
 	root.size = Vector2i(1280,720)
@@ -256,6 +328,10 @@ func run() -> void:
 	s.auto_repair_level = 1
 	s.mark_story("independent")
 	s.mark_story("done/D01")
+	if ordered:
+		h.story.start()
+		meeting()
+		travel("江浦路")
 	check(District.issues().is_empty() and District.station_scenes().size() == 8 and District.editor_scenes().size() == 12, "catalog")
 	await shopping()
 	check(s.place({"source":"locker","id":item("locker","flashlight").id,"rotated":false}, "pocket", Vector2i.ZERO) and s.replace_battery().is_empty(), "install light and battery")
@@ -321,13 +397,25 @@ func run() -> void:
 	print("ROUTE ", route, " wall_ms=", Time.get_ticks_msec()-start_ms, " used_ms=", 90000+renewed-s.remaining_ms(), " paused_ms=", paused_ms, " left_ms=", s.remaining_ms())
 	key(KEY_E)
 	var dialog = h.view.get_node("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840")
+	var prior: Dictionary = s.save_data().duplicate(true)
+	dialog.get_node("Modal/CancelBtn").pressed.emit()
+	await process_frame
+	check(s.trip_active and s.save_data() == prior and s.checkpoint_notice.is_empty(), "cancel extraction does not inspect")
+	key(KEY_E)
+	dialog = h.view.get_node("ConfirmExtractOverlay/ViewportContainer/Viewport/Root3840")
 	dialog.get_node("Modal/OkBtn").pressed.emit()
 	check(not s.trip_active and h.screen == "cabin" and s.station == "江浦路" and s.account == at_start+200, "extract with deposit")
 	check(stock()==0, "no restock after trip")
+	await photo("cleared" if ordered else "held")
+	await delivery()
+	travel("江浦路")
 	s.next_day()
 	print("JP next day ", s.market_offer("stock","suit_cell"))
 	check(stock()==4, "daily refill")
 	h.queue_free()
 	await process_frame
+	if not shots.is_empty():
+		root.get_node("AudioManager").zone("")
+		await create_timer(1.5).timeout
 	print("XINHUA: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

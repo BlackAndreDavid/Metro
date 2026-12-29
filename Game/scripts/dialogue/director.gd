@@ -171,6 +171,7 @@ func matches(key: String) -> bool:
 
 func reason(rule: Dictionary) -> String:
 	if not rule.get("enabled",true): return "手动停用"
+	if rule.get("id", "") == "I01" and state.has_story("meeting"): return "已经面谈"
 	if rule.get("once",false) and state.has_story("done/" + rule.id): return "已经完成"
 	if rule.has("cycle") and int(p.get("chat",0)) % 3 != int(rule.cycle): return "未轮到这一段"
 	if rule.has("seconds") and elapsed < float(rule.seconds): return "地表时间不足"
@@ -703,7 +704,15 @@ func submit(value: String) -> void:
 
 func finish_node(target := "") -> void:
 	var data := current()
-	for flag in data.get("set",[]): state.mark_story(flag)
+	for flag in data.get("set",[]):
+		if flag == "meeting":
+			var notice: String = state.Recovery.finish_meeting(state)
+			if not notice.is_empty():
+				var cabin = home.view.get_node_or_null("CabinArtwork") if is_instance_valid(home.view) else null
+				if cabin != null: cabin.show_toast(notice)
+				else: home.report(notice)
+		else:
+			state.mark_story(flag)
 	for flag in data.get("clear",[]): state.mark_story(flag,false)
 	if target.is_empty():
 		target = data.get("next","")

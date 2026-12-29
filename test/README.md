@@ -2,6 +2,10 @@
 
 用例、检查工具和结果统一在本目录，与 Game 工程分离。以下命令从仓库根目录执行。
 
+## 医院委托与刷新
+
+统一入口包含 `test_xinhua.gd` 的提前取药和 `--ordered` 两条路线，以及药品、刷新、编辑器三组用例。测试说明和单独运行命令见[医院委托交接](../Game/HOSPITAL_RECOVERY.md)。编辑器测试只把场景副本写入测试用户目录。
+
 ## 依赖与统一入口
 
 需要 **Python 3.10+、Pillow、PySide6、Godot 4.7.2**。独立窗口接入测试需先安装 `tools/editors/requirements-desktop.txt`。美术工具和编辑器共用 Pillow，但各自保留 requirements 文件，便于独立安装。

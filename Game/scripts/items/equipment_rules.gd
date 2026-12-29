@@ -59,6 +59,7 @@ static func plan(state: RefCounted,selection: Dictionary,target: String,cell: Ve
 	if source=="ground" or source=="battery":return {"error":"请先拾取到随身储物格，再装备。"}
 	var incoming: Dictionary=state.picked(source,int(selection.get("id",-999)))
 	if incoming.is_empty():return {"error":"物品已失效。"}
+	if state.ItemCatalog.reserved(incoming.kind):return {"error":"管制物品和回收凭证不能装备。"}
 	if target=="backpack" and not is_storage(incoming.kind,state.ITEM_DEFINITIONS):return {"error":"背包位置只能装备带有储物类标签的物品。"}
 	var empty: Array[Dictionary]=[]
 	if not state.fits_item(empty,state.grid_size(target),incoming.kind,cell,selection.get("rotated",false),selection.get("mirrored",false)):return {"error":"该物品的实际占位超出装备格。"}

@@ -25,6 +25,7 @@ static func get_visible_quests(state: RefCounted) -> Array[Dictionary]:
 			row.progress_text = "同济大学站 · 汽修培训 %d / %d 级" % [mini(state.auto_repair_level, row.repair_level), row.repair_level]
 		else:
 			row.done = state.has_story(row.complete)
+		if row.id == "m_hospital_med": state.Recovery.update_quest(state, row)
 		completed[row.id] = row.done
 		rows.append(row)
 	return rows

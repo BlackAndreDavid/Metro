@@ -88,14 +88,15 @@
       "id": "m_hospital_med",
       "group": "我的待办 · 紧急委托",
       "title": "去新华医院取药，交回抚顺路站",
-      "progress_text": "攒够高级防护服押金。医院区域暂未开放。",
+      "progress_text": "携证前往江浦路新华医院地下医疗区。",
       "unlock": "meeting",
       "complete": "hospital_med_done",
       "station_hint": "新华医院",
-      "reward": "大额电力",
+      "reward": "邮件收发模块",
+      "full_game_reward": "大额电力",
       "tag": "1.2",
       "toast_title": "新任务接取",
-      "toast_body": "攒够高级防护服押金。医院区域暂未开放。"
+      "toast_body": "携证前往江浦路新华医院地下医疗区。"
     }
   ]
 }

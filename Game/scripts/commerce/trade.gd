@@ -613,8 +613,57 @@ func _render_shop_shelf() -> void:
 		_shop_items_layer.add_child(cap)
 
 
-func _render_demand_list() -> void:
+# Station services share the existing demand area, never the purchase/sale queues.
+const Recovery = preload("res://scripts/core/medicine_recovery.gd")
+
+func _station_button(row: Control, title: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = title
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 70
+	button.add_theme_font_override("font", _f_demand_med_36)
+	button.add_theme_font_size_override("font_size", 36)
+	for mode in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = COLOR_BUY_FILL if mode == "normal" else COLOR_INK
+		button.add_theme_stylebox_override(mode, style)
+	button.pressed.connect(action)
+	row.add_child(button)
+
+func _station_actions(confirm := false) -> void:
+	if state.trip_active or state.has_story(Recovery.DONE): return
+	var clinic: bool = state.station == Recovery.CLINIC and state.has_story("meeting")
+	var held := Recovery.held_at(state)
+	if clinic and Recovery.released(state):
+		if confirm and Recovery.can_deliver(state):
+			var row := HBoxContainer.new()
+			_demand_list.add_child(row)
+			_station_button(row, "确认交付", func(): refresh(Recovery.deliver(state)))
+			_station_button(row, "取消", func(): refresh())
+		else:
+			_station_button(_demand_list, "交给医生 · 氯巴占片", _ask_delivery)
+		return
+	if clinic and Recovery.issue_pending(state):
+		_station_button(_demand_list, "领取药品回收凭证", func(): refresh(Recovery.reissue(state)))
+	elif clinic:
+		var cert := Recovery.locate(state, Recovery.permit())
+		if not cert.is_empty() and state.is_base_container(cert.container):
+			_station_button(_demand_list, "查看药品回收凭证", func(): set_status(Recovery.reissue(state)))
+	if held == state.station:
+		_station_button(_demand_list, "凭证领取暂存药品", func(): refresh(Recovery.claim(state)))
+	elif not held.is_empty() and clinic:
+		_station_button(_demand_list, "查看暂存记录", func(): set_status("氯巴占片暂存在【%s】站，请携证到该站领取。" % held))
+
+func _ask_delivery() -> void:
+	if not Recovery.can_deliver(state):
+		set_status("请先将已放行的氯巴占片从车厢仓储移到背包或口袋。")
+		return
+	_render_demand_list(true)
+	set_status("将一盒氯巴占片交给抚顺路医生？")
+
+func _render_demand_list(confirm := false) -> void:
 	_clear(_demand_list)
+	_station_actions(confirm)
 	var demand: Dictionary = Markets.demand(state.station)
 	for raw_k in demand.keys():
 		var kind := ItemCatalog.runtime_id(str(raw_k))

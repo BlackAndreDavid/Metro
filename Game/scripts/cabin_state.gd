@@ -2,6 +2,12 @@ extends "res://scripts/state.gd"
 
 var base_name: String = "未命名基地"
 
+const Recovery = preload("res://scripts/core/medicine_recovery.gd")
+const Refresh = preload("res://scripts/exploration/loot_refresh.gd")
+var trip_sources := {}
+var trip_permits := {}
+var checkpoint_notice := ""
+
 const Markets = preload("res://scripts/cabin_markets.gd")
 const Rail = preload("res://scripts/cabin_map.gd")
 const AutoRepair = preload("res://scripts/auto_repair.gd")
@@ -97,7 +103,9 @@ var story_clock_ms := -1
 
 func mark_story(key: String, enabled := true) -> void:
 	if has_story(key) == enabled: return
-	if enabled: content_flags["plot/" + key] = true
+	if enabled:
+		content_flags["plot/" + key] = true
+		Refresh.on_story_flag(self, key)
 	else: content_flags.erase("plot/" + key)
 	quest_progress_changed.emit()
 
@@ -289,7 +297,7 @@ func extract_at(destination: String) -> String:
 		return "车电不足。接应需要 %d 度，当前有 %s 度。" % [cost, str(snappedf(car_power, 0.1))]
 	car_power -= cost
 	station = destination
-	end_trip()
+	_finish_return(true)
 	return ""
 
 func item_name(kind: String) -> String:
@@ -406,9 +414,14 @@ func ground_kind(slot: int) -> String:
 	if slot < 0 or slot >= trip_loot.size() or not trip_active:
 		return ""
 	if trip_drops.has(slot): return trip_drops[slot].kind
-	if collection_slot(slot) in collected.get(collection_key(slot), []):
-		return ""
-	return trip_loot[slot]
+	var key := collection_key(slot)
+	if collection_slot(slot) in collected.get(key, []): return ""
+	var kind := trip_loot[slot]
+	if kind.is_empty(): return ""
+	if trip_sources.has(key):
+		if not Refresh.visible(self, key, kind): return ""
+	elif ItemCatalog.reserved(kind): return ""
+	return kind
 
 func collection_key(slot: int) -> String:
 	return trip_loot_keys[slot] if slot >= 0 and slot < trip_loot_keys.size() else trip_loot_station
@@ -491,6 +504,10 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		var spare := make_entry("aaa", cell, selection.rotated)
 		spare.mirrored=selection.get("mirrored",false)
 		spare.charge = installed_charge
+		var lamp := equipped_flashlight()
+		if lamp.has("cell_source"):
+			spare.loot_source = lamp.cell_source
+			lamp.erase("cell_source")
 		entries(target).append(spare)
 		installed_charge = NO_CELL
 		flashlight_on = false
@@ -520,6 +537,7 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if source in ["backpack","pocket","active","bag","preparation"] or target in ["backpack","pocket","active","bag","preparation"]: sync_carried_tools()
 	elif trip_active and gear.get("inventory_tools",false): sync_carried_tools()
 	if fresh_pickup:
+		Refresh.picked(self, collection_key(id), entry)
 		surface_pickup.emit(id, entry.kind)
 		story_event.emit("pickup/" + str(entry.kind))
 	return true
@@ -588,6 +606,7 @@ func salvage_vehicle_part(vehicle_id: String, kind: String) -> String:
 	return ""
 
 func market_offer(side: String, kind: String, location: String = "", charge: int = FULL_CHARGE) -> Dictionary:
+	if ItemCatalog.reserved(kind): return {}
 	var market_station := station if location.is_empty() else location
 	var terms: Array = Markets.stock_terms(market_station, kind) if side == "stock" else Markets.demand(market_station).get(kind, [])
 	if terms.is_empty():
@@ -772,6 +791,7 @@ func first_free_placement(kind: String, container: String, mirrored:bool=false) 
 	return Storage.first_free(ITEM_DEFINITIONS,entries(container),grid_size(container),ItemCatalog.runtime_id(kind),mirrored)
 
 func add_supply(kind: String, container: String) -> bool:
+	if ItemCatalog.reserved(kind): return false
 	var placement := first_free_placement(kind, container)
 	if placement.is_empty():
 		return false
@@ -834,6 +854,13 @@ func replace_battery() -> String:
 func install_battery(entry: Dictionary, source: String = "bag") -> void:
 	if equipped_flashlight().is_empty() or entry.get("kind") != "aaa" or entry not in entries(source): return
 	var replacement: int = entry.charge
+	var lamp := equipped_flashlight()
+	var old_source: String = lamp.get("cell_source", "")
+	lamp.erase("cell_source")
+	if entry.has("loot_source"):
+		lamp.cell_source = entry.loot_source
+		entry.erase("loot_source")
+	if not old_source.is_empty(): entry.loot_source = old_source
 	if installed_charge == NO_CELL:
 		entries(source).erase(entry)
 	else:
@@ -905,6 +932,7 @@ func recharge_battery(id: int) -> String:
 	return "未找到电池。"
 
 func next_day() -> void:
+	Refresh.next_day(content_flags)
 	super.next_day()
 	collected.clear()
 	market_usage.clear()
@@ -971,14 +999,26 @@ func depart(loadout: Dictionary, radiation: int, loot_station: String = "") -> S
 	trip_loot.append("aaa")
 	wide_bag = loadout.wide
 	trip_active = true
+	checkpoint_notice = ""
+	Refresh.begin_trip(self)
+	Recovery.begin_trip(self)
 	sheltered_ms = -1
 	trip_loot_keys.clear()
 	trip_deadline_ms = Time.get_ticks_msec() + trip_limit() * 1000
 	return ""
 
+# Cleanup also runs on load. Only an actual extraction/rescue may settle cargo.
+func _finish_return(return_suit: bool) -> void:
+	Refresh.returned(self)
+	checkpoint_notice = Recovery.settle(self)
+	end_trip(return_suit)
+	quest_progress_changed.emit()
+
 func end_trip(return_suit := true) -> void:
 	if trip_active and return_suit:
 		account = snappedf(account + int(gear.get("deposit", 0)), 0.1)
+	Refresh.clear_trip(self)
+	trip_permits.clear()
 	story_clock_ms = -1
 	trip_active = false
 	flashlight_on = false
@@ -1000,7 +1040,7 @@ func fail_trip() -> int:
 	active_item.clear()
 	installed_charge = NO_CELL
 	flashlight_drain = 0.0
-	end_trip(false)
+	_finish_return(false)
 	return deposit
 
 func survival_after_day() -> Dictionary:
@@ -1021,6 +1061,7 @@ func save_next_day(path: String) -> Error:
 	var data := save_data()
 	data.day = day + 1
 	data.daily_special = []
+	Refresh.next_day(data.content_flags)
 	data.charger_used = {}
 	data.car_power = overnight_power()
 	data.merge(survival_after_day(), true)
@@ -1205,6 +1246,19 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 			var active_check := read_cargo([raw_active],active_bounds, version < 23)
 			if active_check.is_empty() or active_check.entries.size() != 1: return false
 			loaded_active = active_check.entries[0]
+	var flags: Dictionary = data.get("content_flags", {}) if data.get("content_flags", {}) is Dictionary else {}
+	if not valid_index(flags.get(Refresh.DEPARTURES, 0), 0, 2147483647): return false
+	var cargo_to_check := [loaded_bag.entries, loaded_pocket.entries, loaded_locker.entries, loaded_preparation.entries, [loaded_backpack]]
+	var furniture: Variant = data.get("furniture_storage", {})
+	if not furniture is Dictionary: return false
+	for records in furniture.values():
+		var stored := read_cargo(records, Vector2i(16, 16), true)
+		if stored.is_empty(): return false
+		cargo_to_check.append(stored.entries)
+	var issue := Recovery.validate_save(self, flags, cargo_to_check, loaded_active)
+	if not issue.is_empty():
+		push_warning("存档检查站数据异常：" + issue)
+		return false
 	inventory.assign(loaded_bag.entries)
 	pocket.assign(loaded_pocket.entries)
 	backpack_item=loaded_backpack
@@ -1270,7 +1324,8 @@ func load_data(data: Dictionary, known_stations: Array) -> bool:
 	vehicle_totals.clear()
 	vehicle_removed = removed.duplicate(true)
 	for id in daily: collected[id] = [0]
-	content_flags = data.get("content_flags", {}).duplicate(true) if data.get("content_flags", {}) is Dictionary else {}
+	content_flags = flags.duplicate(true)
+	checkpoint_notice = ""
 	flashlight_drain = 0.0
 	restore_vitals({} if needs_upgrade else data)
 	if needs_upgrade:
@@ -1307,6 +1362,9 @@ func _decode_cargo(raw: Variant, bounds: Vector2i, definitions: Dictionary) -> D
 		if not Storage.fits(definitions,cargo,bounds,Rect2i(),-1,Storage.cells(definitions,entry)):
 			return {}
 		var restored := {"id": 0, "kind": ItemCatalog.runtime_id(entry.kind), "x": cell.x, "y": cell.y, "rotated": entry.rotated,"mirrored":entry.get("mirrored",false)}
+		if entry.has("loot_source"):
+			if not Refresh.valid_source(entry.loot_source): return {}
+			restored.loot_source = entry.loot_source
 		if ItemCatalog.runtime_id(entry.kind) == "aaa":
 			if not valid_index(entry.get("charge"), 0, FULL_CHARGE):
 				return {}
@@ -1315,6 +1373,9 @@ func _decode_cargo(raw: Variant, bounds: Vector2i, definitions: Dictionary) -> D
 			var cell_charge: Variant = entry.get("cell_charge", NO_CELL)
 			if not valid_index(cell_charge, NO_CELL, FULL_CHARGE): return {}
 			restored.cell_charge = int(cell_charge)
+			if entry.has("cell_source"):
+				if cell_charge == NO_CELL or not Refresh.valid_source(entry.cell_source): return {}
+				restored.cell_source = entry.cell_source
 		cargo.append(restored)
 	return {"entries": cargo}
 

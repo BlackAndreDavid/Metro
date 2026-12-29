@@ -2,6 +2,8 @@
 
 跨模块接手、数据来源与验收路径见[项目开发手册](../docs/DEVELOPMENT.md)。本文说明模块职责和代码调整位置。玩法见 [游戏 README](README.md)，内容编辑操作统一见 [编辑器 README](../tools/editors/README.md)，探索的完整事件流见 [探索架构](EXPLORATION_ARCHITECTURE.md)。以下资源路径相对于 Game，即 Godot 的 `res://`。
 
+管制物品由 `items.json` 配对实体凭证。`cabin_state.gd` 负责物品和存档，实际返站时经 `_finish_return()` 统一结算。`core/medicine_recovery.gd` 与 `exploration/loot_refresh.gd` 是无独立存档的规则函数。见[任务、来源键和检查站接口](HOSPITAL_RECOVERY.md)。
+
 ## 文件结构
 
 ```text

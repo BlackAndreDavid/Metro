@@ -917,7 +917,10 @@ func pick_up_surface_item(slot: int) -> void:
 		SoundEvents.play("ui_error")
 		report("随身储物格没有合适的空位。")
 		return
-	show_surface("已拾取%s，放入背包。" % state.item_name(kind))
+	var destination := "背包"
+	if state.ItemCatalog.reserved(kind) and state.Recovery.locate(state, kind, true).get("container") == "pocket":
+		destination = "口袋"
+	show_surface("已拾取%s，放入%s。" % [state.item_name(kind), destination])
 	SoundEvents.play("pickup_world")
 
 func close_vehicle() -> void:
@@ -1005,7 +1008,7 @@ func extract_from_block(destination: String) -> void:
 	var message := "已返回 %s。" % destination
 	if cost > 0:
 		message = "已从%s站撤离 · 车厢接应耗电 %d 度" % [destination, cost]
-	show_cabin(message)
+	show_cabin(return_message(message))
 
 func update_surface_pack(_walking: bool) -> void:
 	if screen != "surface" or not is_instance_valid(view):
@@ -1074,12 +1077,15 @@ func refresh_surface_light() -> void:
 		surface_block.queue_redraw()
 		update_surface_position()
 
+func return_message(message: String) -> String:
+	return message if state.checkpoint_notice.is_empty() else message + "\n" + state.checkpoint_notice
+
 func return_to_cabin() -> void:
 	if check_trip_timeout():
 		return
-	state.end_trip()
+	if not state.extract_at(state.station).is_empty(): return
 	SoundEvents.play("extract_confirm")
-	show_cabin("已返回 %s。" % state.station)
+	show_cabin(return_message("已返回 %s。" % state.station))
 
 func update_trip_clock() -> void:
 	if not is_instance_valid(time_label):return
@@ -1103,7 +1109,7 @@ func check_trip_timeout() -> bool:
 	story.notify("timeout")
 	var loss := "背包丢失，口袋物品保留" if story.enabled else "携带物品全部丢失"
 	if lost_deposit > 0: loss += " · 押金 %d 度不退" % lost_deposit
-	show_cabin("外出超时 · " + loss)
+	show_cabin(return_message("外出超时 · " + loss))
 	return true
 
 func return_to_menu() -> void:

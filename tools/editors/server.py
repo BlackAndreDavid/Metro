@@ -69,6 +69,22 @@ def upsert_catalog(name,key,data):
     else:entries.append(data)
     atomic(GAME/'content'/(name+'.json'),{'version':1,key:entries})
 ITEM_LOCK=threading.RLock()
+def validate_permits(entries):
+    by_id={key:item for item in entries for key in item_names(item)}
+    used=set()
+    for item in entries:
+        key=item.get('required_permit','')
+        if key=='' or item.get('deleted'):continue
+        cert=by_id.get(key) if isinstance(key,str) else None
+        require(cert is not None and not cert.get('deleted') and cert.get('enabled',True)
+                and not cert.get('required_permit') and cert['id'] not in used,
+                f"{item['id']} 的许可 ID 无效或重复：{key}")
+        used.add(cert['id'])
+        for obj in (item,cert):
+            require(obj.get('width')==obj.get('height')==1 and 'storage' not in obj.get('tags',[])
+                    and obj.get('active_use',{}).get('action','none')=='none',
+                    f"{obj['id']} 须占一格，不能配置储物或主动使用效果")
+
 def save_item(raw):
     data=copy.deepcopy(raw);original=data.pop('_original_id',None)
     with ITEM_LOCK:
@@ -84,6 +100,7 @@ def save_item(raw):
         validate_item(data)
         if old:entries[entries.index(old)]=data
         else:entries.append(data)
+        validate_permits(entries)
         atomic(GAME/'content/items.json',{'version':1,'items':entries})
     return data
 
