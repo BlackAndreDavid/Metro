@@ -40,6 +40,15 @@ func configure(home: Control, on_bag_toggle: Callable, on_pause: Callable) -> vo
 	var r := build_viewport(true)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	# Only a deliberate drop over the scene reaches this layer. Invalid inventory moves stay put.
+	var ground := Control.new()
+	ground.name = "GroundDrop"
+	ground.size = r.size
+	ground.mouse_filter = Control.MOUSE_FILTER_PASS
+	ground.set_drag_forwarding(Callable(), _can_drop_on_scene.bind(home), _drop_on_scene.bind(home))
+	ground.hide()
+	r.add_child(ground)
+
 	# Top-left decorative HUD trim
 	add_tex(r, "HudDeco", TEX_DIR + "hud_decoration.png", Helper.rect_from(layout.get("hud_decoration", [0, 0, 1224, 304])))
 
@@ -115,7 +124,10 @@ func configure(home: Control, on_bag_toggle: Callable, on_pause: Callable) -> vo
 	_bag.hide()
 	r.add_child(_bag)
 	home.surface_pack = _bag
-	_bag.visibility_changed.connect(func(): hint.visible = not _bag.visible)
+	_bag.visibility_changed.connect(func():
+		hint.visible = not _bag.visible
+		ground.visible = _bag.visible
+	)
 	_bag_frame = frame
 	_nominal_cell = int(layout.hud_bag_cell_size)
 	var origin: Array = layout.hud_bag_grid_origin
@@ -150,6 +162,30 @@ func configure(home: Control, on_bag_toggle: Callable, on_pause: Callable) -> vo
 	# Tuck the cell above the interaction prompt, outside both sets of draggable items.
 	home.battery_panel = make_battery_panel(_gear, Vector2(_gear.size.x + 52, -cell - 16), cell)
 	_battery_grid = _new_grid(home, home.battery_panel, "BatteryGrid", "battery", cell)
+
+func _can_drop_on_scene(_at: Vector2, data: Variant, home: Control) -> bool:
+	if not _bag.is_visible_in_tree() or not data is Dictionary or data != home.selection:
+		return false
+	if not _state.can_drop_on_ground(data) or not is_instance_valid(home.surface_block) or not home.surface_block.has_method("drop_cargo"):
+		return false
+	if home.surface_block.interacting_npc or home.surface_block.inspecting_container or home.surface_block.inspecting_vehicle or home.story.ui.blocking:
+		return false
+	# Use the same forwarded 3840-space pointer as BagGrid, including on release.
+	var at := _grid._pointer
+	# The panel backgrounds and decorative badges ignore mouse events.
+	var panels := _bag.get_global_rect().merge(_gear.get_global_rect()).grow(42)
+	if panels.has_point(at): return false
+	if home.battery_panel.is_visible_in_tree() and home.battery_panel.get_global_rect().grow(88).has_point(at): return false
+	for key in ["HudDeco", "MinimapBg", "PauseIcon", "PauseKeyBg"]:
+		if root3840.get_node(key).get_rect().has_point(at): return false
+	if _lamp_bar.visible and _lamp_bar.get_node("TitleBg").get_global_rect().merge(_lamp_bar.get_node("Frame").get_global_rect()).has_point(at): return false
+	return home.surface_block.get_global_rect().has_point(at * vp_container.scale)
+
+func _drop_on_scene(at: Vector2, data: Variant, home: Control) -> void:
+	if not _can_drop_on_scene(at, data, home): return
+	if home.surface_block.drop_cargo(data):
+		home.SoundEvents.play("item_place_ui")
+		home.show_surface()
 
 func _new_grid(home: Control, parent: Control, grid_name: String, target: String, pixels: int) -> BagGrid:
 	var grid := BagGrid.new()
@@ -266,8 +302,29 @@ func _refresh_grid(grid: BagGrid) -> void:
 
 # Keep the normal cargo interactions, using the PSD art beneath this input layer.
 class BagGrid extends "res://scripts/cargo_grid.gd":
+	func _tooltip_title(entry: Dictionary) -> String:
+		return host.state.item_name(entry.kind)
+
 	func _make_custom_tooltip(for_text: String) -> Object:
-		return Helper.item_tooltip(for_text)
+		# The interaction prompt is in the main viewport, the bag is supersampled.
+		var prompt: Label = host.surface_prompt
+		var viewport_scale := (get_viewport().get_parent() as SubViewportContainer).scale.y
+		var font_px := roundi(prompt.get_theme_font_size("font_size") / viewport_scale)
+		var label := Label.new()
+		label.add_theme_font_override("font", prompt.get_theme_font("font"))
+		label.add_theme_font_size_override("font_size", font_px)
+		label.add_theme_color_override("font_color", Color.WHITE)
+		label.text = for_text
+		var background := StyleBoxFlat.new()
+		background.bg_color = Color("252527ed")
+		background.content_margin_left = 30
+		background.content_margin_right = 30
+		background.content_margin_top = 18
+		background.content_margin_bottom = 18
+		label.add_theme_stylebox_override("normal", background)
+		label.custom_minimum_size.x = font_px * 20.0
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		return label
 
 	var items: Control
 	var _pointer := Vector2.ZERO

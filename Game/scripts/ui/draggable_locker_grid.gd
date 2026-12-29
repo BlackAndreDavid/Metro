@@ -16,6 +16,8 @@ var container_name := "locker"
 const GearLayout = preload("res://scripts/ui/equipment_layout.gd")
 var _bag_frame: Rect2
 var cell_size := 180
+var vertical_locker := false
+var _split_column := 0
 var grid_cols := 12
 var grid_rows := 7
 var unlocked_cols := 12
@@ -43,6 +45,7 @@ var _target_valid := false
 
 func setup(cabin_state: RefCounted, target: String, view_size: Vector2, tex_cell: Texture2D, tex_locked: Texture2D = null, p_cell_size: int = 180) -> void:
 	add_to_group("item_sheet_views")
+	add_to_group("cargo_drop_targets")
 	state = cabin_state
 	container_name = target
 	cell_size = p_cell_size
@@ -100,12 +103,34 @@ func _ensure_nodes() -> void:
 	_content.add_child(_target)
 
 
+# Cut the 12×7 locker between columns, never through an existing item.
+# Keep the cut stable while dragging or transferring items within this screen.
+func _layout_pages() -> void:
+	var occupied_cuts := {}
+	for entry in state.entries(container_name):
+		var box: Rect2i = state.item_rect(entry)
+		for x in range(box.position.x + 1, box.end.x):
+			occupied_cuts[x] = true
+	if _split_column <= 0 or _split_column >= grid_cols or occupied_cuts.has(_split_column):
+		_split_column = grid_cols
+		for x in range(1, grid_cols):
+			if not occupied_cuts.has(x) and abs(2*x - grid_cols) < abs(2*_split_column - grid_cols):
+				_split_column = x
+	# If every cut intersects an item, show the intact grid on a single page.
+	var widest := maxi(_split_column, grid_cols - _split_column)
+	cell_size = maxi(1, floori(minf(size.x / widest, size.y / grid_rows)))
+
+func _page_origin(second: bool) -> Vector2:
+	var columns := grid_cols - _split_column if second else _split_column
+	var margin := (size - Vector2(columns, grid_rows) * cell_size) * 0.5
+	return margin.floor() + (Vector2.DOWN * size.y if second else Vector2.ZERO)
+
 func get_scroll_offset() -> Vector2:
 	return _scroll_offset
 
 
 func set_scroll_offset(off: Vector2) -> void:
-	var full_sz := size if container_name == "pocket" else Vector2(grid_cols * cell_size, grid_rows * cell_size)
+	var full_sz := _content.size
 	var max_x := maxf(0.0, full_sz.x - size.x)
 	var max_y := maxf(0.0, full_sz.y - size.y)
 	_scroll_offset = Vector2(clampf(off.x, 0.0, max_x), clampf(off.y, 0.0, max_y))
@@ -137,7 +162,10 @@ func refresh() -> void:
 		grid_rows = gs.y
 	unlocked_cols = gs.x
 	unlocked_rows = gs.y
-	var full_sz := size if container_name == "pocket" else Vector2(grid_cols * cell_size, grid_rows * cell_size)
+	var full_sz := size if container_name == "pocket" else Vector2(gs * cell_size)
+	if vertical_locker:
+		_layout_pages()
+		full_sz = Vector2(size.x, size.y * (2 if _split_column < grid_cols else 1))
 	_content.size = full_sz
 	_cells_layer.size = full_sz
 	_sel_layer.size = full_sz
@@ -216,14 +244,14 @@ func _on_item_hover(entry: Dictionary, card_rect: Rect2, entered: bool) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 			var step := Vector2(90, 0) if event.shift_pressed else Vector2(0, 90)
-			set_scroll_offset(_scroll_offset + step)
-			accept_event()
-			return
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
-			var step := Vector2(-90, 0) if event.shift_pressed else Vector2(0, -90)
-			set_scroll_offset(_scroll_offset + step)
+			if get_viewport().gui_is_dragging():
+				accept_event()
+				return
+			if vertical_locker: step = Vector2.DOWN * size.y * event.factor
+			set_scroll_offset(_scroll_offset + step * direction)
 			accept_event()
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -260,6 +288,10 @@ func _notification(what: int) -> void:
 
 func cell_origin(cell: Vector2i) -> Vector2:
 	if container_name == "pocket": return Vector2(GearLayout.x(cell.x, cell_size), cell.y * cell_size)
+	if vertical_locker:
+		var second := cell.x >= _split_column
+		if second: cell.x -= _split_column
+		return _page_origin(second) + Vector2(cell * cell_size)
 	return Vector2(cell * cell_size)
 
 func _cell_for(local: Vector2, data: Dictionary) -> Vector2i:
@@ -268,7 +300,21 @@ func _cell_for(local: Vector2, data: Dictionary) -> Vector2i:
 	if container_name == "pocket":
 		if state.picked(data.source,data.id).get("kind") == "wrench": grab.x = 0
 		return Vector2i(GearLayout.column_at(local.x, cell_size, grid_cols) - grab.x, 0)
-	return Vector2i(((local + _scroll_offset) / cell_size).floor()) - grab
+	var point := local + _scroll_offset
+	if vertical_locker:
+		var second := point.y >= size.y
+		var cell := Vector2i(((point - _page_origin(second)) / cell_size).floor()) - grab
+		var columns := grid_cols - _split_column if second else _split_column
+		if cell.x < 0 or cell.x >= columns: return Vector2i(-1,-1)
+		if second: cell.x += _split_column
+		return cell
+	return Vector2i((point / cell_size).floor()) - grab
+
+func _can_place(data: Dictionary, origin: Vector2i) -> bool:
+	if vertical_locker and origin.x < _split_column:
+		var dims: Vector2i = state.footprint(data.kind, data.rotated)
+		if origin.x + dims.x > _split_column: return false
+	return state.can_place(data, container_name, origin)
 
 
 func _clear_target() -> void:
@@ -293,7 +339,7 @@ func _update_target() -> void:
 	if container_name == "pocket" and origin.x < 0:
 		_clear_target()
 		return
-	var valid: bool = state.can_place(data, container_name, origin)
+	var valid := _can_place(data, origin)
 	if _target_cells == cells and valid == _target_valid: return
 	_target_cells = cells
 	_target_valid = valid
@@ -320,7 +366,7 @@ func _draw_target() -> void:
 func _can_drop_data(at: Vector2, data: Variant) -> bool:
 	if not (allow_drop and data is Dictionary and data.has("grab_cell")): return false
 	var local := _pointer if _pointer.is_finite() else at
-	return Rect2(Vector2.ZERO, size).has_point(local) and state.can_place(data, container_name, _cell_for(local, data))
+	return Rect2(Vector2.ZERO, size).has_point(local) and _can_place(data, _cell_for(local, data))
 
 
 func _drop_data(at: Vector2, data: Variant) -> void:
@@ -345,10 +391,12 @@ class _GridItemCard extends Control:
 		return Helper.item_tooltip(for_text)
 
 	var _carrying := false
+	var _preview: Control
 	var grid: Control
 	var entry: Dictionary = {}
 
 	func _ready() -> void:
+		set_process_input(false)
 		mouse_entered.connect(func():
 			if grid != null:
 				grid._on_item_hover(entry, get_rect(), true)
@@ -362,15 +410,38 @@ class _GridItemCard extends Control:
 		if grid == null or grid.state == null or not grid.allow_drop: return null
 		grid._on_item_hover(entry, get_rect(), false)
 		_carrying = true
-		Helper.start_item_drag(self, at)
+		_preview = Helper.start_item_drag(self, at)
+		set_process_input(true)
 		SoundEvents.play("item_pickup_ui")
 		return {"source": grid.container_name, "id": int(entry.id), "kind": str(entry.kind),
-			"rotated": bool(entry.get("rotated", false)), "mirrored": bool(entry.get("mirrored", false)),
+			"rotated": entry.rotated, "mirrored": bool(entry.get("mirrored", false)),
 			"grab_cell": Vector2i((at / grid.cell_size).floor())}
+
+	# Only the source card rotates a drag. The saved entry changes on a valid drop.
+	func _input(event: InputEvent) -> void:
+		if not _carrying or not event is InputEventMouseButton or not event.pressed: return
+		if event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: return
+		var data: Variant = get_viewport().gui_get_drag_data()
+		if not data is Dictionary or data.get("id") != entry.id: return
+		get_viewport().set_input_as_handled()
+		var original: Vector2i = grid.state.footprint(entry.kind)
+		var grab: Vector2i = data.grab_cell
+		data.rotated = not data.rotated
+		# Keep the picked cell under the cursor as the preview pivots around the mouse.
+		if data.rotated:
+			data.grab_cell = Vector2i(original.y - 1 - grab.y, grab.x)
+		else:
+			data.grab_cell = Vector2i(grab.y, original.y - 1 - grab.x)
+		if is_instance_valid(_preview):
+			_preview.rotation = (int(data.rotated) - int(entry.rotated)) * PI * 0.5
+		SoundEvents.play("item_rotate")
+		get_tree().call_group("cargo_drop_targets", "_update_target")
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_DRAG_END and _carrying:
+			set_process_input(false)
 			_carrying = false
+			_preview = null
 			Helper.finish_item_drag(self)
 			if not get_viewport().gui_is_drag_successful(): SoundEvents.play("ui_error")
 

@@ -51,9 +51,12 @@ func _get_tooltip(at: Vector2) -> String:
 	var entry: Dictionary = host.state.entry_at(container, cell_at(at))
 	if entry.is_empty():
 		return ""
-	var shape: Vector2i = host.state.footprint(entry.kind, entry.rotated)
 	var extra := " · %d%%" % entry.charge if entry.kind == "aaa" else ""
-	return "%s · %s · %d × %d%s\n%s" % [host.state.item_name(entry.kind), host.state.rarity_name(entry.kind), shape.x, shape.y, extra, host.state.ITEM_DEFINITIONS[entry.kind].description]
+	return "%s%s\n%s" % [_tooltip_title(entry), extra, host.state.ITEM_DEFINITIONS[entry.kind].description]
+
+func _tooltip_title(entry: Dictionary) -> String:
+	var shape: Vector2i = host.state.footprint(entry.kind, entry.rotated)
+	return "%s · %s · %d × %d" % [host.state.item_name(entry.kind), host.state.rarity_name(entry.kind), shape.x, shape.y]
 
 func _get_drag_data(at: Vector2) -> Variant:
 	var entry: Dictionary = host.state.entry_at(container, cell_at(at))

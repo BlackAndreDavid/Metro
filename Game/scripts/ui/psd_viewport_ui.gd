@@ -117,16 +117,15 @@ func add_tool_keys(parent: Control, grid: Control, owner_home: Control) -> void:
 		var guide := add_lbl(parent, slot[0]+"Hint", slot[3], box, "Medium", key_h * 0.72, 35, Color("fff0d8"), HORIZONTAL_ALIGNMENT_CENTER)
 		guide.add_theme_constant_override("outline_size",4)
 		guide.add_theme_color_override("font_outline_color", Color("392d47"))
-		var strip := ColorRect.new()
-		strip.name = slot[0]+"Strip"
-		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		strip.color = Color("ed9d63")
-		strip.position = Vector2(box.position.x + 5, box.end.y + 2)
-		strip.size = Vector2(box.size.x - 10, 5)
-		parent.add_child(strip)
 		var key := Rect2(box.get_center().x-key_h*0.76, box.end.y+8, key_h*1.52, key_h)
 		add_slot_art(parent, slot[0]+"Badge", "res://assets/textures/ui_hud/key_badge.png", key)
 		add_lbl(parent, slot[0]+"Key", slot[4], key, "Bold", key_h*0.78, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+
+	# Label the pair below the slots so items never obscure the text.
+	var center := origin.x + GearLayout.x(GearLayout.Rules.SPARE_X, cell) + cell
+	var pocket := Rect2(center - key_h * 1.28, origin.y + cell + 8, key_h * 2.56, key_h)
+	add_slot_art(parent, "PocketBadge", "res://assets/textures/ui_hud/key_badge.png", pocket)
+	add_lbl(parent, "PocketTitle", "口袋", pocket, "Bold", key_h * 0.73, 0, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 func refresh_tool_keys(parent: Control, state: RefCounted) -> void:
 	var suit: Control = parent.get_node("SuitCellSlot")

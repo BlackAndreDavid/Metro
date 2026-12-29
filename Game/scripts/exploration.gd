@@ -146,6 +146,8 @@ func set_pack_open(value: bool) -> void:
 	else:
 		controller.clear_selection()
 		controller.close_battery_slot()
+	# Interactions change even if no movement occurs after dropping an item.
+	controller.update_surface_position()
 
 func refresh_bag() -> void:
 	if pack_open:

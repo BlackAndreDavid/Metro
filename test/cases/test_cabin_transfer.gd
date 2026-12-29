@@ -54,7 +54,7 @@ func drag(start: Vector2, finish: Vector2) -> void:
 	await tick()
 
 func center(grid: Control, x: int, y: int) -> Vector2:
-	return (grid.get_global_rect().position + (Vector2(x,y) + Vector2(0.5,0.5)) * grid.cell_size - grid.get_scroll_offset()) / 3.0
+	return (grid.get_global_rect().position + grid.cell_origin(Vector2i(x,y)) + Vector2.ONE * grid.cell_size * 0.5 - grid.get_scroll_offset()) / 3.0
 
 func capture(label: String) -> void:
 	var folder := OS.get_environment("METRO_CAPTURE_DIR")
@@ -148,7 +148,7 @@ func check_backpack_and_cell() -> void:
 	var slot = screen.get_node("BackpackPanel/BackpackGrid")
 	var gear = screen.get_node("WeaponsGrid")
 	var origin := Vector2i(large.x, large.y)
-	locker.set_scroll_offset(Vector2(maxi(0, origin.x - 2) * locker.cell_size, 0))
+	locker.set_scroll_offset(Vector2(0, locker.cell_origin(origin).y))
 	var target := center(slot, 0, 0)
 	check(slot._cells_layer.get_child_count() == 1 and bag.unlocked_cols == 5, "one slot for equipped small bag")
 	await drag(center(locker, large.x + 1, large.y + 1), target)
@@ -324,6 +324,275 @@ func check_flashlight() -> void:
 	home.queue_free()
 	await tick()
 
+func scroll(at: Vector2, button: MouseButton, carrying := false) -> void:
+	motion(at, Vector2.ZERO, carrying)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = at
+		event.global_position = at
+		event.button_index = button
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if carrying else 0
+		event.pressed = down
+		event.factor = 1.0
+		root.push_input(event, true)
+	await tick()
+
+func check_locker_orientation(state, bag, locker) -> void:
+	# Drag from the bottom half of a standing RAM stick, with the locker scrolled.
+	var stick = state.make_entry("ram_stick", Vector2i(4,0), false)
+	var horizontal = state.make_entry("water", Vector2i(3,2), true)
+	state.inventory.append(stick)
+	state.inventory.append(horizontal)
+	bag.refresh()
+	await tick()
+	var target := center(locker,9,5)
+	await hold_drag(center(bag,4,1), target)
+	var preview: Array = locker._target_cells.duplicate()
+	check(locker._target_valid and preview.size() == 2 and Vector2i(9,4) in preview and Vector2i(9,5) in preview, "upright RAM highlights two rows with the lower cell grabbed")
+	await capture("locker-ram-preview")
+	mouse_button(target, false)
+	await tick()
+	var card = locker._items_layer.get_node_or_null("Locker_" + str(stick.id))
+	check(card != null and card.size == Vector2(1,2) * locker.cell_size and card.get_child(1).rotation == 0.0, "RAM stays upright when released")
+	await capture("locker-ram-placed")
+	await drag(center(locker,9,4), center(locker,7,4))
+	check(state.entry_at("locker",Vector2i(7,4)).get("id") == stick.id and state.entry_at("locker",Vector2i(7,5)).get("id") == stick.id, "moving by the top cell in the locker preserves direction")
+	await drag(center(locker,7,5), center(bag,4,1))
+	check(state.entry_at("bag",Vector2i(4,0)).get("id") == stick.id and not stick.rotated, "RAM returns to the same two bag cells")
+	target = center(locker,10,3)
+	await hold_drag(center(bag,4,2), target)
+	preview = locker._target_cells.duplicate()
+	check(locker._target_valid and preview.size() == 2 and Vector2i(9,3) in preview and Vector2i(10,3) in preview, "horizontal bottle keeps the right-hand grip")
+	mouse_button(target, false)
+	await tick()
+	await drag(center(locker,10,3), center(bag,4,2))
+	check(state.entry_at("bag",Vector2i(3,2)).get("id") == horizontal.id and horizontal.rotated, "horizontal bottle round trip")
+	state.inventory.erase(stick)
+	state.inventory.erase(horizontal)
+	bag.refresh()
+	await tick()
+
+func check_shared_locker() -> void:
+	var home = load("res://scenes/game/home.tscn").instantiate()
+	home.set_meta("content_preview", true)
+	root.add_child(home)
+	current_scene = home
+	if home.screen == "rules": home.dismiss_rules()
+	var s = home.state
+	s.station = "四平路"
+	s.account = 1200
+	s.locker.clear()
+	for x in [0,1,4,5]:
+		s.locker.append(s.make_entry("water",Vector2i(x,0),false))
+	var ram = s.make_entry("ram_stick",Vector2i(6,1),true)
+	s.locker.append(ram)
+	s.locker.append(s.make_entry("aaa",Vector2i(2,0),false))
+	s.locker.append(s.make_entry("ration",Vector2i(3,0),false))
+	s.locker.append(s.make_entry("small_backpack",Vector2i(8,0),false))
+	var before: Array = s.locker.duplicate(true)
+	home.use_hotspot("locker")
+	await tick()
+	var locker = home.active_overlay_ui.root3840.get_node("LockerGrid")
+	var angles := {}
+	for entry in s.locker:
+		angles[entry.id] = locker._items_layer.get_node("Locker_%d" % entry.id).get_child(1).rotation
+	await capture("same-locker-cabin")
+	home.close_overlay_ui()
+	home.use_hotspot("gear")
+	await tick()
+	var page = home.gear_page().root3840
+	locker = page.get_node("LockerGrid")
+	for entry in s.locker:
+		var card = locker._items_layer.get_node("Locker_%d" % entry.id)
+		check(card.get_child(1).rotation == angles[entry.id] and card.size == Vector2(s.item_rect(entry).size * locker.cell_size), "same orientation and footprint across screens: %s" % entry.id)
+	check(s.locker == before, "changing screens leaves every stored item untouched")
+	await capture("same-locker-top")
+	await scroll(center(locker,0,0), MOUSE_BUTTON_WHEEL_DOWN)
+	await capture("same-locker-bottom")
+	var pos := center(locker,9,4)
+	var offset: Vector2 = locker.get_scroll_offset()
+	await hold_drag(center(locker,7,1),pos)
+	await scroll(pos,MOUSE_BUTTON_WHEEL_UP,true)
+	check(locker.get_scroll_offset() == offset and locker._target_valid and Vector2i(9,4) in locker._target_cells and Vector2i(9,5) in locker._target_cells, "wheel turns horizontal RAM upright without moving the locker")
+	check(ram.rotated and ram.x == 6, "turning the preview has not changed storage")
+	await capture("same-locker-rotate")
+	mouse_button(pos,false)
+	await tick()
+	check(not ram.rotated and ram.x == 9 and ram.y == 4, "rotated RAM lands on the preview cells")
+	var bag = page.get_node("BagGrid")
+	var dest := center(bag,4,1)
+	await hold_drag(center(locker,9,5),dest)
+	await scroll(dest,MOUSE_BUTTON_WHEEL_DOWN,true)
+	check(not bag._target_valid, "turn at the right edge is rejected")
+	mouse_button(dest,false)
+	await tick()
+	check(not ram.rotated and ram.x == 9 and ram.y == 4, "cancelled turn keeps the old direction")
+	home.show_cabin()
+	await tick()
+	home.use_hotspot("locker")
+	await tick()
+	locker = home.active_overlay_ui.root3840.get_node("LockerGrid")
+	check(locker._items_layer.get_node("Locker_%d" % ram.id).size == Vector2(1,2)*locker.cell_size, "reopened cabin shows the committed rotation")
+	dest = center(locker,5,4)
+	await hold_drag(center(locker,9,5),dest)
+	await scroll(dest,MOUSE_BUTTON_WHEEL_DOWN,true)
+	check(locker._target_valid and Vector2i(6,4) in locker._target_cells, "wheel in cabin rotates around the grabbed cell")
+	mouse_button(dest,false)
+	await tick()
+	check(ram.rotated and ram.x == 5 and ram.y == 4, "cabin rotation crosses the usual page break")
+	home.close_overlay_ui()
+	home.use_hotspot("gear")
+	await tick()
+	locker = home.gear_page().root3840.get_node("LockerGrid")
+	check(locker.cell_origin(Vector2i(6,4)) - locker.cell_origin(Vector2i(5,4)) == Vector2.RIGHT * locker.cell_size, "the page break avoids items already spanning the middle")
+	check(locker._cells_layer.get_child_count() == 84, "no cell lost at the page break")
+	locker.set_scroll_offset(Vector2(0,locker.cell_origin(Vector2i(5,4)).y))
+	bag = home.gear_page().root3840.get_node("BagGrid")
+	await drag(center(locker,6,4),center(bag,4,2))
+	check(ram.rotated and s.entry_at("bag",Vector2i(3,2)).get("id") == ram.id, "RAM moves from the adjusted page to the bag, still horizontal")
+	home.confirm_departure()
+	await create_timer(0.6).timeout
+	await key(KEY_B)
+	bag = home.surface_pack.get_node("BagGrid")
+	# Departure copies the inventory. Follow the ID into the active trip.
+	ram = s.find_entry("bag", ram.id)
+	check(ram.rotated and s.entry_at("bag",Vector2i(4,2)).get("id") == ram.id, "same horizontal RAM in the exploration bag")
+	var start: Vector2 = (bag.get_global_rect().position + Vector2(4.5,2.5) * bag.cell_size) / 3.0
+	dest = (bag.get_global_rect().position + Vector2(4.5,1.5) * bag.cell_size) / 3.0
+	await hold_drag(start,dest)
+	await scroll(dest,MOUSE_BUTTON_WHEEL_UP,true)
+	check(home.selection.get("rotated") == false and bag.drag_cell() == Vector2i(4,1), "exploration wheel rotates the same RAM around the right end")
+	mouse_button(dest, false)
+	await tick()
+	check(not ram.rotated and s.entry_at("bag",Vector2i(4,1)).get("id") == ram.id, "exploration uses the new rotation when released")
+	await capture("same-locker-exploration")
+	home.return_to_cabin()
+	await create_timer(0.5).timeout
+	home.queue_free()
+	await tick()
+
+func check_ground_and_scroll() -> void:
+	var home = load("res://scenes/game/home.tscn").instantiate()
+	home.set_meta("content_preview", true)
+	root.add_child(home)
+	current_scene = home
+	if home.screen == "rules": home.dismiss_rules()
+	var s = home.state
+	s.station = "四平路"
+	s.account = 1200
+	var last = s.make_entry("aaa", Vector2i(11, 6), false)
+	last.charge = 37
+	s.locker.append(last)
+	var lamp = s.locker.filter(func(e): return e.kind == "flashlight")[0]
+	s.place({"source":"locker","id":lamp.id,"rotated":false}, "pocket", Vector2i.ZERO)
+	s.installed_charge = 72
+	home.use_hotspot("gear")
+	await tick()
+	var page = home.gear_page().root3840
+	var locker = page.get_node("LockerGrid")
+	check(page.get_node("DragHintLbl").text == "滚动翻页" and page.get_node("DragHintLbl").get_theme_font_size("font_size") == page.get_node("BackLbl").get_theme_font_size("font_size"), "short scroll hint matches back label size")
+	check(page.get_node("PocketTitle").text == "口袋" and not page.has_node("FlashlightStrip"), "labeled pocket without strips")
+	check(locker._cells_layer.get_child_count() == 84 and locker._content.size.x <= locker.size.x and locker._content.size.y > locker.size.y, "locker uses vertical viewport without loss")
+	await capture("prep-pocket")
+	var wrench = s.locker.filter(func(e): return e.kind == "wrench")[0]
+	await scroll(center(locker, wrench.x, wrench.y), MOUSE_BUTTON_WHEEL_DOWN)
+	check(locker.get_scroll_offset().x == 0 and locker.get_scroll_offset().y > 0, "wheel on item scrolls vertically")
+	await scroll(center(locker, 6, 4), MOUSE_BUTTON_WHEEL_DOWN)
+	check(locker.get_scroll_offset().y == locker._content.size.y - locker.size.y, "wheel reaches final locker row")
+	var bag = page.get_node("BagGrid")
+	await check_locker_orientation(s, bag, locker)
+	await drag(center(locker,11,6),center(bag,4,3))
+	check(s.entry_at("bag",Vector2i(4,3)).get("id") == last.id, "drag out of last locker cell")
+	await drag(center(bag,4,3),center(locker,11,6))
+	check(s.entry_at("locker",Vector2i(11,6)).get("id") == last.id, "drop into scrolled last cell")
+	await drag(center(locker,11,6),center(page.get_node("WeaponsGrid"),4,0))
+	check(s.entry_at("pocket",Vector2i(4,0)).get("id") == last.id, "transfer to pocket while scrolled")
+	s.auto_repair_level = 1
+	home.confirm_departure()
+	await create_timer(0.6).timeout
+	var area = home.surface_block
+	area.place_player(1270)
+	area.camera_x = area.camera_bound(area.player_x)
+	await key(KEY_B)
+	bag = home.surface_pack.get_node("BagGrid")
+	var gear = home.surface_pack.get_node("Equipment/WeaponsGrid")
+	check(gear.get_parent().get_node("PocketTitle").text == "口袋" and not gear.get_parent().has_node("SuitCellStrip"), "matching pocket label on expedition")
+	var start: Vector2 = (bag.get_global_rect().position + Vector2.ONE * bag.cell_size * 0.5) / 3.0
+	var item = s.entry_at("bag",Vector2i.ZERO)
+	var original_id: int = item.id
+	var tip = bag._make_custom_tooltip(bag._get_tooltip(Vector2.ONE))
+	check(tip.get_theme_font_size("font_size") == 3 * home.surface_prompt.get_theme_font_size("font_size") and tip.get_theme_font("font") == home.surface_prompt.get_theme_font("font"), "bag tooltip matches the extraction prompt after downscaling")
+	check(tip.text.get_slice("\n", 0) == s.item_name(item.kind) + " · 100%" and tip.text.contains(s.ITEM_DEFINITIONS[item.kind].description), "battery keeps charge and description without rarity or dimensions")
+	var water = s.entries("bag").filter(func(e): return e.kind == "water")[0]
+	var water_tip = bag._get_tooltip(bag.cell_origin(Vector2i(water.x, water.y)) + Vector2.ONE)
+	check(water_tip.get_slice("\n", 0) == s.item_name(water.kind), "multi-cell item heading shows only its name")
+	tip.free()
+	motion(start, Vector2.ZERO, false)
+	if not OS.get_environment("METRO_CAPTURE_DIR").is_empty():
+		await create_timer(1.1).timeout
+		await capture("bag-description")
+	var total: int = area.LOOT.size()
+	var found: Dictionary = s.collected.duplicate(true)
+	await drag(start,Vector2(1110,100))
+	check(s.trip_drops.is_empty() and not s.find_entry("bag",original_id).is_empty(), "minimap drop leaves item alone")
+	var world_pos := Vector2(702,460)
+	await drag(start,world_pos)
+	check(s.trip_drops.size() == 1 and s.find_entry("bag",original_id).is_empty(), "native bag drag creates one drop")
+	if s.trip_drops.is_empty():
+		home.queue_free()
+		await tick()
+		return
+	await key(KEY_B)
+	var marker = area.loot_pieces[total]
+	check(marker.visible and area.can_take(total), "marker is at player's feet")
+	check(home.surface_prompt.text.contains("拾取") and home.surface_prompt.text.contains(s.item_name(item.kind)), "closing bag immediately restores the nearest item prompt")
+	await capture("world-drop")
+	area.place_player(1750)
+	await tick()
+	check(not area.can_take(total), "no remote pickup")
+	area.place_player(1270)
+	await tick()
+	await key(KEY_E)
+	check(not s.find_entry("bag",original_id).is_empty() and s.trip_drops.is_empty() and s.collected == found, "E recovers original id without authored loot credit")
+	await key(KEY_B)
+	var pocket: Vector2 = (gear.get_global_rect().position + gear.cell_origin(Vector2i(4,0)) + Vector2.ONE * gear.cell_size * 0.5) / 3.0
+	await drag(pocket, world_pos)
+	check(area.LOOT.size() == total + 1 and s.trip_drops.get(total,{}).get("charge") == 37, "reuse marker for partially charged pocket battery")
+	await key(KEY_B)
+	area.place_player(area.current_street.get_node("Middle/地库入口").position.x)
+	await key(KEY_E)
+	check(area.active_garage != null and not marker.visible and not area.can_take(total), "outdoor item hidden underground")
+	await key(KEY_E)
+	area.place_player(1270)
+	await tick()
+	check(area.active_garage == null and marker.visible, "outdoor drop restored after garage")
+	var before: Array = s.inventory.duplicate(true)
+	var before_pocket: Array = s.pocket.duplicate(true)
+	while s.add_supply("aaa", "bag"): pass
+	while s.add_supply("aaa", "pocket"): pass
+	await key(KEY_E)
+	check(s.trip_drops.has(total) and marker.visible, "full inventory leaves item in scene")
+	s.inventory.assign(before)
+	s.pocket.assign(before_pocket)
+	await key(KEY_E)
+	check(s.find_entry("bag",last.id).get("charge") == 37 and s.trip_drops.is_empty(), "same battery retains its partial charge")
+	await key(KEY_B)
+	await drag((gear.get_global_rect().position + Vector2.ONE*gear.cell_size*0.5)/3.0, world_pos)
+	check(s.trip_drops.get(total,{}).get("cell_charge") == 72 and s.equipped_flashlight().is_empty(), "dropped lamp retains installed cell")
+	await key(KEY_B)
+	await key(KEY_E)
+	check(s.find_entry("bag",lamp.id).get("cell_charge") == 72, "recovered lamp still holds its own battery")
+	await key(KEY_B)
+	await drag(start, world_pos)
+	check(not s.trip_drops.is_empty(), "final item stays on ground until departure")
+	await drag(start + Vector2.RIGHT * bag.cell_size / 3.0, world_pos)
+	check(s.trip_drops.size() == 2 and marker.global_position.distance_to(area.loot_pieces[total + 1].global_position) > 30, "two items dropped in place stay distinct")
+	home.return_to_cabin()
+	check(s.trip_drops.is_empty() and s.trip_loot.is_empty(), "trip drops end at extraction")
+	await create_timer(0.5).timeout
+	home.queue_free()
+	await tick()
+
 func run() -> void:
 	root.size = Vector2i(1280, 720)
 	var home = load("res://scenes/game/home.tscn").instantiate()
@@ -410,5 +679,7 @@ func run() -> void:
 	await tick()
 	await check_flashlight()
 	await check_backpack_and_cell()
+	await check_shared_locker()
+	await check_ground_and_scroll()
 	print("CABIN_TRANSFER: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

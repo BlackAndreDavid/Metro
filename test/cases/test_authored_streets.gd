@@ -63,6 +63,8 @@ func run() -> void:
 	check(home.screen == "gear" and home.view.has_node("PreparePage"), "the PSD door opens the preparation page")
 	var confirm: Button = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 	check(not confirm.disabled and not home.view.has_node("ConfirmDeparture"), "authored station offers only the normal departure button")
+	# This route walks from Siping into both high-radiation streets.
+	home.gear_page().root3840.get_node("SuitHeavyBtn").pressed.emit()
 	confirm.pressed.emit()
 	await process_frame
 	var native := home.surface_block as Native
@@ -378,6 +380,20 @@ func run() -> void:
 	check(area.current_street == origin and area.visited == seen, "direct room switch also respects radiation")
 	home.return_to_cabin()
 
+	for pair in [["四平路", "抚顺路"], ["同济大学", "江浦路"]]:
+		home.state.station = pair[0]
+		home.loadout.heavy = false
+		home.use_hotspot("gear")
+		home.confirm_departure()
+		area = home.surface_block as Native
+		origin = area.current_street
+		link = origin.get_node("Middle/前往" + pair[1])
+		area.player_x = link.position.x
+		check(area.interaction().get("prompt", "").contains("高级防护服"), "%s requires advanced suit at street link" % pair[1])
+		area.interact()
+		check(area.current_street == origin, "normal suit cannot walk into %s" % pair[1])
+		home.return_to_cabin()
+
 	home.state.station = "国权路"
 	home.use_hotspot("gear")
 	var prep = home.gear_page().root3840
@@ -413,7 +429,13 @@ func run() -> void:
 	}
 	for station_name: String in station_scenes:
 		home.state.station = station_name
+		home.loadout.heavy = false
 		home.use_hotspot("gear")
+		if station_name in ["抚顺路", "江浦路"]:
+			check(home.gear_page().root3840.get_node("StartBtn").disabled, "%s blocks normal suit at preparation" % station_name)
+			var cash: float = home.state.account
+			home.confirm_departure()
+			check(not home.state.trip_active and home.state.account == cash, "%s refuses direct departure without charging" % station_name)
 		if Rail.station_info(station_name).radiation >= 3: home.choose_gear("heavy", true)
 		confirm = home.view.get_node("PreparePage/ViewportContainer/Viewport/Root3840/StartBtn")
 		confirm.pressed.emit()

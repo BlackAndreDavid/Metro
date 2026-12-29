@@ -74,6 +74,8 @@ func run() -> void:
 		check(not panel.get_node("StationSubtitle").text.is_empty(), "%s subtitle updated" % station)
 		check(panel.get_node("DemandScroll/DemandList").get_child_count() > 0, "%s demand rows populated" % station)
 		check(panel.get_node("StockScroll/StockList").get_child_count() > 0, "%s stock rows populated" % station)
+		if station in ["抚顺路", "江浦路"]:
+			check(panel.get_node("RadiationValue").text == "高", "%s has high radiation on the map" % station)
 		var caption: String = panel.get_node("MoveLabel").text
 		check(caption == "已在本站" if station == home.state.station else caption.contains(station), "%s move button label updated" % station)
 

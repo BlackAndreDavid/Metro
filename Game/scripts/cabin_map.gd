@@ -87,6 +87,8 @@ static func station_lines(station: String) -> Array:
 	result.sort()
 	return result
 
+const RADIATION_OVERRIDES := {"抚顺路": 3, "江浦路": 3}
+
 static func station_info(station: String) -> Dictionary:
 	var index := STATIONS.keys().find(station)
 	var ruins := [
@@ -95,7 +97,7 @@ static func station_info(station: String) -> Dictionary:
 		"废弃学校\n旧货仓库",
 		"通信机房旧址\n废弃公交车场",
 	]
-	var level := [1, 2, 1, 2, 2, 3, 3][index % 7] as int
+	var level: int = RADIATION_OVERRIDES.get(station, [1, 2, 1, 2, 2, 3, 3][index % 7])
 	return {"outside": ruins[index % ruins.size()], "radiation": level}
 
 static func station_open(station: String) -> bool:

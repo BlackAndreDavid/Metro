@@ -147,14 +147,14 @@ func run() -> void:
 	pdown.position = Vector2(800, 800)
 	prep_grid._gui_input(pdown)
 	var pdrag := InputEventMouseMotion.new()
-	pdrag.position = Vector2(560, 800)
+	pdrag.position = Vector2(800, 560)
 	prep_grid._gui_input(pdrag)
 	var pup := InputEventMouseButton.new()
 	pup.button_index = MOUSE_BUTTON_LEFT
 	pup.pressed = false
-	pup.position = Vector2(560, 800)
+	pup.position = Vector2(800, 560)
 	prep_grid._gui_input(pup)
-	check(prep_grid.get_scroll_offset().x > 100.0, "prepare-re locker empty-cell left-drag scrolls horizontally (got %.1f)" % prep_grid.get_scroll_offset().x)
+	check(prep_grid.get_scroll_offset().y > 100.0, "prepare locker empty-cell left-drag scrolls vertically (got %.1f)" % prep_grid.get_scroll_offset().y)
 	# Reset scroll back to 0 for clean visual capture
 	prep_grid.set_scroll_offset(Vector2.ZERO)
 	await _snap("10_prepare_re")
@@ -184,8 +184,11 @@ func run() -> void:
 	var grid = bag.get_node("BagGrid")
 	var row = bag.get_node("Equipment/WeaponsGrid")
 	var strip: Rect2 = to_screen * row.get_global_rect()
+	# Six usable slots plus the dedicated suit cell and gutters.
+	var pocket_end: float = row.cell_origin(Vector2i(5,0)).x + row.cell_size
 	check(not badge.visible and row.is_visible_in_tree() and strip.position.y > pack.end.y
-		and home.view.get_global_rect().encloses(strip) and row.size == Vector2(6, 1) * row.cell_size, "equipment row fits below the expanded bag")
+		and home.view.get_global_rect().encloses(strip) and row.size.y == row.cell_size
+		and row.size.x >= pocket_end and row.size.x - pocket_end < 8, "equipment row fits below the expanded bag")
 	check(home.view.pack_open and home.surface_block.inspecting_pack and bag.is_visible_in_tree()
 		and pack.end.x <= 310 and pack.position.y > 360 and home.view.get_global_rect().encloses(pack),
 		"B opens the bottom-left backpack on screen")

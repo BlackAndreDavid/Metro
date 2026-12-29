@@ -1,10 +1,11 @@
 extends "res://scripts/ui/psd_viewport_ui.gd"
-## PSD-faithful 3840x2160 prepare-re.psd departure setup scene with draggable 6x7 locker viewport
-## ("可自由拖动查看完整范围"), unlocked/locked bag grid, equipment bar, suit selection, and launch button.
+## PSD-faithful 3840x2160 prepare-re.psd departure setup scene with vertically scrolling locker viewport
+## unlocked/locked bag grid, equipment bar, suit selection, and launch button.
 
 const SoundEvents = preload("res://scripts/core/sound_events.gd")
 const GridScript = preload("res://scripts/ui/draggable_locker_grid.gd")
 const TEX_DIR := "res://assets/textures/ui_prepare/"
+const HINT_FONT_SIZE := 44.0
 const LAYOUT_PATH := "res://content/prepare_psd_layout.json"
 const SOFT_LIGHT_SHADER := preload("res://assets/shaders/soft_light.gdshader")
 
@@ -41,10 +42,9 @@ func configure(owner_home: Control, message: String = "") -> void:
 	add_tex(r, "BadgeLocker", TEX_DIR + "badge_locker.png", Rect2(194, 338, 335, 122))
 	add_lbl(r, "LockerTitle", "储物柜", Rect2(202, 346, 319, 106), "Medium", 60.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 
-	# Exact PSD drag-hint badge ("可自由拖动查看完整范围", 24px / Tracking 100)
 	var hr := Helper.rect_from(_layout.get("drag_hint_badge", [460, 355, 392, 84]))
 	add_tex(r, "DragHintBg", TEX_DIR + "drag_hint_badge.png", hr)
-	add_lbl(r, "DragHintLbl", "可自由拖动查看完整范围", hr, "Medium", 24.0, 100, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	add_lbl(r, "DragHintLbl", "滚动翻页", hr, "Medium", HINT_FONT_SIZE, 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 	add_tex(r, "BadgeBag", TEX_DIR + "badge_bag.png", Rect2(2425, 338, 335, 122))
 	add_lbl(r, "BagTitle", "背包", Rect2(2433, 346, 319, 106), "Medium", 60.0, 100, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -56,13 +56,12 @@ func configure(owner_home: Control, message: String = "") -> void:
 	var cell_no := load(TEX_DIR + "cell_locked.png") as Texture2D
 	var cs := int(_layout.get("cell_size", 180))
 
-	# Left draggable locker viewport (6x7 visible window over full 12x7 state.locker!)
+	# Stack the two halves of the cabin locker without turning the items.
 	var lv := Helper.rect_from(_layout.get("locker_viewport", [264, 540, 1080, 1260]))
 	_locker_grid = GridScript.new()
 	_locker_grid.name = "LockerGrid"
 	_locker_grid.position = lv.position
-	_locker_grid.grid_cols = state.grid_size("locker").x
-	_locker_grid.grid_rows = state.grid_size("locker").y
+	_locker_grid.vertical_locker = true
 	_locker_grid.setup(state, "locker", lv.size, cell_ok, null, cs)
 	_locker_grid.item_dropped.connect(_on_drop)
 	_locker_grid.quick_transferred.connect(refresh_inventory)
@@ -159,7 +158,7 @@ func configure(owner_home: Control, message: String = "") -> void:
 	# Back button top-left (dark badge so text is crisp over ceiling handrail)
 	var back_r := Rect2(194, 118, 250, 92)
 	var back_bg := add_tex(r, "BackBadge", TEX_DIR + "badge_locker.png", back_r)
-	var back_lbl := add_lbl(r, "BackLbl", "返回", Rect2(back_r.position.x + 8, back_r.position.y + 4, back_r.size.x - 16, back_r.size.y - 8), "Medium", 44.0, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
+	var back_lbl := add_lbl(r, "BackLbl", "返回", Rect2(back_r.position.x + 8, back_r.position.y + 4, back_r.size.x - 16, back_r.size.y - 8), "Medium", HINT_FONT_SIZE, 25, Color("cccccc"), HORIZONTAL_ALIGNMENT_CENTER)
 	Helper.make_invisible_btn(r, "BackBtn", back_r, func(): home.show_cabin(""), [back_bg, back_lbl])
 
 	_status_lbl = add_lbl(r, "StatusLbl", message, Rect2(1380, 1730, 1020, 64), "Medium", 32.0, 50, Color("f7931e"), HORIZONTAL_ALIGNMENT_CENTER)

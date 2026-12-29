@@ -9,6 +9,8 @@ const STEP_BANK = preload("res://scripts/core/sound_bank.gd").EVENTS
 const STEP_IDS = {"walk": "step_walk", "run": "step_run"}
 const Street = preload("res://scripts/exploration/street_map.gd")
 const Piece = preload("res://scripts/exploration/street_piece.gd")
+const DROP_DISTANCE := 40.0
+const DROP_SCENE := preload("res://scenes/exploration/authored/pieces/pickup.tscn")
 const District = preload("res://scripts/exploration/street_district.gd")
 const Player = preload("res://scripts/exploration/exploration_player.gd")
 @export var district: District
@@ -21,6 +23,7 @@ var garage_entries: Dictionary = {}
 var room_keys: Dictionary = {}
 var loot_slots: Dictionary = {}
 var loot_pieces: Array[Piece] = []
+var drop_slots: Array[int] = []
 var story_available: Callable
 var current_street: Street
 var inside: Piece
@@ -181,6 +184,64 @@ func add_loot(piece: Piece, point: Dictionary, item: String) -> void:
 	state.trip_loot_keys.append("street-loot/" + point.id)
 	state.trip_loot.append(item)
 
+func drop_cargo(selection: Dictionary) -> bool:
+	if not inspecting_pack or not is_instance_valid(current_street) or inspecting_vehicle or inspecting_container or interacting_npc:
+		return false
+	# Reuse collected markers. Static loot and cabinets keep their original slot numbers.
+	var slot := loot_pieces.size()
+	for index in drop_slots:
+		if not state.trip_drops.has(index):
+			slot = index
+			break
+	if not state.drop_on_ground(selection, slot): return false
+	var room := active_area()
+	var parent: Node2D = inside.get_node("Interior") if inside != null else room
+	var piece: Piece
+	if slot == loot_pieces.size():
+		piece = DROP_SCENE.instantiate()
+		parent.add_child(piece)
+		drop_slots.append(slot)
+		loot_slots[piece] = slot
+		loot_pieces.append(piece)
+		LOOT.append({"drop": true})
+	else:
+		piece = loot_pieces[slot]
+		room_pieces[LOOT[slot].room].erase(piece)
+		if piece.get_parent() != parent: piece.reparent(parent, false)
+	LOOT[slot].room = room
+	room_pieces[room].append(piece)
+	piece.item_kind = state.ground_kind(slot)
+	piece.global_position = world.to_global(Vector2(_drop_x(slot), floor_in_street()))
+	# Keep the existing pickup glint and show the discarded item at its base.
+	var icon := piece.get_node_or_null("DroppedItem") as Sprite2D
+	if icon == null:
+		icon = Sprite2D.new()
+		icon.name = "DroppedItem"
+		icon.z_as_relative = false
+		icon.z_index = 5
+		piece.add_child(icon)
+	icon.texture = state.ITEM_DEFINITIONS[piece.item_kind].texture
+	if icon.texture:
+		var pixels := icon.texture.get_size()
+		icon.scale = Vector2.ONE * (44.0 / maxf(pixels.x, pixels.y))
+		icon.position.y = -pixels.y * icon.scale.y / 2.0
+	piece.get_node("Art").position.y = -42
+	update_interaction_visuals()
+	return true
+
+func _drop_x(slot: int) -> float:
+	# Spread nearby items on both sides without throwing them behind a wall.
+	var occupied: Array[float] = []
+	for other in state.trip_drops:
+		if other != slot and belongs_here(loot_pieces[other]):
+			occupied.append(world.to_local(loot_pieces[other].global_position).x)
+	for step in [1, -1, 2, -2, 3, -3]:
+		var x := _reachable_x(player_x + facing * DROP_DISTANCE * step)
+		if absf(x - player_x) < DROP_DISTANCE / 2: continue
+		if not occupied.any(func(pos): return absf(pos - x) < DROP_DISTANCE - 1.0):
+			return x
+	return player_x
+
 func register_enemy(room: Street, piece: Piece, id: String) -> void:
 	var spec: Dictionary = enemy_specs.get(piece.enemy_id, {})
 	var art := piece.get_node_or_null("Art") as Sprite2D
@@ -330,22 +391,26 @@ func _process(delta: float) -> void:
 func move_horizontal(axis: float, delta: float, sprint: bool = false) -> void:
 	if not is_instance_valid(current_street): return
 	var velocity := motion.step(delta, axis, sprint, world_hero.walk_speed, world_hero.run_speed)
-	var area := active_area()
-	var limits := street_range(area, area.walk_range)
-	if inside != null:
-		limits = inside.interior_walk + Vector2.ONE * inside.arrival(current_street, ".").x
-	var target := clampf(player_x + velocity * delta, limits.x, limits.y)
-	for bounds in barrier_bounds():
-		if target > player_x and player_x <= bounds.x and target > bounds.x:
-			target = bounds.x
-		elif target < player_x and player_x >= bounds.y and target < bounds.y:
-			target = bounds.y
+	var target := _reachable_x(player_x + velocity * delta)
 	motion.moving = not is_equal_approx(player_x, target)
 	player_x = target
 	if not is_zero_approx(axis): facing = signf(axis)
 	world_hero.advance_motion(delta, motion.moving, motion.running)
 	update_footsteps()
 	if motion.moving: moved.emit()
+
+func _reachable_x(wanted: float) -> float:
+	var area := active_area()
+	var limits := street_range(area, area.walk_range)
+	if inside != null:
+		limits = inside.interior_walk + Vector2.ONE * inside.arrival(current_street, ".").x
+	var target := clampf(wanted, limits.x, limits.y)
+	for bounds in barrier_bounds():
+		if target > player_x and player_x <= bounds.x and target > bounds.x:
+			target = bounds.x
+		elif target < player_x and player_x >= bounds.y and target < bounds.y:
+			target = bounds.y
+	return target
 
 func barrier_bounds() -> Array[Vector2]:
 	var result: Array[Vector2] = []
@@ -511,6 +576,9 @@ func interaction() -> Dictionary:
 			Piece.Kind.GARAGE_EXIT, Piece.Kind.INTERIOR_EXIT: pass
 			_: continue
 		var proximity := absf(player_x - piece.area_bounds(current_street, "Interaction/Shape").get_center().x)
+		# Prefer a freshly dropped item at our feet over the nearby door or station.
+		if piece.kind == Piece.Kind.PICKUP and state.trip_drops.has(loot_slots[piece]) and proximity <= DROP_DISTANCE + 1.0:
+			proximity -= DROP_DISTANCE + 2.0
 		if proximity < distance:
 			distance = proximity
 			result = {"piece": piece, "caption": caption}

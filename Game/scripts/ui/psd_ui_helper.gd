@@ -94,7 +94,7 @@ static func make_invisible_btn(parent: Control, node_name: String, bounds: Rect2
 
 # Reuse the actual texture rect, including its rotation, margins, flip and shader.
 # The preview lives in the same scaled viewport and has no fixed pixel dimensions.
-static func start_item_drag(card: Control, at: Vector2) -> void:
+static func start_item_drag(card: Control, at: Vector2) -> Control:
 	for child in card.get_children():
 		if child is TextureRect:
 			var preview := Control.new()
@@ -105,7 +105,8 @@ static func start_item_drag(card: Control, at: Vector2) -> void:
 			preview.add_child(sprite)
 			card.set_drag_preview(preview)
 			child.hide()
-			return
+			return preview
+	return null
 
 static func finish_item_drag(card: Control) -> void:
 	for child in card.get_children():

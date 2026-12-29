@@ -131,6 +131,8 @@ var car_power := CAR_START_POWER
 var world_seed := randi()
 var charger_used: Dictionary = {}
 var trip_loot: Array[String] = []
+# Player drops retain the actual inventory entry for this trip only.
+var trip_drops: Dictionary = {}
 var trip_loot_station := ""
 var auto_repair_level := 0
 
@@ -377,9 +379,29 @@ func item_within_bounds(entry: Dictionary,bounds: Vector2i) -> bool:
 func fits(cargo: Array[Dictionary], bounds: Vector2i, box: Rect2i, ignore_id: int = -1, mask: Array[Vector2i] = []) -> bool:
 	return Storage.fits(ITEM_DEFINITIONS,cargo,bounds,box,ignore_id,mask)
 
+func can_drop_on_ground(selection: Dictionary) -> bool:
+	if not trip_active or remaining_ms() <= 0 or selection.get("source", "") not in ["bag", "pocket"]:
+		return false
+	return not find_entry(selection.source, selection.get("id", -1)).is_empty()
+
+func drop_on_ground(selection: Dictionary, slot: int) -> bool:
+	if not can_drop_on_ground(selection) or slot < 0 or slot > trip_loot.size():
+		return false
+	if slot == trip_loot.size():
+		trip_loot.append("")
+		trip_loot_keys.append("")
+	elif slot >= trip_loot_keys.size() or trip_loot_keys[slot] != "" or trip_drops.has(slot):
+		return false
+	var item := find_entry(selection.source, selection.id)
+	entries(selection.source).erase(item)
+	trip_drops[slot] = item
+	sync_carried_tools()
+	return true
+
 func ground_kind(slot: int) -> String:
 	if slot < 0 or slot >= trip_loot.size() or not trip_active:
 		return ""
+	if trip_drops.has(slot): return trip_drops[slot].kind
 	if collection_slot(slot) in collected.get(collection_key(slot), []):
 		return ""
 	return trip_loot[slot]
@@ -402,6 +424,7 @@ func roll_loot(danger: int, crowbar: bool, location: String = "") -> Array[Strin
 func picked(container: String, id: int) -> Dictionary:
 	if container == "ground":
 		var kind := ground_kind(id)
+		if trip_drops.has(id): return trip_drops[id]
 		return {} if kind.is_empty() else {"kind": kind, "rotated": false}
 	return find_entry(container, id)
 
@@ -470,7 +493,10 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 		flashlight_drain = 0.0
 		return true
 	var pose := drop_pose(selection, target, cell)
-	if source == "ground":
+	if source == "ground" and trip_drops.has(id):
+		# Picking our own item back up must not mint a new item or replay a story trigger.
+		trip_drops.erase(id)
+	elif source == "ground":
 		var key := collection_key(id)
 		if not collected.has(key):
 			collected[key] = []
@@ -747,9 +773,10 @@ func pick_up_ground(slot: int) -> bool:
 	var kind := ground_kind(slot)
 	if kind.is_empty() or remaining_ms() == 0:
 		return false
+	var mirrored: bool = trip_drops.get(slot, {}).get("mirrored", false)
 	for target in ["bag","pocket"]:
-		var placement:=first_free_placement(kind,target)
-		if not placement.is_empty():return place({"source":"ground","id":slot,"rotated":placement.rotated},target,placement.cell)
+		var placement:=first_free_placement(kind,target,mirrored)
+		if not placement.is_empty():return place({"source":"ground","id":slot,"rotated":placement.rotated,"mirrored":mirrored},target,placement.cell)
 	return false
 
 func give_starter_supplies() -> void:
@@ -948,6 +975,7 @@ func end_trip(return_suit := true) -> void:
 	trip_loot_keys.clear()
 	gear.clear()
 	trip_loot.clear()
+	trip_drops.clear()
 	trip_loot_station = ""
 
 func fail_trip() -> int:
