@@ -241,8 +241,11 @@ func check_flashlight() -> void:
 	await drag(center(locker,wrench.x,wrench.y+2),center(gear,2,0))
 	check(state.entry_at("pocket",Vector2i(1,0)).get("id")==wrench.id and state.entry_at("pocket",Vector2i(3,0)).get("id")==wrench.id,"lower wrench grip snaps to all three cells")
 	check(gear._items_layer.get_node("Pocket_%d" % wrench.id).size==Vector2(3,1)*gear.cell_size,"wrench card spans three cells")
+	await drag(center(bag,0,0),center(gear,0,0))
+	check(state.installed_charge==100 and state.supply_count("aaa")==0 and not slot.is_visible_in_tree(),"drop AAA on equipped lamp without opening its slot")
 	await click(center(gear,0,0))
 	check(slot.is_visible_in_tree() and slot.size==Vector2.ONE*slot.cell_size and slot._cells_layer.get_child_count()==1,"clicking lamp opens exactly one cell")
+	await drag(center(slot,0,0),center(bag,0,0))
 	check(not home.battery_panel.get_node("Frame").get_global_rect().intersects(gear.get_global_rect()),"battery frame clear of preparation row")
 	await capture("lamp-empty")
 	var water: Dictionary = state.inventory.filter(func(e):return e.kind=="water")[0]
@@ -278,7 +281,8 @@ func check_flashlight() -> void:
 	var icons = gear.items.get_children().filter(func(v):return v is TextureRect and v.texture == state.ITEM_DEFINITIONS.flashlight.texture)
 	check(icons.size()==1 and is_zero_approx(icons[0].rotation),"same upright lamp on expedition")
 	await capture("lamp-expanded")
-	await click((gear.get_global_rect().position+Vector2.ONE*gear.cell_size/2)/3.0)
+	var lamp_center: Vector2 = (gear.get_global_rect().position+Vector2.ONE*gear.cell_size/2)/3.0
+	await click(lamp_center)
 	check(slot.is_visible_in_tree() and not slot.get_global_rect().intersects(bag.get_global_rect()),"in-world equipment opens the same slot")
 	var slot_frame: Rect2 = home.battery_panel.get_node("Frame").get_global_rect()
 	check(slot_frame.end.y < home.surface_prompt.get_global_rect().position.y * 3.0 and slot_frame.size.x < slot.size.x * 1.3, "one-cell frame clears the interaction prompt")
@@ -291,6 +295,11 @@ func check_flashlight() -> void:
 	await key(KEY_1)
 	check(not state.flashlight_on,"empty lamp cannot light in the dark")
 	await drag(spare,socket)
+	check(state.installed_charge==100,"explicit slot still accepts the battery during exploration")
+	await drag(socket,spare)
+	await click(lamp_center)
+	await drag(spare,lamp_center)
+	check(state.installed_charge==100 and not slot.is_visible_in_tree(),"drop AAA on lamp during exploration with slot closed")
 	await key(KEY_1)
 	check(state.flashlight_on and state.supply_count("aaa")==0,"dragged battery enables the lamp in darkness")
 	await key(KEY_B)
@@ -605,6 +614,9 @@ func run() -> void:
 	var state = home.state
 	home.story.start()
 	await tick()
+	# A drained cell still occupies the lamp, so the blocked-drop checks must reject a replacement.
+	var stored_lamp: Dictionary = state.entry_at("locker", Vector2i.ZERO)
+	stored_lamp.cell_charge = 0
 	home.use_hotspot("bag")
 	await tick()
 	var screen = home.active_overlay_ui.root3840
@@ -637,7 +649,7 @@ func run() -> void:
 	await drag(center(locker, 4, 1), center(bag, 0, 0))
 	check(state.entry_at("bag", Vector2i.ZERO).get("id") == id, "locker to bag drag")
 	await drag(center(bag, 0, 0), center(locker, 0, 0))
-	check(state.entry_at("bag", Vector2i.ZERO).get("id") == id and state.inventory.size() + state.locker.size() == count, "occupied cells preserve both items")
+	check(stored_lamp.cell_charge == 0 and state.entry_at("bag", Vector2i.ZERO).get("id") == id and state.inventory.size() + state.locker.size() == count, "direct drop leaves an installed empty cell in place")
 	var multi: Dictionary = state.inventory.filter(func(e): return e.kind == "water")[0]
 	await click(center(bag, multi.x, multi.y), true)
 	check(state.find_entry("bag", multi.id).is_empty() and state.item_cells(state.find_entry("locker", multi.id)).size() == 2, "Shift-click transfers a two-cell bottle")

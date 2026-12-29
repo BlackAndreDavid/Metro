@@ -51,6 +51,7 @@ const COMPUTER_DAILY_COST := 2.0
 const FULL_CHARGE := 100
 const FLASHLIGHT_DRAIN_PER_SECOND := 5.0
 const NO_CELL := -1
+const BATTERY_CONTAINERS := ["bag", "locker", "pocket", "preparation"]
 const TRIP_LIMIT_SECONDS := 90
 const BLACKOUT_INTERVAL := 5
 const EMERGENCY_RATE := 2.0
@@ -457,6 +458,15 @@ func drop_pose(selection: Dictionary, target: String, cell: Vector2i) -> Diction
 		cell.x = mini(cell.x, EQUIPMENT_ROW.x - shape.x)
 	return {"kind":kind, "x":cell.x, "y":cell.y, "rotated":rotated, "mirrored":selection.get("mirrored",false)}
 
+func _empty_lamp_for_drop(entry: Dictionary, source: String, target: String, cell: Vector2i) -> Dictionary:
+	if entry.kind != "aaa" or source not in BATTERY_CONTAINERS or target not in BATTERY_CONTAINERS:
+		return {}
+	var lamp := entry_at(target, cell)
+	# A drained battery still occupies the lamp and must survive a direct drop.
+	if lamp.get("kind") == "flashlight" and lamp.get("cell_charge", NO_CELL) == NO_CELL:
+		return lamp
+	return {}
+
 func can_place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if not valid_container(target) or not valid_container(selection.get("source",""),true) or trip_active and (is_base_container(target) or is_base_container(selection.source)):
 		return false
@@ -471,9 +481,11 @@ func can_place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if source=="backpack" and not inventory.is_empty():return false
 	if source=="backpack" and target=="bag":return false
 	if target == "battery":
-		return not equipped_flashlight().is_empty() and source in ["bag","locker","pocket","preparation"] and entry.kind == "aaa" and cell == Vector2i.ZERO
-	if source == "battery" and target not in ["bag","locker","pocket","preparation"]:
+		return not equipped_flashlight().is_empty() and source in BATTERY_CONTAINERS and entry.kind == "aaa" and cell == Vector2i.ZERO
+	if source == "battery" and target not in BATTERY_CONTAINERS:
 		return false
+	if not _empty_lamp_for_drop(entry, source, target, cell).is_empty():
+		return true
 	var pose := drop_pose(selection, target, cell)
 	if target == "pocket" and not Equipment.pocket_slot(entry.kind, Vector2i(pose.x,pose.y), pose.rotated):
 		return false
@@ -486,8 +498,13 @@ func place(selection: Dictionary, target: String, cell: Vector2i) -> bool:
 	if target in ["active","backpack"]:return Equipment.apply(self,selection,target,cell)
 	var id: int = selection.id
 	var entry := picked(source, id)
-	if target == "battery":
+	var lamp := _empty_lamp_for_drop(entry, source, target, cell)
+	if target == "battery" or (target == "pocket" and not lamp.is_empty()):
 		install_battery(entry, source)
+		return true
+	if not lamp.is_empty():
+		lamp.cell_charge = entry.charge
+		entries(source).erase(entry)
 		return true
 	if source == "battery":
 		var spare := make_entry("aaa", cell, selection.rotated)
