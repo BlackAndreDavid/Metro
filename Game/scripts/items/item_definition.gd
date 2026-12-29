@@ -7,6 +7,7 @@ extends Resource
 @export var inventory_size := Vector2i.ONE
 @export_file("*.png") var texture_path := ""
 @export var price := 0.0
+@export var required_permit := ""
 @export var category := "none"
 @export var rarity := 0
 const Storage=preload("res://scripts/storage/storage_component.gd")
@@ -51,6 +52,7 @@ static func from_data(data: Dictionary) -> Resource:
 	result.texture_binding = data.get("texture_binding",{}).duplicate(true)
 	result.texture_path = data.get("texture","")
 	result.price = float(data.get("price",0))
+	result.required_permit = data.get("required_permit", "")
 	result.category = data.get("category","none")
 	result.rarity = int(data.get("rarity",0))
 	result.tags.assign(data.get("tags",[]))

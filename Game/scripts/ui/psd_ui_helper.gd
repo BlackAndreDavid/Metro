@@ -112,6 +112,23 @@ static func finish_item_drag(card: Control) -> void:
 	for child in card.get_children():
 		if child is TextureRect: child.show()
 
+# Both locker views use the 3840px design canvas. One wheel notch is half a normal row.
+static func locker_wheel_delta(event: InputEventMouseButton) -> float:
+	if not event.pressed: return 0.0
+	var pixels := 90.0 * (event.factor if event.factor > 0.0 else 1.0)
+	match event.button_index:
+		MOUSE_BUTTON_WHEEL_DOWN: return pixels
+		MOUSE_BUTTON_WHEEL_UP: return -pixels
+	return 0.0
+
+static func make_item_sprite(kind: String, tex: Texture2D, sz: Vector2, rotated := false, mirrored := false, alpha := 1.0, outline_px := 3.0) -> TextureRect:
+	var icon := make_outlined_sprite(tex, sz, rotated, mirrored, Color.WHITE, outline_px, alpha)
+	if kind == "old_suit_cell":
+		# The outline shader samples the original texture, ignoring the node tint.
+		icon.material = null
+		icon.modulate = Color(Color("878787"), alpha)
+	return icon
+
 static func make_outlined_sprite(tex: Texture2D, sz: Vector2, rotated: bool = false, mirrored: bool = false, outline_col: Color = Color.WHITE, outline_px: float = 3.0, alpha: float = 1.0) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.texture = tex

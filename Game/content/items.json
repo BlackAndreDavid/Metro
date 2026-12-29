@@ -725,6 +725,41 @@
         "action": "none",
         "amount": 1
       }
+    },
+    {
+      "id": "clobazam_tablets",
+      "name": "氯巴占片",
+      "description": "未拆封的药品。进入地下生活区须出示对应的药品回收凭证。",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "supplies",
+      "texture": "res://assets/textures/items/氯巴占片.png",
+      "rarity": 1,
+      "enabled": true,
+      "protected": true,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      },
+      "required_permit": "med_recovery_permit"
+    },
+    {
+      "id": "med_recovery_permit",
+      "name": "药品回收凭证",
+      "description": "抚顺路医疗点签发。请随身携带，放行对应药品时核销。",
+      "width": 1,
+      "height": 1,
+      "price": 0,
+      "category": "documents",
+      "texture": "res://assets/textures/items/药品回收凭证.png",
+      "rarity": 1,
+      "enabled": true,
+      "protected": true,
+      "active_use": {
+        "action": "none",
+        "amount": 1
+      }
     }
   ]
 }

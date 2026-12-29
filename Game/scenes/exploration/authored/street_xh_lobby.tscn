@@ -1,0 +1,564 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="story_zone"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="pickup"]
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="map"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_hall.svg" id="xh_hall"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_pillar.svg" id="xh_pillar"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_shards.svg" id="xh_shards"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_door.svg" id="xh_door"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_pharmacy.svg" id="xh_pharmacy"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_baskets.svg" id="xh_baskets"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_plan.svg" id="xh_plan"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_chairs.svg" id="xh_chairs"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_stairs.svg" id="xh_stairs"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="obstacle"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_collapse.svg" id="xh_collapse"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_left.tscn" id="link_left"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="link_front"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage_entry.tscn" id="garage_entry"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_underground.svg" id="xh_underground"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage_exit.tscn" id="garage_exit"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_notice.svg" id="xh_notice"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_flood.svg" id="xh_flood"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_fallen.svg" id="xh_fallen"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_raft.svg" id="xh_raft"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_whale.svg" id="xh_whale"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_trolley.svg" id="xh_trolley"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_case.svg" id="xh_case"]
+[ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="light"]
+
+[sub_resource type="RectangleShape2D" id="DebrisBody"]
+resource_local_to_scene = true
+size = Vector2(240, 115)
+
+[node name="XHLobby" type="Node2D"]
+script = ExtResource("map")
+display_name = "28号楼 · 一楼"
+street_id = "street_xh_lobby"
+minimap_cell = Vector2i(4, 1)
+walk_range = Vector2(24, 3896)
+allow_momo_meeting = false
+view_width = 1660.0
+camera_limits = Vector2(0, 3920)
+camera_center_y = 560.0
+rear_scroll = 1.0
+front_scroll = 1.0
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(390, 874)
+
+[node name="Rear" type="Node2D" parent="."]
+
+[node name="底色" type="Polygon2D" parent="Rear"]
+color = Color(0.76, 0.83, 0.85, 1)
+polygon = PackedVector2Array(-2400, -1000, 6600, -1000, 6600, 1600, -2400, 1600)
+
+[node name="Middle" type="Node2D" parent="."]
+z_index = 1
+
+[node name="路基" type="Polygon2D" parent="Middle"]
+color = Color(0.13, 0.15, 0.18, 1)
+polygon = PackedVector2Array(0, 874, 3920, 874, 3920, 1780, 0, 1780)
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 4
+
+[node name="墙身0" type="Sprite2D" parent="Middle"]
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="墙身1" type="Sprite2D" parent="Middle"]
+position = Vector2(980, 0)
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="墙身2" type="Sprite2D" parent="Middle"]
+position = Vector2(1960, 0)
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="墙身3" type="Sprite2D" parent="Middle"]
+position = Vector2(2940, 0)
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="结构柱0" type="Sprite2D" parent="Middle"]
+position = Vector2(-43, 35)
+texture = ExtResource("xh_pillar")
+centered = false
+
+[node name="结构柱1" type="Sprite2D" parent="Middle"]
+position = Vector2(937, 35)
+texture = ExtResource("xh_pillar")
+centered = false
+
+[node name="结构柱2" type="Sprite2D" parent="Middle"]
+position = Vector2(3828, 35)
+texture = ExtResource("xh_pillar")
+centered = false
+
+[node name="破碎隔墙" type="Sprite2D" parent="Front"]
+position = Vector2(2073, 888)
+texture = ExtResource("xh_shards")
+centered = false
+
+[node name="正门" type="Sprite2D" parent="Middle"]
+position = Vector2(78, 510)
+texture = ExtResource("xh_door")
+centered = false
+
+[node name="出口" type="Label" parent="Middle/正门"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 384.0
+offset_bottom = 73.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 31
+text = "庭院   /   出口"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="空药房" type="Sprite2D" parent="Middle"]
+position = Vector2(617, 467)
+texture = ExtResource("xh_pharmacy")
+centered = false
+
+[node name="取药" type="Label" parent="Middle/空药房"]
+offset_left = 118.0
+offset_top = 10.0
+offset_right = 484.0
+offset_bottom = 86.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 33
+text = "西药取药窗口"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="周转筐" type="Sprite2D" parent="Middle"]
+position = Vector2(905, 739)
+texture = ExtResource("xh_baskets")
+centered = false
+
+[node name="导览图" type="Sprite2D" parent="Middle"]
+position = Vector2(1361, 484)
+texture = ExtResource("xh_plan")
+centered = false
+
+[node name="图名" type="Label" parent="Middle/导览图"]
+offset_left = 0.0
+offset_top = 3.0
+offset_right = 326.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 24
+text = "1F  疏散示意图"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="J02_Window" parent="Middle" instance=ExtResource("story_zone")]
+position = Vector2(854, 874)
+stable_id = "xh_j02_window"
+trigger_mode = 1
+dialogue_id = "J02"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 148.0
+interaction_caption = "调查药房窗口"
+
+[node name="J02_Plan" parent="Middle" instance=ExtResource("story_zone")]
+position = Vector2(1519, 874)
+stable_id = "xh_j02_plan"
+trigger_mode = 1
+dialogue_id = "J02-Plan"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 128.0
+interaction_caption = "查看楼层导览图"
+
+[node name="候诊椅" type="Sprite2D" parent="Middle"]
+position = Vector2(2755, 728)
+texture = ExtResource("xh_chairs")
+centered = false
+
+[node name="西楼梯" type="Sprite2D" parent="Middle"]
+position = Vector2(1749, 424)
+texture = ExtResource("xh_stairs")
+centered = false
+
+[node name="楼层" type="Label" parent="Middle/西楼梯"]
+offset_left = 20.0
+offset_top = 23.0
+offset_right = 382.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 32
+text = "西梯    1F  ›  3F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="东楼梯" type="Sprite2D" parent="Middle"]
+position = Vector2(2399, 424)
+texture = ExtResource("xh_stairs")
+centered = false
+
+[node name="楼层" type="Label" parent="Middle/东楼梯"]
+offset_left = 20.0
+offset_top = 23.0
+offset_right = 382.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 32
+text = "东梯    1F  ›  3F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="绕行牌" type="Polygon2D" parent="Middle"]
+position = Vector2(1255, 340)
+color = Color(0.23, 0.32, 0.34, 1)
+polygon = PackedVector2Array(0,0, 866,0, 866,76, 0,76)
+
+[node name="方向" type="Label" parent="Middle/绕行牌"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 866.0
+offset_bottom = 76.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 35
+text = "东梯下行，请经三楼连廊绕行   →"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="地下导向" type="Polygon2D" parent="Middle"]
+position = Vector2(2457, 340)
+color = Color(0.27, 0.35, 0.35, 1)
+polygon = PackedVector2Array(0,0, 391,0, 391,76, 0,76)
+
+[node name="方向" type="Label" parent="Middle/地下导向"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 391.0
+offset_bottom = 76.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 34
+text = "地下医疗区    →"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="塌方" parent="Middle" instance=ExtResource("obstacle")]
+position = Vector2(2180, 874)
+title = "塌方"
+
+[node name="Art" parent="Middle/塌方" index="0"]
+position = Vector2(-110, -671)
+texture = ExtResource("xh_collapse")
+
+[node name="Body" parent="Middle/塌方" index="1"]
+position = Vector2(120, -57.5)
+
+[node name="Shape" parent="Middle/塌方/Body" index="0"]
+shape = SubResource("DebrisBody")
+
+[node name="返回庭院" parent="Middle" instance=ExtResource("link_left")]
+position = Vector2(270, 874)
+title = "返回庭院"
+pair_id = "xh_peds"
+other_street_id = "street_xh_yard"
+link_prompt = "返回庭院"
+
+[node name="Arrival" parent="Middle/返回庭院" index="2"]
+position = Vector2(120, 0)
+
+[node name="西梯上三楼" parent="Middle" instance=ExtResource("link_front")]
+position = Vector2(1950, 874)
+title = "西梯上三楼"
+pair_id = "xh_west"
+other_street_id = "street_xh_waiting"
+link_prompt = "西梯上三楼"
+
+[node name="Arrival" parent="Middle/西梯上三楼" index="2"]
+position = Vector2(-120, 0)
+
+[node name="上至三楼连廊" parent="Middle" instance=ExtResource("link_front")]
+position = Vector2(2600, 874)
+title = "上至三楼连廊"
+pair_id = "xh_east"
+other_street_id = "street_xh_bridge"
+link_prompt = "上至三楼连廊"
+
+[node name="Arrival" parent="Middle/上至三楼连廊" index="2"]
+position = Vector2(120, 0)
+
+[node name="WestLanding" type="Marker2D" parent="Middle"]
+position = Vector2(610, 874)
+
+[node name="地库入口" parent="Middle" instance=ExtResource("garage_entry")]
+position = Vector2(3510, 874)
+title = "进入地下医疗区"
+stable_id = "xh_b1_entry"
+garage_path = NodePath("../地库")
+
+[node name="Art" parent="Middle/地库入口" index="0"]
+position = Vector2(-201, -450)
+texture = ExtResource("xh_stairs")
+
+[node name="导向" type="Label" parent="Middle/地库入口/Art"]
+offset_left = 20.0
+offset_top = 23.0
+offset_right = 382.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 32
+text = "B1    地下医疗区"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Arrival" parent="Middle/地库入口" index="2"]
+position = Vector2(-160, 0)
+
+[node name="地库" type="Node2D" parent="Middle"]
+position = Vector2(0, 1350)
+script = ExtResource("map")
+display_name = "B1 地下医院"
+street_id = "xh_b1"
+walk_range = Vector2(24, 2976)
+floor_y = 375.0
+daylight = false
+allow_momo_meeting = false
+view_width = 1450.0
+camera_limits = Vector2(0, 3000)
+camera_center_y = 165.0
+rear_scroll = 1.0
+front_scroll = 1.0
+
+[node name="Rear" type="Node2D" parent="Middle/地库"]
+z_index = -2
+
+[node name="Middle" type="Node2D" parent="Middle/地库"]
+z_index = 1
+
+[node name="Front" type="Node2D" parent="Middle/地库"]
+z_index = 4
+
+[node name="Spawn" type="Marker2D" parent="Middle/地库"]
+position = Vector2(360, 375)
+
+[node name="旧墙与水迹0" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(0, -216)
+texture = ExtResource("xh_underground")
+centered = false
+
+[node name="旧墙与水迹1" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(1000, -216)
+texture = ExtResource("xh_underground")
+centered = false
+
+[node name="旧墙与水迹2" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(2000, -216)
+texture = ExtResource("xh_underground")
+centered = false
+
+[node name="回东厅门" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(0, 109)
+scale = Vector2(0.73, 0.73)
+texture = ExtResource("xh_door")
+centered = false
+
+[node name="出口" type="Label" parent="Middle/地库/Middle/回东厅门"]
+offset_left = 0.0
+offset_top = 140.0
+offset_right = 384.0
+offset_bottom = 212.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 33
+text = "东厅  ↑"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="回东厅" parent="Middle/地库/Middle" instance=ExtResource("garage_exit")]
+position = Vector2(140, 375)
+title = "返回一楼东厅"
+highlight_art = NodePath("../回东厅门")
+
+[node name="疏散梯门" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(2540, 109)
+scale = Vector2(0.73, 0.73)
+texture = ExtResource("xh_door")
+centered = false
+
+[node name="出口" type="Label" parent="Middle/地库/Middle/疏散梯门"]
+offset_left = 0.0
+offset_top = 140.0
+offset_right = 384.0
+offset_bottom = 212.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 33
+text = "疏散梯  ↑  西厅"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="疏散梯" parent="Middle/地库/Middle" instance=ExtResource("garage_exit")]
+position = Vector2(2680, 375)
+title = "疏散梯回西厅"
+highlight_art = NodePath("../疏散梯门")
+exit_landing = NodePath("../../../WestLanding")
+
+[node name="撤离通知" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(579, 200)
+scale = Vector2(0.74, 0.74)
+texture = ExtResource("xh_notice")
+centered = false
+
+[node name="标题" type="Label" parent="Middle/地库/Middle/撤离通知"]
+offset_left = 14.0
+offset_top = 16.0
+offset_right = 196.0
+offset_bottom = 71.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 27
+text = "撤离通知"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="童画走廊" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(810, -32)
+texture = ExtResource("xh_flood")
+centered = false
+
+[node name="旧导向" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(1035, 212)
+scale = Vector2(0.95, 0.95)
+texture = ExtResource("xh_fallen")
+centered = false
+
+[node name="封闭通道" type="Label" parent="Middle/地库/Middle/旧导向"]
+offset_left = 0.0
+offset_top = 3.0
+offset_right = 376.0
+offset_bottom = 72.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 34
+text = "6号口   地铁通道  →"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="纸船" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(882, 320)
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("xh_raft")
+centered = false
+
+[node name="墙绘" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(1377, 204)
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("xh_whale")
+centered = false
+
+[node name="碎片" type="Sprite2D" parent="Middle/地库/Front"]
+position = Vector2(1500, 415)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("xh_shards")
+centered = false
+
+[node name="转运车" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(1677, 172)
+texture = ExtResource("xh_trolley")
+centered = false
+
+[node name="转运箱" type="Sprite2D" parent="Middle/地库/Middle"]
+position = Vector2(2095, 184)
+scale = Vector2(0.82, 0.82)
+texture = ExtResource("xh_case")
+centered = false
+
+[node name="J05_Entry" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
+position = Vector2(360, 375)
+stable_id = "xh_j05_entry"
+dialogue_id = "J05"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 146.0
+
+[node name="J05_Notice" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
+position = Vector2(657, 375)
+stable_id = "xh_j05_notice"
+trigger_mode = 1
+dialogue_id = "J05-Notice"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 105.0
+interaction_caption = "阅读撤离通知"
+
+[node name="J05_Passage" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
+position = Vector2(1100, 375)
+stable_id = "xh_j05_passage"
+trigger_mode = 1
+dialogue_id = "J05-Passage"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 122.0
+interaction_caption = "查看积水通道"
+
+[node name="J06_Pickup" parent="Middle/地库/Middle" instance=ExtResource("story_zone")]
+position = Vector2(2200, 375)
+stable_id = "xh_j06_pickup"
+trigger_mode = 2
+event_name = "hospital_box"
+frequency = 1
+presentation = 1
+radius = 24.0
+pickup_kind = "clobazam_tablets"
+
+[node name="xh_b1_med_01" parent="Middle/地库/Middle" instance=ExtResource("pickup")]
+position = Vector2(2200, 375)
+title = "氯巴占片"
+stable_id = "xh_b1_med_01"
+item_kind = "clobazam_tablets"
+spawn_chance = 1.0
+refresh_policy = 3
+once_condition = 1
+
+[node name="街景光照" type="Node2D" parent="."]
+z_index = 4
+script = ExtResource("light")
+sun_energy = 0.16
+haze = 0.04
+
+[editable path="Middle/塌方"]
+[editable path="Middle/返回庭院"]
+[editable path="Middle/西梯上三楼"]
+[editable path="Middle/上至三楼连廊"]
+[editable path="Middle/地库入口"]
+[editable path="Middle/地库/Middle/回东厅"]
+[editable path="Middle/地库/Middle/疏散梯"]
+[editable path="Middle/地库/Middle/xh_b1_med_01"]

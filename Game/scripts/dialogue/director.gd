@@ -5,7 +5,9 @@ const View = preload("res://scripts/ui/dialogue_view.gd")
 const DATA = "res://content/dialogue.json"
 const PLAYER_LAYER = "ViewportContainer/Viewport/Root3840/CarriageWorld/PlayerLayer"
 const Flags = preload("res://scripts/dialogue/story_conditions.gd")
-const CHAT_SEQUENCE := ["H01", "H02", "H04", "H06"]
+const Recovery = preload("res://scripts/core/medicine_recovery.gd")
+const FOLLOW_UPS := {"xiao_a":"I02-1", "xinru":"L02"}
+const CHAT_SEQUENCE := ["H01", "H02", "H04", "H06", "I02-1", "L02"]
 var home
 var state
 var ui
@@ -93,6 +95,7 @@ func setup(owner_home) -> void:
 	ui.skip.connect(skip_portrait_lines)
 	ui.selected.connect(select)
 	ui.named.connect(submit)
+	ui.service.pressed.connect(_station_action)
 	bind_state()
 
 func bind_state() -> void:
@@ -117,6 +120,10 @@ func bind_state() -> void:
 	early.clear()
 	active_id = ""
 	tutorial = false
+	# A completed pre-update interview must never issue the paper twice.
+	if state.has_story("done/I01") and not state.has_story("meeting"):
+		state.mark_story("meeting")
+	chat_contact = ""
 	if book.nodes.has(p.get("node","")):
 		active_id = p.node
 		tutorial = p.get("lesson",false)
@@ -145,7 +152,13 @@ func matches(key: String) -> bool:
 	match key:
 		"tasks": return state.has_story("sold") and state.has_story("explored") and state.has_story("cell") and state.auto_repair_level >= 2
 		"fudan": return state.station == "复旦大学"
-		"fushun": return state.station == "抚顺路"
+		"fushun": return state.station == Recovery.CLINIC
+		"after_delivery_day": return Recovery.next_message(state)
+		"medicine_held": return not Recovery.held_at(state).is_empty()
+		"needs_hospital": return Recovery.needs_search(state)
+		"forgot_permit": return not state.trip_permits.has(Recovery.permit())
+		"commissioned_check": return state.content_flags.get(Recovery.CHECK, "") == "K01-B"
+		"can_deliver": return not session.has("later") and Recovery.can_deliver(state)
 		"at_tongji": return state.station == "同济大学"
 		"news_read": return page() == "cabin" and state.has_story("news_read")
 		"eligible":
@@ -171,6 +184,8 @@ func matches(key: String) -> bool:
 
 func reason(rule: Dictionary) -> String:
 	if not rule.get("enabled",true): return "手动停用"
+	if rule.get("trigger") == "cabin" and state.content_flags.has(Recovery.CHECK): return "检查站结算中"
+	if rule.get("id", "") == "I01" and state.has_story("meeting"): return "已经面谈"
 	if rule.get("once",false) and state.has_story("done/" + rule.id): return "已经完成"
 	if rule.has("cycle") and int(p.get("chat",0)) % 3 != int(rule.cycle): return "未轮到这一段"
 	if rule.has("seconds") and elapsed < float(rule.seconds): return "地表时间不足"
@@ -253,6 +268,8 @@ func notify(kind: String) -> void:
 	if kind.begins_with("pickup/"):
 		trip.pickup = true
 		if kind=="pickup/suit_cell" and state.sheltered_ms>=0 and state.has_story("independent"): state.mark_story("cell")
+	# F03 的资格以拾取时为准。通用拾取进度已记录，派发时仍会再核对剧情条件。
+	if kind in ["money", "pickup/money", "pickup/banknote"] and not can_play_surface_event(kind): return
 	if kind == "shelter":
 		trip.shelter = true
 		if state.has_story("independent"): state.mark_story("explored")
@@ -273,13 +290,17 @@ func _process(delta: float) -> void:
 	if state != home.state: bind_state()
 	var screen := page()
 	ui.visible = screen not in ["rules","game_over"] and state.game_over_reason.is_empty() and not is_instance_valid(home.settings_panel)
-	if not ui.visible: return
+	if (not ui.visible or ui.ending != null or screen != "cabin") and is_instance_valid(spot):
+		spot.clear_prompt()
+	if not ui.visible or ui.ending != null: return
 	var cabin = home.view.get_node_or_null("CabinArtwork") if screen == "cabin" else null
 	var layer = cabin.get_node_or_null(PLAYER_LAYER) if cabin else null
 	player = layer.get_node("Player") if layer else null
 	spot = layer.get_node("Momo") if layer else null
 	if spot:
-		spot.update_range(player.position.x, state.has_story("resident"), available() and not ui.blocking and not cabin._auto_walking, p.get("钼钼","钼钼"))
+		var event := _talk_event(cabin)
+		spot.update_range(player.position.x, state.has_story("resident"), not event.is_empty() and active_id.is_empty(),
+			p.get("钼钼","钼钼"), event.get("id") == "M01")
 		if ui.style == "portrait" and ui.panel:
 			player.hide()
 			spot.hide()
@@ -300,6 +321,7 @@ func _process(delta: float) -> void:
 		ui.hide()
 		return
 	if last_station != state.station:
+		session.erase("later")
 		last_station = state.station
 		notify("arrive")
 	if is_instance_valid(home.active_overlay_ui):
@@ -311,9 +333,22 @@ func _process(delta: float) -> void:
 		show_current()
 	if screen == "surface" and state.trip_active and is_instance_valid(home.surface_block):
 		surface_tick(delta)
-	if not available(): return
+	if not available():
+		ui.offer("")
+		return
 	if not pending.is_empty():
 		dispatch()
+	if screen == "cabin" and active_id.is_empty() and enabled:
+		var inspection := str(state.content_flags.get(Recovery.CHECK, ""))
+		if not inspection.is_empty():
+			var result := choose_event("checkpoint/" + ("K01" if inspection.begins_with("K01-") else inspection))
+			if result.is_empty(): state.content_flags.erase(Recovery.CHECK)
+			else: begin(result)
+		elif state.station == Recovery.CLINIC and Recovery.reward_pending(state) \
+				and not state.has_story("mail_deferred") and not state.has_story("done/L03"):
+			# Also resumes saves made with the second milestone after actual handover.
+			begin({"id":"L01-Doctor"})
+			p.root = "L01"
 	if active_id.is_empty() and screen == "cabin" and (state.has_story("independent") or state.has_story("appointment")):
 		var rule := choose_event("cabin")
 		if not rule.is_empty() and rule.get("once",false): begin(rule)
@@ -343,6 +378,7 @@ func _process(delta: float) -> void:
 		var in_list: bool = home.view.is_contact_open()
 		ui.guide("点击「小A」，开始聊天" if in_list else installed.get("guide", ""))
 		focus_target("ContactRow_0" if in_list else installed.get("focus", ""), cabin)
+	ui.offer(_station_offer() if active_id.is_empty() and screen == "cabin" and cabin and not cabin._auto_walking else "")
 	if log_open: show_debug()
 
 func selected_station(station: String) -> void:
@@ -476,7 +512,9 @@ func show_current() -> void:
 		state.story_pause(true)
 		if ui.style == "portrait" and is_instance_valid(player):
 			player.hide()
-			if is_instance_valid(spot): spot.hide()
+			if is_instance_valid(spot):
+				spot.clear_prompt()
+				spot.hide()
 	else: release_view()
 
 # Keep the current partner on screen for the player's replies, including an opening question.
@@ -555,6 +593,10 @@ func skip_portrait_lines() -> void:
 # 旧存档的剧情字段只接受文本、布尔值和整数。按段保存已显示的行数，
 # 回看时用原剧情还原气泡，不重复执行充值、重发和委托。
 func _restore_chat_progress() -> void:
+	if active_id in FOLLOW_UPS.values():
+		p["chat/" + active_id] = int(p.get("line", 0)) + 1
+		cancel()
+		return
 	# 旧版 G04 直接进入消息演出，中途存档也应从联系人继续。
 	for id in CHAT_SEQUENCE:
 		if id == active_id:
@@ -567,6 +609,9 @@ func _restore_chat_progress() -> void:
 		state.mark_story("contact/xinru")
 		state.mark_story("chat_opened/xinru")
 	cancel()
+
+func unread_chat(cid: String) -> bool:
+	return cid in FOLLOW_UPS and not choose_event("follow_up/" + cid).is_empty()
 
 func _chat_complete(cid: String) -> bool:
 	return state.has_story("appointment") or (cid == "xiao_a" and state.has_story("contact/xinru"))
@@ -584,7 +629,10 @@ func get_chat_log(cid: String) -> Array:
 		var data: Dictionary = book.nodes.get(id, {})
 		if data.get("contact", "") != cid: continue
 		var count := int(p.get("chat/" + id, 0))
-		if complete: count = data.lines.size()
+		if id in FOLLOW_UPS.values():
+			if state.has_story("done/" + id): count = data.lines.size()
+			elif not unread_chat(cid): continue
+		elif complete: count = data.lines.size()
 		for i in mini(count, data.lines.size()):
 			entries.append(_chat_entry(id, data, i))
 	return entries
@@ -634,6 +682,10 @@ func open_chat_contact(cid: String) -> void:
 	if current().get("style") == "message" and message_contact(current()) == cid:
 		show_current()
 		return
+	if unread_chat(cid):
+		state.mark_story("chat_opened/" + cid)
+		begin(choose_event("follow_up/" + cid))
+		return
 	if _chat_complete(cid):
 		cancel()
 		state.mark_story("chat_opened/" + cid)
@@ -669,6 +721,7 @@ func resolve(text: String) -> String:
 	return text.replace("{钼钼}",p.get("钼钼","钼钼")).replace("{阿锈}",p.get("阿锈","阿锈")).replace("{站点}",state.station)
 
 func advance() -> void:
+	if ui.ending != null: return
 	var data := current()
 	if data.is_empty() or p.get("waiting",false) or ui.controls.visible: return
 	if not chat_contact.is_empty() and (not _chat_visible() or not choices.is_empty()): return
@@ -693,7 +746,42 @@ func select(index: int) -> void:
 	if index < 0 or index >= choices.size() or not ui.controls.visible: return
 	var opt: Dictionary = choices[index]
 	if not reason(opt).is_empty(): return
-	if not action(opt.get("action",""),active_id): return
+	var op: String = opt.get("action","")
+	match op:
+		"stay":
+			if active_id == "L01": session.later = true
+			if active_id == "L01-Doctor": state.mark_story("mail_deferred")
+			cancel()
+			return
+		"leave":
+			var check_cell := active_id == "I03-Permit"
+			cancel()
+			if page() == "gear" and not state.trip_active:
+				if check_cell and _warn_cell(): return
+				home.depart_prepared()
+			return
+		"take_medicine":
+			var slot := int(trip.get("medicine_slot",-1))
+			cancel()
+			if slot >= 0 and state.trip_active and state.ground_kind(slot) == Recovery.DRUG:
+				home.pick_up_surface_item(slot, true)
+			return
+		"deliver_medicine":
+			if not Recovery.can_deliver(state):
+				cancel()
+				return
+			_station_notice(Recovery.deliver(state))
+		"receive_mail_module":
+			if not Recovery.receive_module(state):
+				cancel()
+				_station_notice("请回抚顺路站领取邮件收发模块。")
+				return
+		"install_mail":
+			if not Recovery.install_module(state):
+				cancel()
+				return
+		_:
+			if not action(op, active_id): return
 	finish_node(opt.next)
 
 func submit(value: String) -> void:
@@ -703,7 +791,15 @@ func submit(value: String) -> void:
 
 func finish_node(target := "") -> void:
 	var data := current()
-	for flag in data.get("set",[]): state.mark_story(flag)
+	for flag in data.get("set",[]):
+		if flag == "meeting":
+			var notice: String = state.Recovery.finish_meeting(state)
+			if not notice.is_empty():
+				var cabin = home.view.get_node_or_null("CabinArtwork") if is_instance_valid(home.view) else null
+				if cabin != null: cabin.show_toast(notice)
+				else: home.report(notice)
+		else:
+			state.mark_story(flag)
 	for flag in data.get("clear",[]): state.mark_story(flag,false)
 	if target.is_empty():
 		target = data.get("next","")
@@ -722,6 +818,19 @@ func finish_node(target := "") -> void:
 		home.surface_block.update_interaction_visuals()
 	var was_chat := id in ["E01","E02","E03"]
 	if was_chat: p.chat = (int(p.get("chat",0))+1) % 3
+	if id in ["K01","K02","K03"]:
+		state.content_flags.erase(Recovery.CHECK)
+		var result: String = state.checkpoint_notice
+		state.checkpoint_notice = ""
+		if id == "K01": result = "氯巴占片已暂存于%s检查站，可凭药品回收凭证领取。" % Recovery.station_label(Recovery.held_at(state))
+		elif result.is_empty(): result = "药品回收凭证已核销。" if id == "K02" else "凭证已核销，已取回氯巴占片。"
+		_station_notice(result)
+	if data.has("ending"):
+		# Keep the cabin frozen until the player chooses free play or confirms exit.
+		if is_instance_valid(player): player.show()
+		if is_instance_valid(spot): spot.show()
+		ui.show_ending(data.ending, cancel, home.return_to_menu)
+		return
 	var cid := chat_contact
 	cancel()
 	if was_chat: resume_prior()
@@ -831,13 +940,22 @@ func resume_prior() -> void:
 	suspended.clear()
 	show_current()
 
+# Both the overhead marker and the E press use the same event and live cabin state.
+func _talk_event(cabin) -> Dictionary:
+	if not cabin or not available() or ui.blocking or ui.ending != null or not state.has_story("resident"): return {}
+	if cabin._auto_walking or cabin._pending_action.is_valid() or state.content_flags.has(Recovery.CHECK): return {}
+	var event := choose_event(spot.event_name)
+	if event.get("id") == "M01" and not active_id.is_empty(): return {}
+	return event
+
 func talk() -> bool:
-	if not is_instance_valid(spot) or not spot.nearby or not available() or ui.blocking or page()!="cabin": return false
+	if page() != "cabin" or not is_instance_valid(spot) or not is_instance_valid(player): return false
+	if not spot.is_visible_in_tree() or not spot.in_range(player.position.x): return false
+	var event := _talk_event(home.view.get_node_or_null("CabinArtwork"))
+	if event.is_empty(): return false
 	if not active_id.is_empty():
 		for key in ["node","root","line","waiting","lesson"]:
 			if p.has(key): suspended[key] = p[key]
-	var event := choose_event(spot.event_name)
-	if event.is_empty(): return false
 	begin(event)
 	return true
 
@@ -862,6 +980,7 @@ func start_character_encounter(id: String) -> bool:
 	return true
 
 func handle(ev: InputEvent) -> bool:
+	if ui.ending != null: return ev is InputEventKey
 	if not ui.visible or not ev is InputEventKey or not ev.pressed or ev.echo: return false
 	var key: int = ev.keycode if ev.keycode else ev.physical_keycode
 	if key == KEY_F8:
@@ -913,3 +1032,83 @@ func show_debug() -> void:
 			var why := reason(rule)
 			out.append(rule.id+"   "+("条件已齐，等待 "+rule.trigger if why.is_empty() else why))
 	debug.text = "\n".join(out)
+
+# Station actions reuse the same custody and departure operations as Trade and Home.
+func _station_notice(text: String) -> void:
+	var cabin = home.view.get_node_or_null("CabinArtwork")
+	if cabin: cabin.show_toast(text)
+	else: home.report(text)
+
+func _station_offer() -> String:
+	if state.trip_active or state.content_flags.has(Recovery.CHECK): return ""
+	if state.station == Recovery.CLINIC:
+		if Recovery.reward_pending(state) and not state.has_story(Recovery.INSTALLED): return "领取邮件收发模块"
+		if Recovery.issue_pending(state): return "领取药品回收凭证"
+		if Recovery.can_deliver(state): return "交付氯巴占片"
+	if Recovery.held_at(state) == state.station and not Recovery.locate(state, Recovery.permit(), true).is_empty():
+		return "凭证领取暂存药品"
+	if state.has_story(Recovery.REWARD) and not state.has_story(Recovery.INSTALLED):
+		return "安装邮件收发模块"
+	return ""
+
+func _station_action() -> void:
+	if not available() or page() != "cabin" or not active_id.is_empty(): return
+	match _station_offer():
+		"领取药品回收凭证": _station_notice(Recovery.reissue(state))
+		"凭证领取暂存药品": claim_medicine()
+		"交付氯巴占片": start_delivery()
+		"领取邮件收发模块":
+			if Recovery.receive_module(state):
+				begin({"id":"L01-Reward"})
+				p.root = "L01"
+			else: _station_notice("请回抚顺路站领取邮件收发模块。")
+		"安装邮件收发模块": begin({"id":"MailInstall"})
+
+func claim_medicine() -> void:
+	if not enabled or not available() or page() not in ["cabin","trade"] or state.content_flags.has(Recovery.CHECK): return
+	var result := Recovery.claim(state)
+	if state.content_flags.get(Recovery.CHECK) == "K03":
+		state.checkpoint_notice = result
+		if page() == "trade": home.show_cabin()
+	elif page() == "trade": home.view.refresh(result)
+	else: _station_notice(result)
+
+func start_delivery() -> void:
+	if not enabled or not available() or page() not in ["cabin","trade"] or not active_id.is_empty(): return
+	if not Recovery.can_deliver(state) or state.content_flags.has(Recovery.CHECK): return
+	session.erase("later")
+	if page() == "trade": home.show_cabin()
+	begin({"id":"L01"})
+
+func departure_warning() -> bool:
+	if not enabled or page() != "gear": return false
+	if ui.blocking: return true
+	if state.station != "江浦路" or not Recovery.needs_search(state): return false
+	if Recovery.locate(state, Recovery.permit(), true).is_empty():
+		var warning := choose_event("before_hospital/permit")
+		if not warning.is_empty():
+			begin(warning)
+			return true
+	return _warn_cell()
+
+func _warn_cell() -> bool:
+	var warning := choose_event("before_hospital/cell")
+	if warning.is_empty() or not carry("suit_cell").is_empty(): return false
+	if state.market_offer("stock","suit_cell").get("remaining", 0) <= 0: return false
+	state.mark_story("done/I03-Cell")
+	begin(warning)
+	return true
+
+func inspect_box(slot: int) -> bool:
+	if not enabled or state.trip_drops.has(slot) or state.has_story("done/J06"): return false
+	if not ui.blocking:
+		var rule := choose_event("inspect/transfer_box")
+		if rule.is_empty(): return false
+		trip.medicine_slot = slot
+		begin(rule)
+		if trip.get("box_examined", false):
+			p.line = current().lines.size() - 1
+			show_current()
+			advance()
+		trip.box_examined = true
+	return true

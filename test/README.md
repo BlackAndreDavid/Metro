@@ -2,6 +2,19 @@
 
 用例、检查工具和结果统一在本目录，与 Game 工程分离。以下命令从仓库根目录执行。
 
+## 医院委托与刷新
+
+[第三锅验收记录](../Game/HOSPITAL_RECOVERY.md#第三锅复测)包含触发点、检查项目与本机截图位置。脚本从已具备委托前置条件的车厢开始，进入 H06 使用原联系人界面。用正常选择完成面谈、入包、撤离、交付、领奖、休息、回访和结尾。回访后先检查车厢操作，点击安装按钮，使用真实角色距离和 E 键事件验证结尾，继续后检查原闲聊轮次。测试用的临时存档写入 `user://content_preview`。单独运行可用下列命令。
+
+~~~powershell
+& $env:GODOT_EXE --headless --path Game --script (Resolve-Path test/cases/test_xinhua.gd).Path -- --ordered --forget --delayed
+~~~
+
+把末尾参数换成 `--ordered` 可逐句走常规线。`--ordered --fast --install --menu` 测立绘跳过、提前安装和确认返回主菜单。`--early --install` 测异站暂存。`--same` 测满包和同站领取。`--visit` 只逛不拿。`--early --solo` 验证安装后没有假提示，随后去同济大学地库接人、取名并主动交谈。`--ordered --late-reward` 回访后再补领。设置 `METRO_XH_ROUTE=direct` 按实际步速直达。截图时移除 `--headless` 并将 `METRO_CAPTURE_DIR` 设为已有的空测试目录。
+
+
+统一入口包含 `test_xinhua.gd` 的提前取药和 `--ordered` 两条路线，以及药品、刷新、编辑器三组用例。测试说明和单独运行命令见[医院委托交接](../Game/HOSPITAL_RECOVERY.md)。编辑器测试只把场景副本写入测试用户目录。
+
 ## 依赖与统一入口
 
 需要 **Python 3.10+、Pillow、PySide6、Godot 4.7.2**。独立窗口接入测试需先安装 `tools/editors/requirements-desktop.txt`。美术工具和编辑器共用 Pillow，但各自保留 requirements 文件，便于独立安装。
@@ -30,7 +43,7 @@ python test/tools/run_tests.py --godot "C:\Godot\Godot_v4.7.2-stable_win64.exe"
 | `cases/test_cabin_player.gd`、`test_carriage_ui.gd` | 人物移动、车厢热点、固定交互和无装修入口 |
 | `cases/test_cabin_transfer.gd`、`test_save_management.gd` | 储物转移、旧家具物品迁移与重存 |
 | `cases/test_story_dialogue.gd`、`test_story_lesson.gd` | 钼钼交谈、右侧立绘、开场带教与线路限制 |
-| [cases/test_story_news.gd](cases/test_story_news.gd) | 30 天行情与横幅顺序、读档，钼钼入住前后同济纸币、墙图、废墟的交互与任务显示 |
+| [cases/test_story_news.gd](cases/test_story_news.gd) | 30 天行情与横幅顺序、读档，同济地库邀请后同趟捡纸币、撤离与救援、入住后再拾取、同济废墟、复旦办公楼挂图及通话排队、任务显示 |
 | [cases/test_emergency_charging.gd](cases/test_emergency_charging.gd) | 线路差额、应急双倍价、取消与欠费、存读档、停电日、站内充电和手电筒电池 |
 | `cases/test_commerce_flow.gd`、`test_item_sheet.gd` | 站点买卖、物品表定价、网格原图与占格核验、拖拽、结算与返回 |
 | `cases/test_art_tools.py` | 区域中位数、像素块多数色、动画帧对齐、筛选和文生图离线契约 |

@@ -16,7 +16,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/lane_house.svg" id="14_s4t3n"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shrubs.svg" id="15_jbhlq"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/compound_wall.svg" id="16_1xhns"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/skywalk.svg" id="17_1nw3p"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/yangpu_shop.tscn" id="18_ifnu7"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shop_1.svg" id="19_1jjd6"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/creeper_0.svg" id="20_75tbx"]
@@ -24,19 +23,13 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/exit_glass.svg" id="22_s2cnr"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/garage_entry.tscn" id="23_vv37g"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/parking_ramp.svg" id="24_hh72l"]
-[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/building_1.tscn" id="25_m8sao"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xinhua.svg" id="26_2m76h"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/doors_1.svg" id="27_jny0e"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/creeper_1.svg" id="28_oxc4d"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/rubble.svg" id="29_4d0wj"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clinic.svg" id="30_j1aw5"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/plane_1.svg" id="31_3gpak"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/plane_2.svg" id="32_2yfuj"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/signpost.svg" id="33_nqanu"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/cycles.svg" id="34_j36wp"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/meter_box.svg" id="35_mf8a8"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/hospital_board.svg" id="36_a0i2p"]
-[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/ambulance.svg" id="37_ig2mi"]
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/signal.svg" id="38_n7mvv"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_front.tscn" id="39_y4pub"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/obstacle.tscn" id="40_3md24"]
@@ -46,6 +39,10 @@
 [ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/verge.svg" id="44_m74qw"]
 [ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="45_5ulva"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/lamp.tscn" id="46_prctd"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_pediatrics.svg" id="xh_pediatrics"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_stone.svg" id="xh_stone"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_bent.svg" id="xh_bent"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_vsm5y"]
 resource_local_to_scene = true
@@ -211,6 +208,13 @@ scale = Vector2(0.71, 0.71)
 texture = ExtResource("14_s4t3n")
 centered = false
 
+[node name="院外楼群" type="Sprite2D" parent="Middle"]
+position = Vector2(731, -9)
+scale = Vector2(0.98, 0.98)
+texture = ExtResource("xh_pediatrics")
+centered = false
+self_modulate = Color(0.8, 0.86, 0.93, 0.93)
+
 [node name="街沿灌木1" type="Sprite2D" parent="Middle" unique_id=1667497846]
 position = Vector2(-46, 607)
 texture = ExtResource("15_jbhlq")
@@ -246,11 +250,6 @@ position = Vector2(-38, 674)
 texture = ExtResource("16_1xhns")
 centered = false
 
-[node name="围墙2" type="Sprite2D" parent="Middle" unique_id=686790073]
-position = Vector2(619, 674)
-texture = ExtResource("16_1xhns")
-centered = false
-
 [node name="围墙3" type="Sprite2D" parent="Middle" unique_id=1828915877]
 position = Vector2(1276, 674)
 texture = ExtResource("16_1xhns")
@@ -276,11 +275,38 @@ position = Vector2(3904, 674)
 texture = ExtResource("16_1xhns")
 centered = false
 
-[node name="医院连廊" type="Sprite2D" parent="Middle" unique_id=495358644]
-position = Vector2(2143, 459)
-scale = Vector2(1.2, 1.2)
-texture = ExtResource("17_1nw3p")
+[node name="院名墙" type="Sprite2D" parent="Middle"]
+position = Vector2(1080, 567)
+texture = ExtResource("xh_stone")
 centered = false
+
+[node name="院名" type="Label" parent="Middle/院名墙"]
+offset_left = 250.0
+offset_top = 12.0
+offset_right = 569.0
+offset_bottom = 94.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.1451, 0.2118, 0.298, 1)
+theme_override_fonts/font = ExtResource("10_27y2p")
+theme_override_font_sizes/font_size = 52
+text = "新华医院"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="断栏与道闸" type="Sprite2D" parent="Middle"]
+position = Vector2(632, 715)
+texture = ExtResource("xh_bent")
+centered = false
+
+[node name="进入新华医院" parent="Middle" instance=ExtResource("39_y4pub")]
+position = Vector2(1000, 874)
+title = "进入新华医院"
+pair_id = "xh_gate"
+other_street_id = "street_xh_yard"
+link_prompt = "进入新华医院"
+
+[node name="Arrival" parent="Middle/进入新华医院" index="2"]
+position = Vector2(-120, 0)
 
 [node name="沿街商铺" parent="Middle" unique_id=737776011 instance=ExtResource("18_ifnu7")]
 position = Vector2(3724, 874)
@@ -360,101 +386,6 @@ vertical_alignment = 1
 position = Vector2(-2.0000002, 0)
 scale = Vector2(3.28, 0.9970342)
 
-[node name="建筑1" parent="Middle" unique_id=98662665 instance=ExtResource("25_m8sao")]
-position = Vector2(1650, 874)
-title = "新华医院"
-stable_id = "main_building"
-
-[node name="外立面" parent="Middle/建筑1/Exterior" index="0"]
-texture = ExtResource("26_2m76h")
-
-[node name="院名" type="Label" parent="Middle/建筑1/Exterior/外立面" index="0" unique_id=1707620389]
-offset_left = 232.0
-offset_top = 536.0
-offset_right = 901.0
-offset_bottom = 633.0
-theme_override_colors/font_color = Color(0.6824, 0.2353, 0.2039, 1)
-theme_override_fonts/font = ExtResource("10_27y2p")
-theme_override_font_sizes/font_size = 66
-text = "新 华 医 院"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="楼名" type="Label" parent="Middle/建筑1/Exterior/外立面" index="1" unique_id=781868695]
-offset_left = 701.0
-offset_top = 64.0
-offset_right = 795.0
-offset_bottom = 461.0
-theme_override_colors/font_color = Color(0.9647, 0.9137, 0.8392, 1)
-theme_override_fonts/font = ExtResource("10_27y2p")
-theme_override_font_sizes/font_size = 43
-text = "儿
-科
-门
-诊"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="门" parent="Middle/建筑1/Exterior" index="1"]
-texture = ExtResource("27_jny0e")
-
-[node name="入口标识" type="Label" parent="Middle/建筑1/Exterior/门" index="0" unique_id=625687297]
-offset_left = 2.0
-offset_top = 3.0
-offset_right = 287.0
-offset_bottom = 47.0
-theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
-theme_override_fonts/font = ExtResource("10_27y2p")
-theme_override_font_sizes/font_size = 25
-text = "门  诊"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="藤蔓" type="Sprite2D" parent="Middle/建筑1/Exterior" index="2" unique_id=739035495]
-position = Vector2(-423, -404)
-scale = Vector2(1.11, 1.11)
-texture = ExtResource("28_oxc4d")
-centered = false
-
-[node name="基脚碎砖" type="Sprite2D" parent="Middle/建筑1/Exterior" index="3" unique_id=1458949657]
-position = Vector2(252, -58)
-scale = Vector2(0.99, 0.99)
-texture = ExtResource("29_4d0wj")
-centered = false
-
-[node name="Interior" parent="Middle/建筑1" index="1"]
-z_index = 1
-
-[node name="内侧" parent="Middle/建筑1/Interior" index="0"]
-texture = ExtResource("30_j1aw5")
-
-[node name="出口标识" type="Label" parent="Middle/建筑1/Interior/内侧" index="0" unique_id=1860386641]
-offset_left = 371.0
-offset_top = 575.0
-offset_right = 591.0
-offset_bottom = 617.0
-theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
-theme_override_fonts/font = ExtResource("10_27y2p")
-theme_override_font_sizes/font_size = 25
-text = "出  口"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="科室" type="Label" parent="Middle/建筑1/Interior/内侧" index="1" unique_id=1067673233]
-offset_left = 645.0
-offset_top = 606.0
-offset_right = 815.0
-offset_bottom = 651.0
-theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
-theme_override_fonts/font = ExtResource("10_27y2p")
-theme_override_font_sizes/font_size = 25
-text = "药   库"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="饮用水" parent="Middle/建筑1/Interior" index="2"]
-item_kind = "meds"
-
 [node name="树1" type="Sprite2D" parent="Middle" unique_id=860602329]
 position = Vector2(-217, 347)
 scale = Vector2(0.77, 0.77)
@@ -462,15 +393,9 @@ texture = ExtResource("31_3gpak")
 centered = false
 
 [node name="树2" type="Sprite2D" parent="Middle" unique_id=204256083]
-position = Vector2(370, 149)
+position = Vector2(285, 175)
 scale = Vector2(1.06, 1.06)
 texture = ExtResource("32_2yfuj")
-centered = false
-
-[node name="树3" type="Sprite2D" parent="Middle" unique_id=309818267]
-position = Vector2(768, 272)
-scale = Vector2(0.88, 0.88)
-texture = ExtResource("31_3gpak")
 centered = false
 
 [node name="树4" type="Sprite2D" parent="Middle" unique_id=1464931504]
@@ -486,7 +411,7 @@ texture = ExtResource("31_3gpak")
 centered = false
 
 [node name="路牌" type="Sprite2D" parent="Middle" unique_id=1310768106]
-position = Vector2(735, 693)
+position = Vector2(603, 648)
 scale = Vector2(0.87, 0.87)
 texture = ExtResource("33_nqanu")
 centered = false
@@ -499,12 +424,12 @@ offset_bottom = 71.0
 theme_override_colors/font_color = Color(0.9451, 0.9137, 0.8078, 1)
 theme_override_fonts/font = ExtResource("10_27y2p")
 theme_override_font_sizes/font_size = 25
-text = "控江路"
+text = "江浦路"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="非机动车" type="Sprite2D" parent="Middle" unique_id=306284985]
-position = Vector2(815, 790)
+position = Vector2(670, 790)
 scale = Vector2(0.8, 0.8)
 texture = ExtResource("34_j36wp")
 centered = false
@@ -539,28 +464,6 @@ scale = Vector2(0.58, 0.58)
 texture = ExtResource("28_oxc4d")
 centered = false
 
-[node name="院内导诊牌" type="Sprite2D" parent="Middle" unique_id=1139796405]
-position = Vector2(2018, 728)
-texture = ExtResource("36_a0i2p")
-centered = false
-
-[node name="引导" type="Label" parent="Middle/院内导诊牌" unique_id=444626937]
-offset_left = 4.0
-offset_top = 14.0
-offset_right = 144.0
-offset_bottom = 65.0
-theme_override_colors/font_color = Color(0.6275, 0.2667, 0.2196, 1)
-theme_override_fonts/font = ExtResource("10_27y2p")
-theme_override_font_sizes/font_size = 26
-text = "←  急诊"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="救护车" type="Sprite2D" parent="Middle" unique_id=1868772206]
-position = Vector2(2417, 710)
-texture = ExtResource("37_ig2mi")
-centered = false
-
 [node name="换药包" parent="Middle" unique_id=5535329 instance=ExtResource("11_ply57")]
 position = Vector2(1175, 874)
 stable_id = "dressing"
@@ -590,7 +493,7 @@ position = Vector2(2640, 874)
 stable_id = "special_01"
 
 [node name="路边饮用水" parent="Middle" unique_id=906836499 instance=ExtResource("11_ply57")]
-position = Vector2(910, 874)
+position = Vector2(1450, 874)
 stable_id = "road_water"
 
 [node name="前往同济大学" parent="Middle" unique_id=1509303388 instance=ExtResource("39_y4pub")]
@@ -705,12 +608,6 @@ color = Color(1, 0.8118, 0.549, 1)
 energy = 0.27
 texture_scale = 0.76
 
-[node name="室内灯" parent="街景光照" unique_id=1759335470 instance=ExtResource("46_prctd")]
-position = Vector2(1916, 608)
-color = Color(1, 0.8196, 0.5804, 1)
-energy = 0.64
-texture_scale = 0.89
-
 [node name="出口灯" parent="街景光照" unique_id=1336193763 instance=ExtResource("46_prctd")]
 position = Vector2(2850, 1094)
 color = Color(1, 0.8039, 0.5216, 1)
@@ -739,7 +636,7 @@ texture_scale = 0.84
 [editable path="Middle/沿街商铺"]
 [editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]
-[editable path="Middle/建筑1"]
 [editable path="Middle/障碍物"]
 [editable path="Middle/前往同济大学"]
 [editable path="Middle/前往抚顺路"]
+[editable path="Middle/进入新华医院"]

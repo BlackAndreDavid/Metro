@@ -77,7 +77,16 @@ func reset() -> void:
 	_leaving = false
 	set_process(false)
 
+# A player can claim or install while a previous notification is waiting behind dialogue.
+func _obsolete(notice: Dictionary) -> bool:
+	if notice.task.id == "m_fushun_revisit":
+		return not notice.completed and _home.state.has_story(notice.task.complete)
+	return notice.task.has("step") and notice.task.step != _home.Quests.mail_step(_home.state)
+
 func enqueue(batch: Array[Dictionary]) -> void:
+	for i in range(pending.size() - 1, -1, -1):
+		if _obsolete(pending[i]): pending.remove_at(i)
+	if not current.is_empty() and _obsolete(current): _finish()
 	if batch.is_empty(): return
 	pending.append_array(batch)
 	set_process(true)

@@ -9,7 +9,11 @@
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_jiangwan_stadium.tscn" id="7_f7qd0"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_fushun_road.tscn" id="8_udhsl"]
 [ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_jiangpu_road.tscn" id="9_8hxbg"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_xh_yard.tscn" id="xh_yard"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_xh_lobby.tscn" id="xh_lobby"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_xh_waiting.tscn" id="xh_waiting"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/street_xh_bridge.tscn" id="xh_bridge"]
 
 [resource]
 script = ExtResource("1_b1s7e")
-streets = Array[PackedScene]([ExtResource("2_5ef18"), ExtResource("3_c2wmx"), ExtResource("4_g8jlp"), ExtResource("5_tmtp4"), ExtResource("6_bq4wk"), ExtResource("7_f7qd0"), ExtResource("8_udhsl"), ExtResource("9_8hxbg")])
+streets = Array[PackedScene]([ExtResource("2_5ef18"), ExtResource("3_c2wmx"), ExtResource("4_g8jlp"), ExtResource("5_tmtp4"), ExtResource("6_bq4wk"), ExtResource("7_f7qd0"), ExtResource("8_udhsl"), ExtResource("9_8hxbg"), ExtResource("xh_yard"), ExtResource("xh_lobby"), ExtResource("xh_waiting"), ExtResource("xh_bridge")])

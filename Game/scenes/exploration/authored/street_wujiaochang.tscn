@@ -227,6 +227,12 @@ vehicle_parts = {
 "tire": 4
 }
 
+[node name="备用电芯" parent="Middle/地库/Middle" index="11" instance=ExtResource("29_k2ybq")]
+position = Vector2(1410, 375)
+stable_id = "suit_cell_wujiaochang"
+item_kind = "suit_cell"
+spawn_chance = 0.3
+
 [node name="街坊1" type="Sprite2D" parent="Middle" unique_id=284088575]
 self_modulate = Color(0.86, 0.94, 0.96, 0.89)
 position = Vector2(1642, 128)
@@ -749,6 +755,7 @@ texture_scale = 0.84
 [editable path="Middle/地库/Middle/汽车2"]
 [editable path="Middle/地库/Middle/汽车3"]
 [editable path="Middle/地库/Middle/汽车4"]
+[editable path="Middle/地库/Middle/备用电芯"]
 [editable path="Middle/沿街商铺"]
 [editable path="Middle/地铁站"]
 [editable path="Middle/地库入口"]

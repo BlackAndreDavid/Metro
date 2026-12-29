@@ -3,7 +3,7 @@
 const StreetEditor={document:null,changes:[],selected:'.',view:null,drag:null,expanded:new Set(['objects'])};
 const streetCanvas=$('streetCanvas');
 const streetKinds={building:'建筑',cabinet:'储物柜',enemy:'怪物',pickup:'地面物资',npc:'NPC',vehicle:'车辆',story_zone:'对话触发区',special_pickup:'特殊物资刷新点',obstacle:'障碍物',lamp:'路灯'};
-const zoneOptions={trigger_mode:['走近','按 E 交互','拾取成功'],frequency:['沿用剧情','仅一次','每天一次','每次'],presentation:['沿用剧情','随行字幕','立绘']};
+const zoneOptions={refresh_policy:['原有规则','每日','每次出发','一次性'],once_condition:['拾取成功','成功回收','任务完成'],trigger_mode:['走近','按 E 交互','拾取成功'],frequency:['沿用剧情','仅一次','每天一次','每次'],presentation:['沿用剧情','随行字幕','立绘']};
 const streetFields={
  trigger_mode:'触发方式',frequency:'触发频率',presentation:'演出方式',dialogue_id:'对白节点',event_name:'事件名（未指定节点时）',
  interaction_caption:'E 键提示',radius:'触发半径',resident_only:'需要钼钼入住',required_flag:'前置标记（如 done/F01）',required_item:'随身携带',pickup_kind:'拾取物品',
@@ -12,6 +12,7 @@ const streetFields={
  texture:'贴图路径',centered:'贴图居中',offset:'贴图偏移',flip_h:'水平镜像',flip_v:'垂直镜像',
  shape_size:'矩形尺寸',disabled:'停用判定',curve_points:'路径顶点（位置、入切线、出切线）',
  title:'名称',link_prompt:'E 键交互提示（留空自动生成）',station_message:'撤离说明',station_picture:'撤离插图',loot_rolls:'掉落次数',
+ refresh_policy:'刷新周期',once_condition:'一次性完成条件',completion_flag:'完成标记（不含 plot/）',stable_id:'稳定编号（留空后保存自动生成）',
  spawn_chance:'掉落概率（0–1）',loot_weights:'物品 ID 与权重',item_kind:'固定物品 ID',
  enemy_id:'怪物',initial_facing:'初始朝向（−1 左 / 1 右）',character_id:'剧情角色',
  display_name:'街道名称',walk_range:'步行范围',floor_y:'地面 Y',daylight:'日间光照',
@@ -174,10 +175,14 @@ function renderStreetFields(){
    const child=node.path+'/'+relative;
    if(StreetEditor.document.nodes.some(entry=>entry.path===child))shortcuts.append(button(label,()=>selectStreetNode(child)));
   }
+  if(['PICKUP','CABINET'].includes(node.kind)&&node.can_delete&&StreetEditor.document.nodes.some(n=>n.path===node.parent&&n.can_add)&&!node.story_pickup)
+   shortcuts.append(button('复制点位',()=>duplicateLoot(node)));
   if(shortcuts.childElementCount)form.append(shortcuts);
  }
  node.original??=clone(node.fields);
  for(const [key,value] of Object.entries(node.fields)){
+  if(key==='once_condition'&&node.fields.refresh_policy!==3)continue;
+  if(key==='completion_flag'&&(node.fields.refresh_policy!==3||node.fields.once_condition!==2))continue;
   if(key==='vehicle_parts'){
    for(const [id,title] of Object.entries({bolts:'螺丝',tire:'轮胎',steel_plate:'钢板',car_battery:'汽车电池',engine:'引擎'})){
     const row=document.createElement('label'),field=document.createElement('input');
@@ -221,7 +226,7 @@ function renderStreetFields(){
   }else{
    input=document.createElement('input');input.type=typeof value==='number'?'number':'text';
    if(input.type==='number')input.step='any';
-   if(key==='street_saturation'){input.min=0;input.max=1;input.step=0.01}
+   if(key==='street_saturation'||key==='spawn_chance'){input.min=0;input.max=1;input.step=0.01}
    input.value=Array.isArray(value)?value.join(', '):value??'';
   }
   input.dataset.streetField=key;
@@ -235,9 +240,10 @@ function renderStreetFields(){
      if(parts.length!==2||parts.some(part=>part===''||!Number.isFinite(Number(part))))throw Error('请输入两个逗号分隔的数字。');
      next=parts.map(Number);
     }else if(typeof next==='number'&&!Number.isFinite(next))throw Error('请输入有效数字。');
+    if(key==='spawn_chance'&&(next<0||next>1||!input.checkValidity()))throw Error('掉落概率须在 0 到 1 之间，步进 0.01。');
     if(key==='street_saturation'&&(next<0||next>1))throw Error('街景饱和度须在 0 到 1 之间。');
     setStreetField(node,key,next);
-    if(key==='trigger_mode'||key==='special_loot')renderStreetFields();
+    if(['trigger_mode','special_loot','refresh_policy','once_condition'].includes(key))renderStreetFields();
     input.removeAttribute('aria-invalid');
    }catch(error){input.setAttribute('aria-invalid','true');status(error.message,true)}
   };
@@ -470,9 +476,20 @@ function pickupTarget(event){
 }
 function appendPlacementNode(change){
  const node={path:change.path+'/'+change.name,parent:change.path,name:change.name,title:change.fields.title,
-  kind:change.piece==='vehicle'?'VEHICLE':'PICKUP',type:'Node2D',can_delete:true,pending:true,fields:change.fields};
+  kind:change.piece.toUpperCase(),type:'Node2D',can_delete:true,pending:true,fields:change.fields};
  StreetEditor.document.nodes.push(node);
  return node;
+}
+function duplicateLoot(node){
+ const fields=clone(node.fields);
+ fields.stable_id='';
+ fields.position[0]+=64;
+ let name=node.name.slice(0,80)+'副本';
+ for(let i=2;StreetEditor.document.nodes.some(n=>n.path===node.parent+'/'+name);i++)name=node.name.slice(0,80)+'副本'+i;
+ const change={op:'add',path:node.parent,piece:node.kind.toLowerCase(),name,fields};
+ StreetEditor.changes.push(change);
+ selectStreetNode(appendPlacementNode(change).path);
+ dirty();
 }
 function placeStreetPiece(item,target){
  const data=StreetEditor.document,base=item.name.replace(/[.:@\/"%\\]/g,'').trim().slice(0,80)||'物品';
@@ -480,6 +497,7 @@ function placeStreetPiece(item,target){
  for(let i=2;data.nodes.some(n=>n.path===target.group.path+'/'+name);i++)name=base+i;
  const vehicle=item.piece==='vehicle';
  const fields=vehicle?clone(data.vehicle.fields):{...clone(data.pickup_fields),item_kind:pickupId(item),spawn_chance:1};
+ if(item.required_permit)Object.assign(fields,{refresh_policy:3,once_condition:1,special_loot:false});
  fields.position=target.position;
  const change={op:'add',path:target.group.path,piece:vehicle?'vehicle':'pickup',name,fields};
  StreetEditor.changes.push(change);

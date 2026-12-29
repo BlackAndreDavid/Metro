@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="story_zone"]
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="map"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_hall.svg" id="xh_hall"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_pillar.svg" id="xh_pillar"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_stairs.svg" id="xh_stairs"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_whale.svg" id="xh_whale"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_chairs.svg" id="xh_chairs"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_bus.svg" id="xh_bus"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_shards.svg" id="xh_shards"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_door.svg" id="xh_door"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_back.tscn" id="link_back"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_right.tscn" id="link_right"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="pickup"]
+[ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="light"]
+
+[node name="XHWaiting" type="Node2D"]
+script = ExtResource("map")
+display_name = "28号楼 · 三楼候诊区"
+street_id = "street_xh_waiting"
+minimap_cell = Vector2i(4, 0)
+walk_range = Vector2(24, 2036)
+allow_momo_meeting = false
+view_width = 1660.0
+camera_limits = Vector2(0, 2060)
+camera_center_y = 560.0
+rear_scroll = 1.0
+front_scroll = 1.0
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(380, 874)
+
+[node name="Rear" type="Node2D" parent="."]
+
+[node name="底色" type="Polygon2D" parent="Rear"]
+color = Color(0.76, 0.83, 0.85, 1)
+polygon = PackedVector2Array(-2400, -1000, 6600, -1000, 6600, 1600, -2400, 1600)
+
+[node name="Middle" type="Node2D" parent="."]
+z_index = 1
+
+[node name="路基" type="Polygon2D" parent="Middle"]
+color = Color(0.13, 0.15, 0.18, 1)
+polygon = PackedVector2Array(0, 874, 2060, 874, 2060, 1780, 0, 1780)
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 4
+
+[node name="墙身0" type="Sprite2D" parent="Middle"]
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="墙身1" type="Sprite2D" parent="Middle"]
+position = Vector2(980, 0)
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="墙身2" type="Sprite2D" parent="Middle"]
+position = Vector2(1960, 0)
+texture = ExtResource("xh_hall")
+centered = false
+
+[node name="结构柱0" type="Sprite2D" parent="Middle"]
+position = Vector2(-43, 35)
+texture = ExtResource("xh_pillar")
+centered = false
+
+[node name="结构柱1" type="Sprite2D" parent="Middle"]
+position = Vector2(937, 35)
+texture = ExtResource("xh_pillar")
+centered = false
+
+[node name="结构柱2" type="Sprite2D" parent="Middle"]
+position = Vector2(1968, 35)
+texture = ExtResource("xh_pillar")
+centered = false
+
+[node name="西楼梯" type="Sprite2D" parent="Middle"]
+position = Vector2(59, 424)
+texture = ExtResource("xh_stairs")
+centered = false
+
+[node name="楼层" type="Label" parent="Middle/西楼梯"]
+offset_left = 20.0
+offset_top = 23.0
+offset_right = 382.0
+offset_bottom = 106.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 32
+text = "西梯    3F  ›  1F"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="童画" type="Sprite2D" parent="Middle"]
+position = Vector2(681, 336)
+texture = ExtResource("xh_whale")
+centered = false
+
+[node name="候诊椅" type="Sprite2D" parent="Middle"]
+position = Vector2(489, 728)
+texture = ExtResource("xh_chairs")
+centered = false
+
+[node name="候诊椅东" type="Sprite2D" parent="Middle"]
+position = Vector2(1190, 728)
+scale = Vector2(0.96, 0.96)
+texture = ExtResource("xh_chairs")
+centered = false
+
+[node name="儿童小巴士" type="Sprite2D" parent="Middle"]
+position = Vector2(712, 567)
+texture = ExtResource("xh_bus")
+centered = false
+
+[node name="玻璃碎片" type="Sprite2D" parent="Front"]
+position = Vector2(400, 912)
+scale = Vector2(0.66, 0.66)
+texture = ExtResource("xh_shards")
+centered = false
+
+[node name="J03" parent="Middle" instance=ExtResource("story_zone")]
+position = Vector2(1047, 874)
+stable_id = "xh_j03"
+trigger_mode = 1
+dialogue_id = "J03"
+event_name = ""
+frequency = 1
+presentation = 1
+radius = 168.0
+interaction_caption = "查看儿童巴士"
+
+[node name="连廊门" type="Sprite2D" parent="Middle"]
+position = Vector2(1558, 510)
+texture = ExtResource("xh_door")
+centered = false
+
+[node name="导向" type="Label" parent="Middle/连廊门"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 384.0
+offset_bottom = 77.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 33
+text = "玻璃连廊    →"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="下至一楼西厅" parent="Middle" instance=ExtResource("link_back")]
+position = Vector2(260, 874)
+title = "下至一楼西厅"
+pair_id = "xh_west"
+other_street_id = "street_xh_lobby"
+link_prompt = "下至一楼西厅"
+
+[node name="Arrival" parent="Middle/下至一楼西厅" index="2"]
+position = Vector2(120, 0)
+
+[node name="进入连廊" parent="Middle" instance=ExtResource("link_right")]
+position = Vector2(1750, 874)
+title = "进入连廊"
+pair_id = "xh_corridor"
+other_street_id = "street_xh_bridge"
+link_prompt = "进入连廊"
+
+[node name="Arrival" parent="Middle/进入连廊" index="2"]
+position = Vector2(-120, 0)
+
+[node name="废铜线" parent="Middle" instance=ExtResource("pickup")]
+position = Vector2(1981, 874)
+stable_id = "xh_wire"
+item_kind = "copper"
+
+[node name="街景光照" type="Node2D" parent="."]
+z_index = 4
+script = ExtResource("light")
+sun_energy = 0.16
+haze = 0.04
+
+[editable path="Middle/下至一楼西厅"]
+[editable path="Middle/进入连廊"]
+[editable path="Middle/废铜线"]

@@ -30,9 +30,13 @@ static func update_from_sheet() -> bool:
 	return true
 
 static var definitions: Dictionary = {}
+static var permits: Dictionary = {}
+static var permit_errors: Array[String] = []
 static var aliases: Dictionary = {}
 static func reload() -> void:
 	definitions.clear();aliases.clear()
+	permits.clear()
+	permit_errors.clear()
 	var source: Array = Content.read_json("res://content/items.json").get("items",[])
 	if sheet_hash.is_empty(): read_overrides(source)
 	for data in source:
@@ -43,6 +47,26 @@ static func reload() -> void:
 		var key: String = data.get("runtime_id",data.id)
 		definitions[key]=data;aliases[data.id]=key;aliases[key]=key
 		for old in data.get("aliases",[]):aliases[old]=key
+	for kind in definitions:
+		var item: Dictionary = definitions[kind]
+		var raw: Variant = item.get("required_permit", "")
+		if raw == "" or item.get("deleted", false): continue
+		var permit := runtime_id(str(raw))
+		var certificate: Dictionary = definitions.get(permit, {})
+		if not raw is String or certificate.is_empty() or certificate.get("deleted", false) or not certificate.get("enabled", true) or certificate.get("required_permit", "") != "" or permits.has(permit):
+			permit_errors.append("物品 %s 的许可 ID 无效或重复：%s" % [kind, raw])
+			continue
+		if item.get("width",1) != 1 or item.get("height",1) != 1 or certificate.get("width",1) != 1 or certificate.get("height",1) != 1:
+			permit_errors.append("管制物品 %s 和对应许可 %s 必须各占一格。" % [kind, permit])
+			continue
+		item.required_permit = permit
+		permits[permit] = kind
+	for error in permit_errors: push_warning(error)
+
+static func reserved(id: String) -> bool:
+	var item := definition(id)
+	return item.get("required_permit", "") != "" or permits.has(runtime_id(id))
+
 static func definition(id: String) -> Dictionary:
 	if definitions.is_empty(): reload()
 	return definitions.get(runtime_id(id),{})
@@ -66,5 +90,5 @@ static func in_category(category: String) -> Array:
 	var result := []
 	for id in definitions:
 		var data: Dictionary = definitions[id]
-		if data.get("category") == category and data.get("enabled",true) and not data.get("deleted",false): result.append(id)
+		if not reserved(id) and data.get("category") == category and data.get("enabled",true) and not data.get("deleted",false): result.append(id)
 	return result

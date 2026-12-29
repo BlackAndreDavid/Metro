@@ -23,7 +23,13 @@ static func repair(raw: Dictionary, stations: Array) -> Dictionary:
 	candidate.active_item={}
 	var notes:PackedStringArray=[]
 	var validator:=State.new()
-	if not validator.load_data(candidate,stations):return {"error":"核心进度或资金字段未通过校验，未修改原存档。请恢复匹配版本或使用备份。"}
+	# This sizing pass has no cargo. Its matching checkpoint records are checked
+	# with the repacked items by the full load below, never removed from candidate.
+	var sizing := candidate.duplicate(true)
+	if sizing.get("content_flags") is Dictionary:
+		for key in sizing.content_flags.keys():
+			if str(key).begins_with(State.Recovery.PREFIX): sizing.content_flags.erase(key)
+	if not validator.load_data(sizing,stations):return {"error":"核心进度或资金字段未通过校验，未修改原存档。请恢复匹配版本或使用备份。"}
 	var bag:Array[Dictionary]=[];var locker:Array[Dictionary]=[];var preparation:Array[Dictionary]=[]
 	var packed:Dictionary={"bag":bag,"locker":locker,"preparation":preparation}
 	for name in containers:

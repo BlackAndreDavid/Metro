@@ -103,6 +103,12 @@ def main():
         run('network_runtime', ['--script', str(root / 'cases/test_network_runtime.gd')], ['NETWORK_RUNTIME_OK'])
         run('authored_streets', ['--script', str(root / 'cases/test_authored_streets.gd'), '--',
                                  '--save-file=' + str(output / 'authored-streets-save.json')], ['0 failures'])
+        for case in ('hospital_medicine', 'loot_refresh', 'loot_editor'):
+            run(case, ['--script', str(root / ('cases/test_' + case + '.gd'))], ['checks, 0 failures'])
+        for route in ('early', 'ordered'):
+            run('xinhua_' + route, ['--script', str(root / 'cases/test_xinhua.gd'), '--', '--' + route,
+                '--save-file=' + str(output / ('xinhua-' + route + '.json'))],
+                ['HOSPITAL ROUTE ' + route, 'XINHUA:', '0 failures'])
         run('connected_district', ['--script', str(root / 'cases/test_connected_district.gd'), '--',
                                     '--save-file=' + str(output / 'district-save.json')], ['CONNECTED_DISTRICT_OK'])
     run('temp_art', [], ['OK'], command_override=[sys.executable, '-m', 'unittest', 'discover', '-s', str(root/'cases'), '-p', 'test_temp_art.py'])

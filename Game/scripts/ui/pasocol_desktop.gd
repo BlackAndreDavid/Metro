@@ -531,6 +531,9 @@ func _build_contacts() -> void:
 			var last_a: Dictionary = a_logs[-1]
 			a_snippet = str(last_a.get("text", "有事留言")).left(18)
 		var a_unread: bool = a_logs.is_empty() and not state.has_story("chat_opened/xiao_a")
+		if is_instance_valid(_story_ref) and _story_ref.unread_chat("xiao_a"):
+			a_unread = true
+			a_snippet = "有新消息"
 		_contacts = [{
 			"id": "xiao_a",
 			"name": "小A",
@@ -548,6 +551,9 @@ func _build_contacts() -> void:
 			elif state.has_story("appointment"):
 				x_snippet = "抚顺路站见"
 			var x_unread: bool = x_logs.is_empty() and not state.has_story("chat_opened/xinru")
+			if is_instance_valid(_story_ref) and _story_ref.unread_chat("xinru"):
+				x_unread = true
+				x_snippet = "有新消息"
 			_contacts.append({
 				"id": "xinru",
 				"name": "心如止水",

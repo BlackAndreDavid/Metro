@@ -17,6 +17,7 @@ const TRANSFORMS := ["position", "scale", "rotation_degrees", "visible", "z_inde
 const ROOM_FIELDS := ["display_name", "walk_range", "floor_y", "daylight", "view_width",
 	"camera_limits", "camera_center_y", "camera_dead_zone", "camera_response",
 	"rear_scroll", "middle_scroll", "front_scroll", "rear_offset", "middle_offset", "front_offset"]
+const LOOT_FIELDS := ["stable_id", "refresh_policy", "required_flag", "once_condition", "completion_flag"]
 const FIELD_NAMES := {
 	Piece.Kind.BUILDING: ["title", "interior_walk", "room_light"],
 	Piece.Kind.STATION: ["station_message", "station_picture"],
@@ -100,6 +101,8 @@ func editable_fields(node: Node2D) -> Array:
 		fields.append_array(FIELD_NAMES.get(node.kind, []))
 		if node.kind == Piece.Kind.PICKUP and node.story_pickup:
 			fields = TRANSFORMS + ["title", "item_kind", "spawn_chance"]
+		if node.kind in [Piece.Kind.PICKUP, Piece.Kind.CABINET]:
+			fields.append_array(LOOT_FIELDS)
 	if node is Sprite2D:
 		fields.append_array(SPRITE_FIELDS)
 	if node is CollisionShape2D:
@@ -150,6 +153,7 @@ func describe(room: Street, node: Node2D, nodes: Array) -> void:
 	if node is Piece:
 		info.kind = Piece.Kind.keys()[node.kind]
 		info.stable_id = node.stable_id
+		if node.story_pickup: info.story_pickup = true
 		info.title = node.label_text()
 		if node.kind == Piece.Kind.STATION: info.title = node.station_name
 	if node is Sprite2D and node.texture != null:
@@ -201,7 +205,7 @@ func apply_changes(room: Street, changes: Array) -> String:
 				if not change.get("field") in editable_fields(node) or not change.has("value"):
 					return "此节点不支持该属性。"
 				var error := set_field(node, change.field, change.value)
-				if not error.is_empty(): return error
+				if not error.is_empty(): return change.path + " / " + change.field + " " + error
 				make_editable(room, node.owner)
 			"add":
 				if not PIECES.has(change.get("piece")) or not can_add(room, node):
@@ -211,7 +215,7 @@ func apply_changes(room: Street, changes: Array) -> String:
 					return "放置坐标无效。"
 				if change.has("fields"):
 					var label: Variant = change.get("name")
-					if change.piece not in ["pickup", "vehicle"] or not label is String or label.is_empty() or label.length() > 100 or label.validate_node_name() != label:
+					if change.piece not in ["pickup", "cabinet", "vehicle"] or not label is String or label.is_empty() or label.length() > 100 or label.validate_node_name() != label:
 						return "放置的物件名称无效。"
 				if change.has("fields") and change.piece == "pickup":
 					if pickup_ids.is_empty():
@@ -233,8 +237,9 @@ func apply_changes(room: Street, changes: Array) -> String:
 					var error := set_field(added, field, fields[field])
 					if not error.is_empty():
 						added.free()
-						return error
-				added.stable_id = "object_" + Crypto.new().generate_random_bytes(6).hex_encode()
+						return str(change.get("name", change.path)) + " / " + field + " " + error
+				if added.stable_id.is_empty():
+					added.stable_id = new_id()
 				make_editable(room, node.owner)
 				node.add_child(added, true)
 				added.owner = room
@@ -244,6 +249,50 @@ func apply_changes(room: Street, changes: Array) -> String:
 					return "此节点由部件或连接管理，请在 Godot 编辑。"
 				node.free()
 			_: return "未知的场景编辑操作。"
+	return validate_loot(room)
+
+func new_id() -> String:
+	return "object_" + Crypto.new().generate_random_bytes(6).hex_encode()
+
+func validate_loot(room: Street) -> String:
+	Piece.Items.reload()
+	if not Piece.Items.permit_errors.is_empty(): return "content/items.json " + Piece.Items.permit_errors[0]
+	var ids := {}
+	var controlled := {}
+	for node in room.find_children("*", "Node2D", true, false):
+		if not node is Piece or node.kind not in [Piece.Kind.PICKUP, Piece.Kind.CABINET]: continue
+		var path := str(room.get_path_to(node))
+		if node.refresh_policy != 0 and node.stable_id.is_empty():
+			node.stable_id = new_id()
+			make_editable(room, node.owner)
+		var error: String = node.loot_error()
+		if not error.is_empty(): return path + " " + error
+		if node.kind == Piece.Kind.PICKUP and Piece.Items.reserved(node.item_kind):
+			var item := Piece.Items.runtime_id(node.item_kind)
+			if controlled.has(item): return path + " 与 " + controlled[item] + " 重复放置了管制物品。"
+			controlled[item] = path
+		if node.stable_id.is_empty(): continue
+		var area: Node = node.loot_room()
+		if area != room and (area == null or area.street_id.is_empty()):
+			if node.refresh_policy != 0: return path + " 所属地库缺少稳定编号。"
+			continue
+		var key: String = ("" if area == room else area.street_id + "/") + node.stable_id
+		if ids.has(key) and (node.refresh_policy != 0 or ids[key].refresh_policy != 0):
+			return "%s 与 %s 的稳定编号重复：%s" % [path, room.get_path_to(ids[key]), key]
+		ids[key] = node
+	if not controlled.is_empty():
+		for scene in District.streets:
+			if scene == null or scene.resource_path == room.scene_file_path: continue
+			var other: Node = scene.instantiate()
+			var conflict := ""
+			for node in other.find_children("*", "Node2D", true, false):
+				if not node is Piece or node.kind != Piece.Kind.PICKUP: continue
+				var item := Piece.Items.runtime_id(node.item_kind)
+				if controlled.has(item):
+					conflict = "%s 与 %s / %s 重复放置了管制物品。" % [controlled[item], scene.resource_path, other.get_path_to(node)]
+					break
+			other.free()
+			if not conflict.is_empty(): return conflict
 	return ""
 
 func make_editable(room: Street, owner: Node) -> void:
@@ -290,12 +339,13 @@ func set_field(node: Node2D, field: String, value: Variant) -> String:
 	elif current is bool and value is bool:
 		node.set(field, value)
 	elif (current is float or current is int) and numeric(value):
+		if field in ["refresh_policy", "once_condition"] and (value != floor(value) or value < 0 or value > (3 if field == "refresh_policy" else 2)): return "刷新选项无效。"
 		if field == "street_saturation" and (value < 0 or value > 1): return "街景饱和度须在 0 到 1 之间。"
 		if field in ["red_low", "red_medium", "red_high"] and (value < 0 or value > 100): return "红色物资概率须在 0 到 100 之间。"
 		if field in ["trigger_mode", "frequency", "presentation"] and (value != floor(value) or value < 0 or value > (3 if field == "frequency" else 2)): return "对话触发选项无效。"
 		if field == "radius" and value < 1: return "触发半径至少为 1。"
 		if field == "spawn_chance" and (value < 0 or value > 1): return "概率须在 0 到 1 之间。"
-		if field == "loot_rolls" and (value < 1 or value > 16): return "掉落次数须在 1 到 16 之间。"
+		if field == "loot_rolls" and (value != floor(value) or value < 1 or value > 16): return "掉落次数须在 1 到 16 之间。"
 		if field == "z_index" and absf(value) > 4096: return "超出 Godot 绘制层级范围。"
 		if field == "initial_facing" and value not in [-1, 1]: return "朝向为 -1 或 1。"
 		if field in ["view_width", "camera_response"] and value <= 0: return "此参数须大于零。"

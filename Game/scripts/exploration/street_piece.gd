@@ -19,8 +19,11 @@ const BACK_ARROW = preload("res://assets/textures/authored/street/link_back.png"
 			vehicle_parts = preload("res://scripts/auto_repair.gd").DEFAULT_PARTS.duplicate()
 		notify_property_list_changed()
 @export var title := ""
-## 每辆车和每个拾取点用独立编号。留空时用场景节点路径。
-@export var stable_id := ""
+## 新周期须填写同一房间内唯一的稳定编号。原有规则仍允许留空。
+@export var stable_id := "":
+	set(value):
+		stable_id = value
+		update_configuration_warnings()
 @export var pair_id := ""
 @export var other_street_id := ""
 @export var link_prompt := ""
@@ -36,6 +39,23 @@ const BACK_ARROW = preload("res://assets/textures/authored/street/link_back.png"
 ## 只在对应的 pickup/物品ID 剧情可以播放时生成。
 @export var story_pickup := false
 @export_range(0.0, 1.0, 0.01) var spawn_chance := 1.0
+@export_enum("原有规则", "每日", "每次出发", "一次性") var refresh_policy := 0:
+	set(value):
+		refresh_policy = value
+		notify_property_list_changed()
+		update_configuration_warnings()
+@export_enum("拾取成功", "成功回收", "任务完成") var once_condition := 0:
+	set(value):
+		once_condition = value
+		notify_property_list_changed()
+		update_configuration_warnings()
+## 对应 mark_story() 使用的标记，不加 plot/ 前缀。
+@export var completion_flag := "":
+	set(value):
+		completion_flag = value
+		update_configuration_warnings()
+## 可选，满足该剧情标记才允许拾取。
+@export var required_flag := ""
 @export_range(1, 16) var loot_rolls := 1
 @export var loot_weights: Dictionary[String, float] = {}
 ## 单辆汽车各零件的初始数量。设为 0 可放置已缺件的车。
@@ -99,7 +119,53 @@ func apply_link_direction(direction: Vector2i) -> void:
 	art.rotation += wrapf(rotation_delta, -PI, PI)
 	art.position += center - art.transform * art.get_rect().get_center()
 
+const Items = preload("res://scripts/items/item_catalog.gd")
+const Refresh = preload("res://scripts/exploration/loot_refresh.gd")
+
+func loot_error() -> String:
+	if kind not in [Kind.PICKUP, Kind.CABINET]: return ""
+	if not is_finite(spawn_chance) or spawn_chance < 0 or spawn_chance > 1: return "出现概率须在 0 到 1 之间。"
+	if refresh_policy not in range(4) or once_condition not in range(3): return "无效的刷新周期或完成条件。"
+	if refresh_policy != Refresh.Cycle.LEGACY:
+		if stable_id.strip_edges().is_empty() or "/" in stable_id or stable_id == "..": return "请填写不含斜线的唯一稳定编号。"
+		if refresh_policy == Refresh.Cycle.ONCE and once_condition == Refresh.Finish.QUEST and completion_flag.strip_edges().is_empty():
+			return "一次性任务点缺少完成标记。"
+	if kind == Kind.PICKUP and refresh_policy != Refresh.Cycle.LEGACY and not special_loot and Items.definition(item_kind).is_empty():
+		return "固定物品 ID 无效：" + item_kind
+	if kind == Kind.PICKUP and Items.reserved(item_kind):
+		var id := Items.runtime_id(item_kind)
+		if Items.permits.has(id): return "凭证只能由签发入口发放。"
+		if not Items.permits.has(Items.definition(id).get("required_permit")): return "管制物品的许可 ID 无效。"
+		if special_loot or story_pickup or spawn_chance != 1.0 or refresh_policy != Refresh.Cycle.ONCE or once_condition != Refresh.Finish.RETURNED:
+			return "管制物品必须是 100% 固定点，选择一次性、成功回收，关闭按辐射抽取和剧情拾取。"
+	if kind == Kind.CABINET or special_loot:
+		for id in loot_weights.keys() + red_weights.keys():
+			if Items.reserved(id): return "管制物品和许可不能进入抽取池：" + id
+	return ""
+
+func loot_room() -> Node:
+	var node := get_parent()
+	while node != null and not node.has_method("identity"): node = node.get_parent()
+	return node
+
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	var problem := loot_error()
+	if not problem.is_empty(): warnings.append(problem)
+	if kind in [Kind.PICKUP, Kind.CABINET] and refresh_policy != 0 and not stable_id.is_empty():
+		var room := loot_room()
+		if room != null:
+			for other in room.find_children("*", "Node2D", true, false):
+				if other != self and other.has_method("loot_room") and other.loot_room() == room and other.stable_id == stable_id:
+					warnings.append("稳定编号重复：" + stable_id + " / " + str(room.get_path_to(other)))
+					break
+	return warnings
+
 func _validate_property(property: Dictionary) -> void:
+	if property.name in ["refresh_policy", "once_condition", "completion_flag", "required_flag"]:
+		if kind not in [Kind.PICKUP, Kind.CABINET] or (property.name in ["once_condition", "completion_flag"] and refresh_policy != Refresh.Cycle.ONCE) or (property.name == "completion_flag" and once_condition != Refresh.Finish.QUEST):
+			property.usage = PROPERTY_USAGE_STORAGE
+		return
 	if property.name == "item_kind" and kind == Kind.PICKUP:
 		var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/items.json"))
 		var ids := PackedStringArray()

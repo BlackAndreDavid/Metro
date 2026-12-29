@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="326" height="264" viewBox="0 0 326 264">
+<rect x="0" y="0" width="326" height="264" rx="0" fill="#546665" opacity="1"/>
+<rect x="6" y="6" width="314" height="252" rx="0" fill="#d6d1bc" opacity="1"/>
+<rect x="6" y="6" width="314" height="55" rx="0" fill="#465b5c" opacity="1"/>
+<rect x="29" y="81" width="270" height="134" rx="0" fill="#ada994" opacity="1"/>
+<rect x="36" y="87" width="60" height="54" rx="0" fill="#748d83" opacity="1"/>
+<rect x="101" y="87" width="60" height="54" rx="0" fill="#748d83" opacity="1"/>
+<rect x="166" y="87" width="60" height="54" rx="0" fill="#748d83" opacity="1"/>
+<rect x="231" y="87" width="60" height="54" rx="0" fill="#748d83" opacity="1"/>
+<rect x="36" y="166" width="46" height="40" rx="0" fill="#697578" opacity="1"/>
+<rect x="88" y="166" width="46" height="40" rx="0" fill="#697578" opacity="1"/>
+<rect x="140" y="166" width="46" height="40" rx="0" fill="#697578" opacity="1"/>
+<rect x="192" y="166" width="46" height="40" rx="0" fill="#697578" opacity="1"/>
+<rect x="244" y="166" width="46" height="40" rx="0" fill="#697578" opacity="1"/>
+<path fill="none" stroke="#e0deca" stroke-width="10" opacity="1" d="M31 151H152V103M168 151H283V86"/>
+<path fill="none" stroke="#a04632" stroke-width="5" opacity="1" d="M50 154H128V139H252V180"/>
+<ellipse cx="51" cy="151" rx="9" ry="9" fill="#b15944"/>
+<rect x="24" y="232" width="124" height="8" rx="0" fill="#8a8d80" opacity="1"/>
+<rect x="184" y="232" width="84" height="8" rx="0" fill="#797967" opacity="1"/>
+<path fill="#373941" opacity="0.19" d="M76 165l24 -2 -6 6h-13Z"/>
+<path fill="#373941" opacity="0.19" d="M118 12l31 -2 -6 7h-6Z"/>
+<path fill="#373941" opacity="0.19" d="M266 13l36 -2 -6 9h-7Z"/>
+<path fill="#373941" opacity="0.19" d="M210 14l38 -2 -6 8h-18Z"/>
+<path fill="#373941" opacity="0.19" d="M3 236l22 -2 -6 6h-7Z"/>
+<path fill="#373941" opacity="0.19" d="M313 13l36 -2 -6 6h-16Z"/>
+<path fill="#373941" opacity="0.19" d="M138 126l9 -2 -6 7h-17Z"/>
+<path fill="#373941" opacity="0.19" d="M288 176l37 -2 -6 7h-13Z"/>
+<path fill="#373941" opacity="0.19" d="M117 38l30 -2 -6 9h-5Z"/>
+</svg>

@@ -1,0 +1,392 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/story_zone.tscn" id="story_zone"]
+[ext_resource type="Script" path="res://scripts/exploration/street_map.gd" id="map"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/clouds.svg" id="clouds"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/distant_flats.svg" id="distant_flats"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_asphalt.svg" id="xh_asphalt"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_drive.svg" id="xh_drive"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_lab.svg" id="xh_lab"]
+[ext_resource type="FontFile" path="res://assets/fonts/HarmonyOS_Sans_SC_Bold.ttf" id="font"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/shrubs.svg" id="shrubs"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/plane_1.svg" id="plane_1"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/plane_2.svg" id="plane_2"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_surgery.svg" id="xh_surgery"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_sign.svg" id="xh_sign"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_span.svg" id="xh_span"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_pediatrics.svg" id="xh_pediatrics"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_planter.svg" id="xh_planter"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_bent.svg" id="xh_bent"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_stone.svg" id="xh_stone"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_print.svg" id="xh_print"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/car.tscn" id="car"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/ambulance.svg" id="ambulance"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/xh_van.svg" id="xh_van"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/pickup.tscn" id="pickup"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_back.tscn" id="link_back"]
+[ext_resource type="PackedScene" path="res://scenes/exploration/authored/pieces/link_right.tscn" id="link_right"]
+[ext_resource type="Texture2D" path="res://assets/textures/authored/yangpu/verge.svg" id="verge"]
+[ext_resource type="Script" path="res://scripts/exploration/street_lighting.gd" id="light"]
+
+[node name="XHYard" type="Node2D"]
+script = ExtResource("map")
+display_name = "新华医院庭院"
+street_id = "street_xh_yard"
+minimap_cell = Vector2i(3, 1)
+walk_range = Vector2(24, 4456)
+allow_momo_meeting = false
+view_width = 1660.0
+camera_limits = Vector2(0, 4480)
+camera_center_y = 560.0
+
+[node name="Spawn" type="Marker2D" parent="."]
+position = Vector2(1270, 874)
+
+[node name="Rear" type="Node2D" parent="."]
+
+[node name="天空底色" type="Polygon2D" parent="Rear"]
+color = Color(0.76, 0.83, 0.85, 1)
+polygon = PackedVector2Array(-2400, -1000, 6600, -1000, 6600, 1600, -2400, 1600)
+
+[node name="云层0" type="Sprite2D" parent="Rear"]
+position = Vector2(-1000, 0)
+texture = ExtResource("clouds")
+centered = false
+
+[node name="云层1" type="Sprite2D" parent="Rear"]
+position = Vector2(690, 0)
+texture = ExtResource("clouds")
+centered = false
+
+[node name="云层2" type="Sprite2D" parent="Rear"]
+position = Vector2(2380, 0)
+texture = ExtResource("clouds")
+centered = false
+
+[node name="远景楼群0" type="Sprite2D" parent="Rear"]
+position = Vector2(-725, 101)
+scale = Vector2(1.03, 1.03)
+texture = ExtResource("distant_flats")
+centered = false
+
+[node name="远景楼群1" type="Sprite2D" parent="Rear"]
+position = Vector2(2075, 101)
+scale = Vector2(1.03, 1.03)
+texture = ExtResource("distant_flats")
+centered = false
+
+[node name="Middle" type="Node2D" parent="."]
+z_index = 1
+
+[node name="路基" type="Polygon2D" parent="Middle"]
+color = Color(0.13, 0.15, 0.18, 1)
+polygon = PackedVector2Array(0, 874, 4480, 874, 4480, 1780, 0, 1780)
+
+[node name="Front" type="Node2D" parent="."]
+z_index = 4
+
+[node name="停车带0" type="Sprite2D" parent="Middle"]
+position = Vector2(0, 837)
+texture = ExtResource("xh_asphalt")
+centered = false
+
+[node name="停车带1" type="Sprite2D" parent="Middle"]
+position = Vector2(960, 837)
+texture = ExtResource("xh_asphalt")
+centered = false
+
+[node name="停车带2" type="Sprite2D" parent="Middle"]
+position = Vector2(1920, 837)
+texture = ExtResource("xh_asphalt")
+centered = false
+
+[node name="停车带3" type="Sprite2D" parent="Middle"]
+position = Vector2(2880, 837)
+texture = ExtResource("xh_asphalt")
+centered = false
+
+[node name="停车带4" type="Sprite2D" parent="Middle"]
+position = Vector2(3840, 837)
+texture = ExtResource("xh_asphalt")
+centered = false
+
+[node name="返街通道" type="Sprite2D" parent="Middle"]
+position = Vector2(796, 485)
+texture = ExtResource("xh_drive")
+centered = false
+
+[node name="科研楼" type="Sprite2D" parent="Middle"]
+position = Vector2(45, 43)
+scale = Vector2(0.97, 0.97)
+texture = ExtResource("xh_lab")
+centered = false
+self_modulate = Color(0.8, 0.89, 0.96, 0.84)
+
+[node name="楼号" type="Label" parent="Middle/科研楼"]
+offset_left = 15.0
+offset_top = 407.0
+offset_right = 160.0
+offset_bottom = 480.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9294, 0.9137, 0.8353, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 54
+text = "25"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="科研楼树池" type="Sprite2D" parent="Middle"]
+position = Vector2(26, 616)
+texture = ExtResource("shrubs")
+centered = false
+
+[node name="树1" type="Sprite2D" parent="Middle"]
+position = Vector2(-190, 142)
+scale = Vector2(1.05, 1.05)
+texture = ExtResource("plane_1")
+centered = false
+
+[node name="树2" type="Sprite2D" parent="Middle"]
+position = Vector2(649, 260)
+scale = Vector2(0.84, 0.84)
+texture = ExtResource("plane_2")
+centered = false
+
+[node name="小儿外科楼" type="Sprite2D" parent="Middle"]
+position = Vector2(3220, 0)
+texture = ExtResource("xh_surgery")
+centered = false
+
+[node name="外科楼牌" type="Sprite2D" parent="Middle/小儿外科楼"]
+position = Vector2(790, 320)
+texture = ExtResource("xh_sign")
+centered = false
+
+[node name="楼号" type="Label" parent="Middle/小儿外科楼"]
+offset_left = 797.0
+offset_top = 328.0
+offset_right = 1020.0
+offset_bottom = 412.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8863, 0.8941, 0.6667, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 56
+text = "27"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="楼名" type="Label" parent="Middle/小儿外科楼"]
+offset_left = 796.0
+offset_top = 413.0
+offset_right = 1029.0
+offset_bottom = 498.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9216, 0.9098, 0.8431, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 31
+text = "小儿外科楼"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="玻璃连廊" type="Sprite2D" parent="Middle"]
+position = Vector2(2820, 385)
+texture = ExtResource("xh_span")
+centered = false
+
+[node name="儿科综合楼" type="Sprite2D" parent="Middle"]
+position = Vector2(1470, 0)
+texture = ExtResource("xh_pediatrics")
+centered = false
+
+[node name="楼号" type="Label" parent="Middle/儿科综合楼"]
+offset_left = 142.0
+offset_top = 534.0
+offset_right = 258.0
+offset_bottom = 602.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.7686, 0.8392, 0.4667, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 57
+text = "28"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="楼名" type="Label" parent="Middle/儿科综合楼"]
+offset_left = 261.0
+offset_top = 538.0
+offset_right = 563.0
+offset_bottom = 598.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9373, 0.9333, 0.8549, 1)
+theme_override_fonts/font = ExtResource("font")
+theme_override_font_sizes/font_size = 37
+text = "儿科综合楼"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="树3" type="Sprite2D" parent="Middle"]
+position = Vector2(4265, 282)
+scale = Vector2(0.87, 0.87)
+texture = ExtResource("plane_2")
+centered = false
+
+[node name="树池0" type="Sprite2D" parent="Middle"]
+position = Vector2(14, 741)
+texture = ExtResource("xh_planter")
+centered = false
+
+[node name="树池1" type="Sprite2D" parent="Middle"]
+position = Vector2(2950, 741)
+texture = ExtResource("xh_planter")
+centered = false
+
+[node name="树池2" type="Sprite2D" parent="Middle"]
+position = Vector2(4120, 741)
+texture = ExtResource("xh_planter")
+centered = false
+
+[node name="门边断栏" type="Sprite2D" parent="Middle"]
+position = Vector2(688, 716)
+texture = ExtResource("xh_bent")
+centered = false
+
+[node name="斜切墙端" type="Sprite2D" parent="Middle"]
+position = Vector2(1528, 858)
+scale = Vector2(0.34, 0.34)
+texture = ExtResource("xh_stone")
+centered = false
+offset = Vector2(0, -307)
+
+[node name="热印残段" type="Sprite2D" parent="Middle"]
+position = Vector2(2326, 843)
+scale = Vector2(0.93, 0.93)
+texture = ExtResource("xh_print")
+centered = false
+
+[node name="倒栏" type="Sprite2D" parent="Middle"]
+position = Vector2(2260, 776)
+scale = Vector2(0.67, 0.67)
+texture = ExtResource("xh_bent")
+centered = false
+
+[node name="旧轿车" parent="Middle" instance=ExtResource("car")]
+position = Vector2(530, 874)
+stable_id = "xh_car_a"
+
+[node name="救护车" parent="Middle" instance=ExtResource("car")]
+position = Vector2(2640, 874)
+stable_id = "xh_car_b"
+
+[node name="Art" parent="Middle/救护车" index="0"]
+position = Vector2(-167, -165)
+texture = ExtResource("ambulance")
+
+[node name="面包车" parent="Middle" instance=ExtResource("car")]
+position = Vector2(3870, 874)
+stable_id = "xh_car_c"
+
+[node name="Art" parent="Middle/面包车" index="0"]
+position = Vector2(-181, -164)
+texture = ExtResource("xh_van")
+
+[node name="密封医疗包" parent="Middle" instance=ExtResource("pickup")]
+position = Vector2(3165, 874)
+stable_id = "inside_water"
+item_kind = "meds"
+
+[node name="返回江浦路" parent="Middle" instance=ExtResource("link_back")]
+position = Vector2(1150, 874)
+title = "返回江浦路"
+pair_id = "xh_gate"
+other_street_id = "street_jiangpu_road"
+link_prompt = "返回江浦路"
+
+[node name="Arrival" parent="Middle/返回江浦路" index="2"]
+position = Vector2(120, 0)
+
+[node name="J01" parent="Middle" instance=ExtResource("story_zone")]
+position = Vector2(1270, 874)
+stable_id = "xh_j01"
+dialogue_id = "J01"
+event_name = ""
+frequency = 1
+presentation = 1
+resident_only = true
+radius = 180.0
+
+[node name="进入28号楼" parent="Middle" instance=ExtResource("link_right")]
+position = Vector2(2040, 874)
+title = "进入28号楼"
+pair_id = "xh_peds"
+other_street_id = "street_xh_lobby"
+link_prompt = "进入28号楼"
+
+[node name="Arrival" parent="Middle/进入28号楼" index="2"]
+position = Vector2(-120, 0)
+
+[node name="野草0" type="Sprite2D" parent="Front"]
+position = Vector2(-200, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草1" type="Sprite2D" parent="Front"]
+position = Vector2(659, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草2" type="Sprite2D" parent="Front"]
+position = Vector2(987, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草3" type="Sprite2D" parent="Front"]
+position = Vector2(1920, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草4" type="Sprite2D" parent="Front"]
+position = Vector2(2500, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草5" type="Sprite2D" parent="Front"]
+position = Vector2(3470, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草6" type="Sprite2D" parent="Front"]
+position = Vector2(4144, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草7" type="Sprite2D" parent="Front"]
+position = Vector2(4710, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="野草8" type="Sprite2D" parent="Front"]
+position = Vector2(5120, 913)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("verge")
+centered = false
+
+[node name="街景光照" type="Node2D" parent="."]
+z_index = 4
+script = ExtResource("light")
+sun_slope = 0.78
+street_saturation = 0.44
+
+[editable path="Middle/旧轿车"]
+[editable path="Middle/救护车"]
+[editable path="Middle/面包车"]
+[editable path="Middle/密封医疗包"]
+[editable path="Middle/返回江浦路"]
+[editable path="Middle/进入28号楼"]
